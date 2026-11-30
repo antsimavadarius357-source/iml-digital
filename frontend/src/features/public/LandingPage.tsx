@@ -304,16 +304,20 @@ export default function LandingPage() {
                 bottom: 0,
                 width: '100%',
                 height: '100%',
-                backgroundImage: `url(${slide.image})`,
-                backgroundSize: 'cover',
-                backgroundPosition: 'center center',
-                backgroundRepeat: 'no-repeat',
                 opacity: idx === currentSlide ? 1 : 0,
                 transform: idx === currentSlide ? 'scale(1)' : 'scale(1.05)',
                 transition: 'opacity 1.2s cubic-bezier(0.4, 0, 0.2, 1), transform 1.2s cubic-bezier(0.4, 0, 0.2, 1)',
                 zIndex: idx === currentSlide ? 1 : 0
               }}
-            />
+            >
+              <img
+                src={slide.image}
+                alt={slide.title}
+                fetchPriority={idx === 0 ? 'high' : 'auto'}
+                loading={idx === 0 ? 'eager' : 'lazy'}
+                className="w-full h-full object-cover object-center"
+              />
+            </div>
           ))}
 
           {/* Voile uniforme translucide sans aucun dégradé masquant pour que l'image couvre tout le rectangle sans coupure */}
@@ -758,26 +762,26 @@ export default function LandingPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
             <div className="p-7 rounded-3xl bg-slate-800/80 border border-slate-700/80 text-center space-y-2">
               <div className="text-4xl sm:text-5xl font-black text-[#FF5B37]">60+</div>
-              <h4 className="text-sm font-bold text-white uppercase tracking-wide">Entreprises Accompagnées</h4>
-              <p className="text-xs text-slate-400">Porteurs de projets et PME suivis depuis le lancement.</p>
+              <h3 className="text-sm font-bold text-white uppercase tracking-wide">Entreprises Accompagnées</h3>
+              <p className="text-xs text-slate-300">Porteurs de projets et PME suivis depuis le lancement.</p>
             </div>
 
             <div className="p-7 rounded-3xl bg-slate-800/80 border border-slate-700/80 text-center space-y-2">
               <div className="text-4xl sm:text-5xl font-black text-emerald-400">70%</div>
-              <h4 className="text-sm font-bold text-white uppercase tracking-wide">Taux de Pérennité</h4>
-              <p className="text-xs text-slate-400">Des entreprises accompagnées toujours en activité.</p>
+              <h3 className="text-sm font-bold text-white uppercase tracking-wide">Taux de Pérennité</h3>
+              <p className="text-xs text-slate-300">Des entreprises accompagnées toujours en activité.</p>
             </div>
 
             <div className="p-7 rounded-3xl bg-slate-800/80 border border-slate-700/80 text-center space-y-2">
               <div className="text-4xl sm:text-5xl font-black text-blue-400">12</div>
-              <h4 className="text-sm font-bold text-white uppercase tracking-wide">Coachs & Experts</h4>
-              <p className="text-xs text-slate-400">Mobilisés sur la finance, le juridique et le commercial.</p>
+              <h3 className="text-sm font-bold text-white uppercase tracking-wide">Coachs & Experts</h3>
+              <p className="text-xs text-slate-300">Mobilisés sur la finance, le juridique et le commercial.</p>
             </div>
 
             <div className="p-7 rounded-3xl bg-slate-800/80 border border-slate-700/80 text-center space-y-2">
               <div className="text-4xl sm:text-5xl font-black text-amber-400">150 M</div>
-              <h4 className="text-sm font-bold text-white uppercase tracking-wide">FCFA Mobilisés</h4>
-              <p className="text-xs text-slate-400">De crédits, subventions et financements partenaires.</p>
+              <h3 className="text-sm font-bold text-white uppercase tracking-wide">FCFA Mobilisés</h3>
+              <p className="text-xs text-slate-300">De crédits, subventions et financements partenaires.</p>
             </div>
           </div>
 
@@ -812,8 +816,8 @@ export default function LandingPage() {
                   className="size-11 rounded-full object-cover shadow-xs ring-2 ring-emerald-500/20"
                 />
                 <div>
-                  <h4 className="font-bold text-xs text-slate-900">Bertrand ONDO</h4>
-                  <p className="text-[11px] text-slate-500">Fondateur ManiBio • Cohorte 2025</p>
+                  <h3 className="font-bold text-xs text-slate-900">Bertrand ONDO</h3>
+                  <p className="text-[11px] text-slate-600">Fondateur ManiBio • Cohorte 2025</p>
                 </div>
               </div>
             </div>
@@ -829,8 +833,8 @@ export default function LandingPage() {
                   className="size-11 rounded-full object-cover shadow-xs ring-2 ring-orange-500/20"
                 />
                 <div>
-                  <h4 className="font-bold text-xs text-slate-900">Darius NZÉ</h4>
-                  <p className="text-[11px] text-slate-500">Coach Consultant en Stratégie Financière & Mentor IML</p>
+                  <h3 className="font-bold text-xs text-slate-900">Darius NZÉ</h3>
+                  <p className="text-[11px] text-slate-600">Coach Consultant en Stratégie Financière & Mentor IML</p>
                 </div>
               </div>
             </div>
@@ -846,8 +850,8 @@ export default function LandingPage() {
                   className="size-11 rounded-full object-cover shadow-xs ring-2 ring-blue-500/20"
                 />
                 <div>
-                  <h4 className="font-bold text-xs text-slate-900">Nathalie ESSONO</h4>
-                  <p className="text-[11px] text-slate-500">Présidente Coopérative Agricole d'Oyem</p>
+                  <h3 className="font-bold text-xs text-slate-900">Nathalie ESSONO</h3>
+                  <p className="text-[11px] text-slate-600">Présidente Coopérative Agricole d'Oyem</p>
                 </div>
               </div>
             </div>
@@ -875,9 +879,9 @@ export default function LandingPage() {
             <span className="px-3 py-1 rounded-full bg-[#FF5B37]/20 text-[#FF7A5C] text-xs font-bold uppercase tracking-wider inline-flex items-center gap-1.5 border border-[#FF5B37]/30">
               <Building2 className="size-3.5" /> Espace & Privatisation
             </span>
-            <h3 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
+            <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
               Vous animez une masterclass ou une formation ?
-            </h3>
+            </h2>
             <p className="text-sm text-slate-300 leading-relaxed font-normal">
               IML Digit met à votre disposition sa salle de réunion et d'innovation tout équipée (20 places, vidéoprojecteur, visioconférence HD, fibre optique, climatisation) à Libreville Awendjé. Réservez en ligne en direct ou échangez avec notre assistant IA.
             </p>

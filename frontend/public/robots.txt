@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /tableaudebord
+Disallow: /beneficiaires/
+Disallow: /candidatures/
+Disallow: /documents/
+
+Sitemap: https://iml-digital.vercel.app/sitemap.xml

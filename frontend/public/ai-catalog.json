@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "name": "IML Digit",
+  "description": "Plateforme digitale officielle de l'Incubateur Multisectoriel de Libreville (Gabon)",
+  "version": "1.0.0",
+  "url": "https://iml-digital.vercel.app",
+  "provider": {
+    "name": "Incubateur Multisectoriel de Libreville",
+    "country": "GA",
+    "city": "Libreville",
+    "contact": "contact@imldigit.com"
+  },
+  "capabilities": [
+    {
+      "name": "candidature_incubation",
+      "description": "Dépôt d'une candidature pour intégrer l'incubateur IML",
+      "endpoint": "/candidater",
+      "method": "POST"
+    },
+    {
+      "name": "suivi_dossier",
+      "description": "Suivi en direct de l'avancement d'un dossier candidat",
+      "endpoint": "/suivi-candidature",
+      "method": "GET"
+    },
+    {
+      "name": "reservation_salle",
+      "description": "Réservation d'espaces de coworking et salles de réunion",
+      "endpoint": "/reserver-salle",
+      "method": "POST"
+    }
+  ],
+  "languages": ["fr"],
+  "tags": ["incubation", "entrepreneuriat", "gabon", "startups", "pme"]
+}

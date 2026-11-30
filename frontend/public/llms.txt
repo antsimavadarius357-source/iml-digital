@@ -1,0 +1,19 @@
+# IML Digit
+
+> Incubateur Multisectoriel de Libreville (Gabon) - Plateforme digitale officielle d'accompagnement entrepreneurial et d'incubation.
+
+IML Digit est la plateforme de l'Incubateur Multisectoriel de Libreville. Elle permet aux porteurs de projet, créateurs d'entreprises, startups et PME gabonaises de candidater aux programmes d'incubation, de suivre l'instruction de leur dossier, de réserver des salles de réunion et de consulter les programmes d'accompagnement.
+
+## Services & Documentation
+- [Accueil & Programmes](https://iml-digital.vercel.app/): Découvrir l'incubateur, ses parcours d'incubation, ses mentors et son impact.
+- [Candidature](https://iml-digital.vercel.app/candidater): Déposer un dossier de candidature en ligne pour intégrer une promotion d'incubation.
+- [Suivi de dossier](https://iml-digital.vercel.app/suivi-candidature): Vérifier en direct l'état d'instruction de sa candidature par référence ou email.
+- [Réservation d'espaces](https://iml-digital.vercel.app/reserver-salle): Réserver des salles de réunion, des bureaux et des espaces de coworking.
+- [Contact](https://iml-digital.vercel.app/contact): Coordonnées, horaires d'ouverture et permanence d'accueil à Libreville.
+
+## Informations institutionnelles
+- Nom: Incubateur Multisectoriel de Libreville (IML Digit)
+- Pays: Gabon
+- Ville: Libreville
+- Langue: Français (fr)
+- Contact: contact@imldigit.com

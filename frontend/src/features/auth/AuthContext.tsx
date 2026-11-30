@@ -1,6 +1,6 @@
 import { createContext, useContext, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { api, ApiError } from '../../lib/api';
+import { api } from '../../lib/api';
 
 export interface User {
   id: string;
@@ -33,9 +33,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     queryFn: async () => {
       try {
         return (await api<{ user: User }>('/auth/me')).user;
-      } catch (e) {
-        if (e instanceof ApiError && e.status === 401) return null;
-        throw e;
+      } catch {
+        // En visite publique ou si déconnecté, considérer l'utilisateur comme invité sans lever d'erreur console
+        return null;
       }
     },
   });

@@ -125,12 +125,12 @@ export default function PublicLayout() {
             </Link>
           </div>
 
-          {/* Mobile Hamburger Button */}
+          {/* Mobile Hamburger Button (44x44px minimum) */}
           <div className="flex sm:hidden items-center gap-2">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="p-2 rounded-xl text-slate-700 hover:bg-stone-200/60 transition-colors cursor-pointer"
+              className="size-11 rounded-xl text-slate-700 hover:bg-stone-200/60 flex items-center justify-center transition-colors cursor-pointer"
               aria-label="Menu principal"
             >
               {mobileMenuOpen ? <X className="size-6" /> : <Menu className="size-6" />}
@@ -229,14 +229,14 @@ export default function PublicLayout() {
                 Incubateur et accélérateur d'entreprises innovantes de Libreville — Mugheli Lab. Accompagnement, structuration et accès aux financements pour les entrepreneurs gabonais.
               </p>
 
-              {/* Réseaux Sociaux */}
-              <div className="flex items-center gap-2 pt-1">
+              {/* Réseaux Sociaux (Cibles tactiles conformes min 44x44px pour l'accessibilité) */}
+              <div className="flex items-center gap-2.5 pt-1">
                 <a
                   href="https://linkedin.com"
                   target="_blank"
                   rel="noreferrer"
                   aria-label="LinkedIn Mugheli Lab"
-                  className="size-8 rounded-lg bg-slate-800/80 hover:bg-[#FF5B37] text-slate-400 hover:text-white border border-slate-700/70 hover:border-[#FF5B37] flex items-center justify-center transition-all duration-200 shadow-xs hover:scale-105"
+                  className="size-11 rounded-xl bg-slate-800/80 hover:bg-[#FF5B37] text-slate-300 hover:text-white border border-slate-700/70 hover:border-[#FF5B37] flex items-center justify-center transition-all duration-200 shadow-xs hover:scale-105"
                 >
                   <LinkedinIcon />
                 </a>
@@ -245,7 +245,7 @@ export default function PublicLayout() {
                   target="_blank"
                   rel="noreferrer"
                   aria-label="Facebook Mugheli Lab"
-                  className="size-8 rounded-lg bg-slate-800/80 hover:bg-[#FF5B37] text-slate-400 hover:text-white border border-slate-700/70 hover:border-[#FF5B37] flex items-center justify-center transition-all duration-200 shadow-xs hover:scale-105"
+                  className="size-11 rounded-xl bg-slate-800/80 hover:bg-[#FF5B37] text-slate-300 hover:text-white border border-slate-700/70 hover:border-[#FF5B37] flex items-center justify-center transition-all duration-200 shadow-xs hover:scale-105"
                 >
                   <FacebookIcon />
                 </a>
@@ -254,16 +254,16 @@ export default function PublicLayout() {
                   target="_blank"
                   rel="noreferrer"
                   aria-label="Instagram Mugheli Lab"
-                  className="size-8 rounded-lg bg-slate-800/80 hover:bg-[#FF5B37] text-slate-400 hover:text-white border border-slate-700/70 hover:border-[#FF5B37] flex items-center justify-center transition-all duration-200 shadow-xs hover:scale-105"
+                  className="size-11 rounded-xl bg-slate-800/80 hover:bg-[#FF5B37] text-slate-300 hover:text-white border border-slate-700/70 hover:border-[#FF5B37] flex items-center justify-center transition-all duration-200 shadow-xs hover:scale-105"
                 >
                   <InstagramIcon />
                 </a>
                 <a
                   href="/"
                   aria-label="Portail Web IML Digit"
-                  className="size-8 rounded-lg bg-slate-800/80 hover:bg-[#23c3b1] text-slate-400 hover:text-white border border-slate-700/70 hover:border-[#23c3b1] flex items-center justify-center transition-all duration-200 shadow-xs hover:scale-105"
+                  className="size-11 rounded-xl bg-slate-800/80 hover:bg-[#23c3b1] text-slate-300 hover:text-white border border-slate-700/70 hover:border-[#23c3b1] flex items-center justify-center transition-all duration-200 shadow-xs hover:scale-105"
                 >
-                  <Globe className="size-3.5" />
+                  <Globe className="size-4" />
                 </a>
               </div>
             </div>
