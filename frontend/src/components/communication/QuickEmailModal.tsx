@@ -180,11 +180,6 @@ export default function QuickEmailModal({
     window.open(gmailUrl, '_blank');
   };
 
-  const handleSendEmail = () => {
-    const mailto = `mailto:${encodeURIComponent(emailInput)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-    window.location.href = mailto;
-  };
-
   const handleCopy = () => {
     if (navigator?.clipboard) {
       const fullText = `Destinataire : ${emailInput}\nObjet : ${subject}\n\n${body}`;
