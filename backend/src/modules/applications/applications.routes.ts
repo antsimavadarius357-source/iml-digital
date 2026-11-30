@@ -6,6 +6,7 @@ import { requireAuth, requirePermission } from '../../middleware/auth';
 import { AppError } from '../../middleware/error';
 import { createApplicationSchema, idParam, listApplicationsSchema, updateApplicationSchema } from './applications.schemas';
 import { createApplication, getApplication, listApplications, updateApplication, trackApplicationPublic, resendDossierSummaryEmail, addDocumentPublic } from './applications.service';
+import { uploadToCloudStorage, ensureLocalFile } from '../../services/storage.service';
 
 export const applicationsRouter = Router();
 
@@ -40,7 +41,7 @@ const attachmentUpload = multer({
 
 // Route publique : téléversement d'une pièce jointe avant soumission de la candidature
 applicationsRouter.post('/public/attachments', (req, res) => {
-  attachmentUpload.single('file')(req, res, (err: any) => {
+  attachmentUpload.single('file')(req, res, async (err: any) => {
     if (err) {
       const message = err?.code === 'LIMIT_FILE_SIZE'
         ? 'Le fichier dépasse la taille maximale autorisée (10 Mo).'
@@ -50,6 +51,16 @@ applicationsRouter.post('/public/attachments', (req, res) => {
     if (!req.file) {
       return res.status(400).json({ error: { code: 'FICHIER_MANQUANT', message: 'Aucun fichier reçu.' } });
     }
+
+    // Sauvegarde vers Supabase Storage en tâche de fond
+    try {
+      const localFilePath = path.join(UPLOAD_DIR, req.file.filename);
+      const buffer = await fs.promises.readFile(localFilePath);
+      uploadToCloudStorage(req.file.filename, buffer, req.file.mimetype).catch(() => undefined);
+    } catch {
+      // Ignorer si lecture échoue
+    }
+
     res.status(201).json({
       attachment: {
         fileId: req.file.filename,
@@ -106,7 +117,8 @@ applicationsRouter.post('/public/resend-summary', async (req, res, next) => {
 applicationsRouter.get('/attachments/:fileId', async (req, res, next) => {
   try {
     const fileId = path.basename(req.params.fileId);
-    const filePath = path.join(UPLOAD_DIR, fileId);
+    const resolvedPath = await ensureLocalFile(fileId, UPLOAD_DIR);
+    const filePath = resolvedPath || path.join(UPLOAD_DIR, fileId);
     const filename = String(req.query.filename || fileId);
     const isInline = req.query.inline === 'true';
     res.sendFile(filePath, {

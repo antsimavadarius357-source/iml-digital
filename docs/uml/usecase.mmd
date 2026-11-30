@@ -1,0 +1,52 @@
+﻿flowchart LR
+  V([Visiteur / Candidat])
+  A([Agent IML])
+  D([Direction])
+  C([Coach / Mentor])
+  B([Bénéficiaire])
+  AD([Administrateur])
+  subgraph SYS["Système IML Digit"]
+    direction TB
+    U1(Consulter le site institutionnel)
+    U2(Soumettre une candidature)
+    U3(Suivre sa candidature par code)
+    U4(Réserver la salle IML)
+    U5(Instruire et évaluer une candidature)
+    U6(Accepter ou refuser une candidature)
+    U7(Gérer les bénéficiaires et projets)
+    U8(Affecter coach et chargé de suivi)
+    U9(Planifier un rendez-vous)
+    U10(Rédiger un compte-rendu de séance)
+    U11(Gérer les documents - GED)
+    U12(Suivre le parcours en 4 jalons)
+    U13(Délivrer un certificat QR Code)
+    U14(Consulter le tableau de bord et les KPIs)
+    U15(Gérer utilisateurs, rôles et permissions)
+    U16(Consulter le journal d'audit)
+    UA(S'authentifier)
+  end
+  V --- U1
+  V --- U2
+  V --- U3
+  V --- U4
+  A --- U5
+  A --- U7
+  A --- U9
+  A --- U11
+  A --- U4
+  D --- U6
+  D --- U8
+  D --- U13
+  D --- U14
+  C --- U9
+  C --- U10
+  C --- U12
+  B --- U12
+  B --- U11
+  AD --- U15
+  AD --- U16
+  U5 -.->|include| UA
+  U7 -.->|include| UA
+  U10 -.->|include| UA
+  U6 -.->|extend| U5
+  U13 -.->|include| U12

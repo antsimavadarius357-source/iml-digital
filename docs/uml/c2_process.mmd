@@ -1,0 +1,14 @@
+﻿flowchart LR
+  classDef pain fill:#FDECEA,stroke:#D94E3B,color:#7a1f12
+  classDef ok fill:#E6F7F5,stroke:#101F2E,color:#101F2E
+  A["Candidat<br/>dépose un dossier papier<br/>ou l'envoie par e-mail"]:::ok --> B["Secrétariat<br/>enregistrement manuel<br/>registre puis tableur"]:::ok
+  B --> C["Agent IML<br/>saisie sur fichier Excel<br/>vérification des pièces"]:::ok
+  C --> D["Direction et comité<br/>réunion avec fiches imprimées<br/>décision d'admission"]:::ok
+  D --> E["Notification<br/>appel GSM ou WhatsApp<br/>personnel"]:::ok
+  E --> F["Affectation d'un coach<br/>puis suivi des séances<br/>émargement papier, compte-rendu Word"]:::ok
+  F --> G["Bilan de cohorte<br/>consolidation manuelle<br/>attestation imprimée"]:::ok
+  B -.-> P1["Perte ou doublon<br/>de dossier"]:::pain
+  C -.-> P2["Ressaisie et<br/>versions multiples"]:::pain
+  E -.-> P3["Historique dispersé<br/>sur les téléphones"]:::pain
+  F -.-> P4["Comptes-rendus<br/>non centralisés"]:::pain
+  G -.-> P5["Statistiques tardives<br/>attestation falsifiable"]:::pain

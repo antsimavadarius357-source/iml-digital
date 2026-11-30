@@ -1,0 +1,7 @@
+﻿flowchart TB
+  N1["Niveau 1 - Intégrité statique<br/>TypeScript strict : tsc frontend et backend, code retour 0"]
+  N2["Niveau 2 - Tests automatisés API<br/>Vitest + Supertest : 34 tests"]
+  N3["Niveau 3 - Sécurité et cloisonnement RBAC<br/>401, 403, 404, verrouillage, CSRF, audit"]
+  N4["Niveau 4 - Recette opérationnelle UAT<br/>10 scénarios métier de bout en bout en production"]
+  N5["Niveau 5 - Mesures de performance<br/>latence production, compilation, taille du bundle"]
+  N1 --> N2 --> N3 --> N4 --> N5

@@ -1,0 +1,85 @@
+﻿classDiagram
+  direction LR
+  class Role { +String id
+    +String code
+    +String label
+    +hasPermission(code) bool }
+  class User { +String id
+    +String email
+    -String passwordHash
+    +String firstName
+    +String lastName
+    +Boolean isActive
+    +login() Session
+    +logout() void
+    +changePassword() void }
+  class Session { +String id
+    -String tokenHash
+    +DateTime expiresAt
+    +isValid() bool
+    +revoke() void }
+  class Application { +Int seqNumber
+    +ApplicationStatus status
+    +Json applicantData
+    +Json projectData
+    +submit() void
+    +evaluate() void
+    +accept() Beneficiary
+    +reject() void }
+  class Beneficiary { +String id
+    +BeneficiaryType type
+    +String email
+    +PathwayStatus status
+    +Priority priority
+    +assignAgent(user) void
+    +assignCoach(user) void
+    +archive() void }
+  class Project { +String name
+    +ProjectStage stage
+    +String legalStatus
+    +CompanySize companySize }
+  class Appointment { +DateTime datetime
+    +Int duration
+    +AppointmentStatus status
+    +schedule() void
+    +cancel() void
+    +complete() ServiceSession }
+  class ServiceSession { +Float durationHours
+    +String summary
+    +String nextActions }
+  class Pathway { +PathwayStatus status
+    +Int progress
+    +computeProgress() int }
+  class PathwayStep { +String title
+    +Int orderIndex
+    +StepStatus status
+    +validate() void }
+  class Document { +String title
+    +String category
+    +AccessLevel accessLevel
+    +DocumentStatus status
+    +upload() void
+    +validate() void }
+  class FollowUpNote { +String topic
+    +String content
+    +Priority priority }
+  class Sector { +String name }
+  class Program { +String name
+    +DateTime startDate }
+  Role "1" --> "0..*" User
+  User "1" --> "0..*" Session
+  User "0..1" --> "0..*" Beneficiary : agent référent
+  User "0..*" -- "0..*" Beneficiary : coach affecté
+  Application "0..1" --> "0..1" Beneficiary : se convertit en
+  User "0..1" --> "0..*" Application : instruit
+  Program "0..1" --> "0..*" Beneficiary
+  Beneficiary "1" *-- "1..*" Project
+  Sector "0..1" --> "0..*" Project
+  Beneficiary "1" --> "0..*" Appointment
+  User "1" --> "0..*" Appointment
+  Appointment "1" *-- "0..1" ServiceSession
+  Beneficiary "1" *-- "0..1" Pathway
+  Pathway "1" *-- "1..*" PathwayStep
+  Beneficiary "1" --> "0..*" FollowUpNote
+  User "1" --> "0..*" FollowUpNote : rédige
+  User "1" --> "0..*" Document : téléverse

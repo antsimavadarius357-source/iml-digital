@@ -1,0 +1,104 @@
+﻿erDiagram
+  ROLE ||--o{ USER : "roleId"
+  USER ||--o{ SESSION : "userId"
+  USER ||--o{ ASSIGNMENT : "userId"
+  USER ||--o{ APPOINTMENT : "userId"
+  USER ||--o{ FOLLOWUPNOTE : "authorId"
+  USER ||--o{ DOCUMENT : "uploadedById"
+  USER |o--o{ BENEFICIARY : "assignedAgentId"
+  USER |o--o{ APPLICATION : "assignedAgentId"
+  USER |o--o{ AUDITLOG : "userId"
+  PROGRAM |o--o{ BENEFICIARY : "programId"
+  BENEFICIARY ||--o{ PROJECT : "beneficiaryId"
+  SECTOR |o--o{ PROJECT : "sectorId"
+  BENEFICIARY ||--o{ ASSIGNMENT : "beneficiaryId"
+  BENEFICIARY |o--o| APPLICATION : "beneficiaryId"
+  BENEFICIARY ||--o{ APPOINTMENT : "beneficiaryId"
+  APPOINTMENT ||--o| SERVICESESSION : "appointmentId"
+  BENEFICIARY ||--o{ FOLLOWUPNOTE : "beneficiaryId"
+  BENEFICIARY ||--o| PATHWAY : "beneficiaryId"
+  PATHWAYTEMPLATE ||--o{ PATHWAY : "templateId"
+  PATHWAYTEMPLATE ||--o{ PATHWAYTEMPLATESTEP : "templateId"
+  PATHWAY ||--o{ PATHWAYSTEP : "pathwayId"
+  ROLE { string id PK
+    string code UK
+    string label }
+  USER { string id PK
+    string email UK
+    string passwordHash
+    string firstName
+    string lastName
+    string roleId FK
+    boolean isActive }
+  SESSION { string id PK
+    string tokenHash UK
+    string userId FK
+    datetime expiresAt }
+  PROGRAM { string id PK
+    string name UK
+    datetime startDate
+    datetime endDate }
+  SECTOR { string id PK
+    string name UK }
+  BENEFICIARY { string id PK
+    int fileSeq UK
+    string email UK
+    string type
+    string status
+    string assignedAgentId FK
+    string programId FK }
+  PROJECT { string id PK
+    string beneficiaryId FK
+    string sectorId FK
+    string name
+    string stage }
+  ASSIGNMENT { string id PK
+    string beneficiaryId FK
+    string userId FK }
+  APPLICATION { string id PK
+    int seqNumber UK
+    string status
+    json applicantData
+    string assignedAgentId FK
+    string beneficiaryId FK }
+  APPOINTMENT { string id PK
+    string beneficiaryId FK
+    string userId FK
+    datetime datetime
+    int duration
+    string status }
+  SERVICESESSION { string id PK
+    string appointmentId FK
+    float durationHours
+    string summary }
+  FOLLOWUPNOTE { string id PK
+    string beneficiaryId FK
+    string authorId FK
+    string topic
+    string content }
+  PATHWAYTEMPLATE { string id PK
+    string name UK }
+  PATHWAYTEMPLATESTEP { string id PK
+    string templateId FK
+    string title
+    int orderIndex }
+  PATHWAY { string id PK
+    string beneficiaryId FK
+    string templateId FK
+    string status
+    int progress }
+  PATHWAYSTEP { string id PK
+    string pathwayId FK
+    string title
+    int orderIndex
+    string status }
+  DOCUMENT { string id PK
+    string title
+    string category
+    string filePath
+    string uploadedById FK
+    string status }
+  AUDITLOG { string id PK
+    string userId FK
+    string action
+    string ipAddress }

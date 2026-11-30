@@ -1,16 +1,16 @@
 import { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { 
-  Plus, 
-  Search, 
-  Calendar, 
-  User, 
-  Building2, 
-  Pencil, 
-  Trash2, 
-  X, 
-  CheckCircle2, 
+import {
+  Plus,
+  Search,
+  Calendar,
+  User,
+  Building2,
+  Pencil,
+  Trash2,
+  X,
+  CheckCircle2,
   BookOpen,
   ExternalLink,
   Eye
@@ -73,15 +73,15 @@ export default function FollowUpNotesPage() {
   const [newPriority, setNewPriority] = useState<'HAUTE' | 'NORMALE' | 'BASSE'>('NORMALE');
 
   // Bénéficiaires depuis l'API pour faciliter la sélection
-  const { data: bRes } = useQuery({ 
-    queryKey: ['beneficiaries-list'], 
-    queryFn: () => api<{ items: any[]; total: number }>('/beneficiaries?pageSize=100') 
+  const { data: bRes } = useQuery({
+    queryKey: ['beneficiaries-list'],
+    queryFn: () => api<{ items: any[]; total: number }>('/beneficiaries?pageSize=100')
   });
   const beneficiaries = bRes?.items || [];
 
   // Notes réelles chargées depuis l'API et la base de données PostgreSQL
-  const { data: dbNotesRes, refetch: refetchDbNotes } = useQuery({ 
-    queryKey: ['recent-notes-journal'], 
+  const { data: dbNotesRes, refetch: refetchDbNotes } = useQuery({
+    queryKey: ['recent-notes-journal'],
     queryFn: () => api<{ items: any[] }>('/beneficiaries/recent-notes?limit=100'),
     refetchInterval: 15_000
   });
@@ -194,7 +194,7 @@ export default function FollowUpNotesPage() {
   // Filtrage
   const filteredNotes = useMemo(() => {
     return allNotes.filter(n => {
-      const matchSearch = 
+      const matchSearch =
         n.content.toLowerCase().includes(search.toLowerCase()) ||
         n.beneficiaryName.toLowerCase().includes(search.toLowerCase()) ||
         n.companyName.toLowerCase().includes(search.toLowerCase()) ||
@@ -216,7 +216,7 @@ export default function FollowUpNotesPage() {
 
   return (
     <div className="max-w-6xl mx-auto space-y-6 pb-16 animate-fade-in-up font-sans text-slate-800">
-      
+
       {/* 1. EN-TÊTE PRINCIPAL */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -241,18 +241,16 @@ export default function FollowUpNotesPage() {
               <button
                 type="button"
                 onClick={() => setFilterMyNotes(false)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                  !filterMyNotes ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500 hover:text-slate-800'
-                }`}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${!filterMyNotes ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500 hover:text-slate-800'
+                  }`}
               >
                 Toutes les notes
               </button>
               <button
                 type="button"
                 onClick={() => setFilterMyNotes(true)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                  filterMyNotes ? 'bg-[#23c3b1] text-white shadow-2xs' : 'text-slate-500 hover:text-slate-800'
-                }`}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${filterMyNotes ? 'bg-[#23c3b1] text-white shadow-2xs' : 'text-slate-500 hover:text-slate-800'
+                  }`}
               >
                 Mes notes rédigées
               </button>
@@ -354,7 +352,7 @@ export default function FollowUpNotesPage() {
           filteredNotes.map((note) => {
             return (
               <div key={note.id} className="bg-white rounded-xl border border-slate-200 p-5 shadow-xs space-y-3 hover:border-teal-300 transition-colors">
-                
+
                 {/* Ligne 1 : Date, Priorité, Thématique et Actions */}
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
                   <div className="flex items-center gap-2">
@@ -459,9 +457,9 @@ export default function FollowUpNotesPage() {
                 <h3 className="text-sm font-bold">Rédiger une note de suivi</h3>
                 <p className="text-[11px] text-slate-300">Journal d'accompagnement opérationnel</p>
               </div>
-              <button 
-                type="button" 
-                onClick={() => setIsAddModalOpen(false)} 
+              <button
+                type="button"
+                onClick={() => setIsAddModalOpen(false)}
                 className="text-slate-400 hover:text-white"
               >
                 <X className="size-4" />
@@ -600,9 +598,9 @@ export default function FollowUpNotesPage() {
                   {editingNote.beneficiaryName} • {editingNote.companyName}
                 </p>
               </div>
-              <button 
-                type="button" 
-                onClick={() => setEditingNote(null)} 
+              <button
+                type="button"
+                onClick={() => setEditingNote(null)}
                 className="text-slate-400 hover:text-white"
               >
                 <X className="size-4" />
@@ -691,9 +689,9 @@ export default function FollowUpNotesPage() {
                   </p>
                 </div>
               </div>
-              <button 
-                type="button" 
-                onClick={() => setViewingNote(null)} 
+              <button
+                type="button"
+                onClick={() => setViewingNote(null)}
                 className="text-slate-400 hover:text-white transition-colors cursor-pointer"
                 aria-label="Fermer"
               >
@@ -703,7 +701,7 @@ export default function FollowUpNotesPage() {
 
             {/* Corps du détail */}
             <div className="p-5 space-y-4 text-xs">
-              
+
               {/* Badges : Thématique + Priorité */}
               <div className="flex flex-wrap items-center gap-2">
                 <span className="px-2.5 py-1 rounded bg-teal-50 text-teal-800 font-bold text-[11px] border border-teal-200">

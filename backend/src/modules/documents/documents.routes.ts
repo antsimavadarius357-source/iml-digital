@@ -5,8 +5,9 @@ import fs from 'fs';
 import { requireAuth } from '../../middleware/auth';
 import { documentUploadSchema, documentStatusSchema, idParam } from './documents.schemas';
 import {
-  uploadDocument, listDocuments, updateDocumentStatus, getDocumentForDownload, deleteDocument, UPLOAD_DIR,
+  uploadDocument, listDocuments, updateDocumentStatus, getDocumentForDownload, deleteDocument, reuploadDocumentFile, UPLOAD_DIR,
 } from './documents.service';
+import { ensureLocalFile } from '../../services/storage.service';
 
 /** Cache in-memory pour les conversions DOCX → HTML (clé: docId_mtime) */
 const docxPreviewCache = new Map<string, string>();
@@ -46,6 +47,18 @@ documentsRouter.patch('/:id/status', async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
+/** POST /documents/:id/reupload - Remplace le fichier physique d'un document existant */
+documentsRouter.post('/:id/reupload', upload.single('file'), async (req, res, next) => {
+  try {
+    const id = idParam.parse(req.params.id);
+    if (!req.file) {
+      return res.status(400).json({ error: { code: 'FICHIER_MANQUANT', message: 'Aucun fichier fourni pour le remplacement' } });
+    }
+    const doc = await reuploadDocumentFile(id, req.file, req.auth!);
+    res.json({ document: doc });
+  } catch (e) { next(e); }
+});
+
 documentsRouter.delete('/:id', async (req, res, next) => {
   try {
     await deleteDocument(idParam.parse(req.params.id), req.auth!);
@@ -58,12 +71,16 @@ documentsRouter.get('/:id/download', async (req, res, next) => {
   try {
     const id = idParam.parse(req.params.id);
     const doc = await getDocumentForDownload(id, req.auth!);
+    // Rapatrier depuis Supabase Storage si absent du disque éphémère
+    const resolvedPath = await ensureLocalFile(doc.filePath, UPLOAD_DIR);
+    const filePathToSend = resolvedPath || path.join(UPLOAD_DIR, path.basename(doc.filePath));
+
     const ext = doc.fileName ? path.extname(doc.fileName) : '';
     const downloadName = encodeURIComponent(doc.title.endsWith(ext) ? doc.title : `${doc.title}${ext}`);
     const disposition = req.query.inline ? 'inline' : 'attachment';
     if (doc.mimeType) res.type(doc.mimeType);
     res.setHeader('Content-Disposition', `${disposition}; filename*=UTF-8''${downloadName}`);
-    res.sendFile(path.join(UPLOAD_DIR, path.basename(doc.filePath)), (err) => {
+    res.sendFile(filePathToSend, (err) => {
       if (err && !res.headersSent) res.status(404).json({ error: { code: 'FICHIER_ABSENT', message: 'Fichier introuvable sur le serveur' } });
     });
   } catch (e) { next(e); }
@@ -74,6 +91,8 @@ documentsRouter.get('/:id/preview', async (req, res, next) => {
   try {
     const id = idParam.parse(req.params.id);
     const doc = await getDocumentForDownload(id, req.auth!);
+    // Rapatrier depuis Supabase Storage si absent du disque éphémère
+    await ensureLocalFile(doc.filePath, UPLOAD_DIR);
     const absPath = path.join(UPLOAD_DIR, path.basename(doc.filePath));
     const ext = (doc.fileName ? path.extname(doc.fileName) : path.extname(doc.title)).toLowerCase();
 

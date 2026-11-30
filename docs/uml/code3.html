@@ -1,0 +1,39 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  body { font-family: 'Consolas', 'Courier New', monospace; background: #0f172a; color: #f8fafc; margin: 0; padding: 24px; font-size: 13px; line-height: 1.5; }
+  .box { background: #1e293b; border-radius: 12px; border: 1px solid #334155; padding: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); }
+  .title { color: #38bdf8; font-weight: bold; font-size: 15px; margin-bottom: 12px; border-bottom: 1px solid #334155; padding-bottom: 8px; font-family: 'Segoe UI', sans-serif; display: flex; justify-content: space-between; }
+  .kwd { color: #f43f5e; font-weight: bold; }
+  .type { color: #38bdf8; }
+  .str { color: #34d399; }
+  .func { color: #fbbf24; }
+  .tag { color: #a78bfa; }
+  .attr { color: #fb923c; }
+</style>
+</head>
+<body>
+  <div class="box">
+    <div class="title">
+      <span>Extrait 3 : frontend/src/features/public/PublicApplicationPage.tsx — Géolocalisation adaptive gabonaise</span>
+      <span style="color:#94a3b8; font-size:12px;">React 19 / TypeScript</span>
+    </div>
+<pre><code><span class="kwd">export const</span> <span class="func">GABON_PROVINCES</span> = [
+  <span class="str">'Estuaire'</span>, <span class="str">'Haut-Ogooué'</span>, <span class="str">'Moyen-Ogooué'</span>, <span class="str">'Ngounié'</span>,
+  <span class="str">'Nyanga'</span>, <span class="str">'Ogooué-Ivindo'</span>, <span class="str">'Ogooué-Lolo'</span>, <span class="str">'Ogooué-Maritime'</span>, <span class="str">'Woleu-Ntem'</span>
+];
+
+<span class="comm">// Arrondissements authentiques et quartiers réels de Libreville / Akanda / Owendo</span>
+<span class="kwd">export const</span> <span class="func">LIBREVILLE_ARRONDISSEMENTS</span> = {
+  <span class="str">'1er Arrondissement'</span>: [<span class="str">'Batterie 4'</span>, <span class="str">'Louis'</span>, <span class="str">'Gros-Bouquet'</span>, <span class="str">'Camp de Gaulle'</span>],
+  <span class="str">'2e Arrondissement'</span>: [<span class="str">'Nkembo'</span>, <span class="str">'Mont-Bouët'</span>, <span class="str">'Akébé'</span>, <span class="str">'Atong-Abè'</span>],
+  <span class="str">'3e Arrondissement'</span>: [<span class="str">'Belle-Vue'</span>, <span class="str">'Montagne Sainte'</span>, <span class="str">'Plein-Ciel'</span>],
+  <span class="str">'4e Arrondissement'</span>: [<span class="str">'Baraka'</span>, <span class="str">'Glass'</span>, <span class="str">'London'</span>, <span class="str">'Toulon'</span>, <span class="str">'Lalala'</span>],
+  <span class="str">'5e Arrondissement'</span>: [<span class="str">'Sotéga'</span>, <span class="str">'Beau-Séjour'</span>, <span class="str">'Mindoubé'</span>, <span class="str">'Ozoungué'</span>],
+  <span class="str">'6e Arrondissement'</span>: [<span class="str">'Nzeng-Ayong'</span>, <span class="str">'PK6'</span>, <span class="str">'PK7'</span>, <span class="str">'PK8'</span>, <span class="str">'PK9'</span>, <span class="str">'Dragages'</span>]
+};</code></pre>
+  </div>
+</body>
+</html>

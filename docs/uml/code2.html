@@ -1,0 +1,53 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  body { font-family: 'Consolas', 'Courier New', monospace; background: #0f172a; color: #f8fafc; margin: 0; padding: 24px; font-size: 13px; line-height: 1.5; }
+  .box { background: #1e293b; border-radius: 12px; border: 1px solid #334155; padding: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); }
+  .title { color: #38bdf8; font-weight: bold; font-size: 15px; margin-bottom: 12px; border-bottom: 1px solid #334155; padding-bottom: 8px; font-family: 'Segoe UI', sans-serif; display: flex; justify-content: space-between; }
+  .kwd { color: #f43f5e; font-weight: bold; }
+  .type { color: #38bdf8; }
+  .str { color: #34d399; }
+  .func { color: #fbbf24; }
+  .comm { color: #94a3b8; font-style: italic; }
+</style>
+</head>
+<body>
+  <div class="box">
+    <div class="title">
+      <span>Extrait 2 : backend/src/middleware/auth.ts — Sécurité des sessions HttpOnly & Contrôle RBAC</span>
+      <span style="color:#94a3b8; font-size:12px;">Node.js / Express Security</span>
+    </div>
+<pre><code><span class="kwd">export function</span> <span class="func">requireAuth</span>() {
+  <span class="kwd">return async</span> (req: <span class="type">Request</span>, res: <span class="type">Response</span>, next: <span class="type">NextFunction</span>) => {
+    <span class="kwd">const</span> token = req.cookies?.[SESSION_COOKIE_NAME];
+    <span class="kwd">if</span> (!token) <span class="kwd">throw new</span> <span class="type">AppError</span>(401, <span class="str">'Authentification requise'</span>, <span class="str">'NON_AUTHENTIFIE'</span>);
+
+    <span class="comm">// Calcul du hash SHA-256 du jeton pour vérification en base (aucun jeton clair stocké)</span>
+    <span class="kwd">const</span> tokenHash = <span class="func">hashSessionToken</span>(token);
+    <span class="kwd">const</span> session = <span class="kwd">await</span> prisma.session.<span class="func">findUnique</span>({
+      where: { tokenHash },
+      include: { user: { include: { role: { include: { permissions: { include: { permission: true } } } } } } }
+    });
+
+    <span class="kwd">if</span> (!session || session.revokedAt || session.expiresAt &lt; <span class="kwd">new</span> <span class="type">Date</span>()) {
+      <span class="kwd">throw new</span> <span class="type">AppError</span>(401, <span class="str">'Session expirée ou révoquée'</span>, <span class="str">'SESSION_INVALIDE'</span>);
+    }
+    req.user = session.user;
+    <span class="func">next</span>();
+  };
+}
+
+<span class="kwd">export function</span> <span class="func">requirePermission</span>(permissionCode: <span class="type">string</span>) {
+  <span class="kwd">return</span> (req: <span class="type">Request</span>, res: <span class="type">Response</span>, next: <span class="type">NextFunction</span>) => {
+    <span class="kwd">const</span> userPerms = req.user?.role.permissions.map(p => p.permission.code) || [];
+    <span class="kwd">if</span> (!userPerms.<span class="func">includes</span>(permissionCode) &amp;&amp; req.user?.role.code !== <span class="str">'ADMIN'</span>) {
+      <span class="kwd">throw new</span> <span class="type">AppError</span>(403, <span class="str">'Permission insuffisante'</span>, <span class="str">'ACCES_INTERDIT'</span>);
+    }
+    <span class="func">next</span>();
+  };
+}</code></pre>
+  </div>
+</body>
+</html>

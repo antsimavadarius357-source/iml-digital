@@ -1,0 +1,55 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  body { font-family: 'Consolas', 'Courier New', monospace; background: #0f172a; color: #f8fafc; margin: 0; padding: 24px; font-size: 13px; line-height: 1.5; }
+  .box { background: #1e293b; border-radius: 12px; border: 1px solid #334155; padding: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); }
+  .title { color: #38bdf8; font-weight: bold; font-size: 15px; margin-bottom: 12px; border-bottom: 1px solid #334155; padding-bottom: 8px; font-family: 'Segoe UI', sans-serif; display: flex; justify-content: space-between; }
+  .kwd { color: #f43f5e; font-weight: bold; }
+  .type { color: #38bdf8; }
+  .str { color: #34d399; }
+  .func { color: #fbbf24; }
+  .comm { color: #94a3b8; font-style: italic; }
+  .tag { color: #a78bfa; }
+  .attr { color: #fb923c; }
+</style>
+</head>
+<body>
+  <div class="box">
+    <div class="title">
+      <span>Extrait 1 : backend/prisma/schema.prisma — Modèle relationnel Beneficiary & Pathway</span>
+      <span style="color:#94a3b8; font-size:12px;">PostgreSQL / Prisma ORM</span>
+    </div>
+<pre><code><span class="kwd">model</span> <span class="type">Beneficiary</span> {
+  id               <span class="type">String</span>          <span class="attr">@id</span> <span class="func">@default</span>(<span class="func">uuid</span>())
+  fileSeq          <span class="type">Int</span>             <span class="attr">@unique</span> <span class="func">@default</span>(<span class="func">autoincrement</span>()) <span class="comm">// IML-AAAA-NNNN dérivé</span>
+  type             <span class="type">BeneficiaryType</span>
+  firstName        <span class="type">String</span>
+  lastName         <span class="type">String</span>
+  email            <span class="type">String</span>          <span class="attr">@unique</span>
+  phone            <span class="type">String</span>?
+  status           <span class="type">PathwayStatus</span>   <span class="func">@default</span>(EN_ATTENTE)
+  priority         <span class="type">Priority</span>        <span class="func">@default</span>(NORMALE)
+  assignedAgentId  <span class="type">String</span>?
+  assignedAgent    <span class="type">User</span>?           <span class="attr">@relation</span>(<span class="str">"AssignedAgent"</span>, fields: [assignedAgentId], references: [id])
+  projects         <span class="type">Project</span>[]
+  assignments      <span class="type">Assignment</span>[]
+  application      <span class="type">Application</span>?
+  appointments     <span class="type">Appointment</span>[]
+  pathway          <span class="type">Pathway</span>?
+  followUpNotes    <span class="type">FollowUpNote</span>[]
+  createdAt        <span class="type">DateTime</span>        <span class="func">@default</span>(<span class="func">now</span>())
+}
+
+<span class="kwd">model</span> <span class="type">Pathway</span> {
+  id             <span class="type">String</span>          <span class="attr">@id</span> <span class="func">@default</span>(<span class="func">uuid</span>())
+  beneficiaryId  <span class="type">String</span>          <span class="attr">@unique</span>
+  beneficiary    <span class="type">Beneficiary</span>     <span class="attr">@relation</span>(fields: [beneficiaryId], references: [id], onDelete: Cascade)
+  status         <span class="type">PathwayStatus</span>   <span class="func">@default</span>(ACTIF)
+  progress       <span class="type">Int</span>             <span class="func">@default</span>(0) <span class="comm">// Calcul automatique du % de progression</span>
+  steps          <span class="type">PathwayStep</span>[]
+}</code></pre>
+  </div>
+</body>
+</html>

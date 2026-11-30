@@ -11,6 +11,12 @@ backups/
 *.log
 uploads/*
 !uploads/.gitkeep
+backend/uploads/*
+!backend/uploads/.gitkeep
+*.docx
+docs/uml/node_modules/
+generate_*.js
+*.docx
 .DS_Store
 ~$*
 test_clean.zip

@@ -1,0 +1,15 @@
+﻿flowchart TB
+  classDef c1 fill:#E6F7F5,stroke:#178578,color:#0f3d37
+  classDef c2 fill:#EEF2FF,stroke:#3730a3,color:#1e1b4b
+  classDef c3 fill:#FFF7ED,stroke:#c2410c,color:#7c2d12
+  subgraph THEORIE["Acquis Académiques (INPTIC)"]
+    A1["Modélisation Merise & UML<br/>Architecture n-tiers & protocoles IP<br/>Programmation Web & Bases de données"]:::c2
+  end
+  subgraph PRATIQUE["Réalité du Terrain (IML)"]
+    P1["Résistance au changement des usagers<br/>Contraintes d'hébergement & interruptions réseau<br/>Exigence d'ergonomie mobile intuitive"]:::c3
+  end
+  subgraph SYNTHESE["Projet Professionnel d'Avenir"]
+    S1["Ingénieur Systèmes Numériques & Logiciels<br/>Capacité à concevoir des architectures résilientes<br/>orientées valeur métier et pilotage par la donnée"]:::c1
+  end
+  THEORIE --> SYNTHESE
+  PRATIQUE --> SYNTHESE

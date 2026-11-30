@@ -8,6 +8,11 @@ import type { documentUploadSchema, documentStatusSchema } from './documents.sch
 import { AppError } from '../../middleware/error';
 import { scopeWhere, fileNumber } from '../beneficiaries/beneficiaries.service';
 import { sendDocumentStatusEmail } from '../email/email.service';
+import {
+  uploadToCloudStorage,
+  ensureLocalFile,
+  deleteFromCloudStorage,
+} from '../../services/storage.service';
 
 export const UPLOAD_DIR = process.env.UPLOAD_DIR || path.resolve(process.cwd(), 'uploads');
 if (!nodeFs.existsSync(UPLOAD_DIR)) {
@@ -95,7 +100,60 @@ export async function uploadDocument(data: z.infer<typeof documentUploadSchema>,
   if (data.ownerType === 'BENEFICIARY') {
     await prisma.beneficiary.update({ where: { id: data.ownerId }, data: { lastActivityAt: new Date() } });
   }
+
+  // Sauvegarde persistante dans Supabase Storage (arrière-plan sans bloquer l'utilisateur)
+  try {
+    const localFilePath = path.join(UPLOAD_DIR, file.filename);
+    const buffer = await fs.readFile(localFilePath);
+    uploadToCloudStorage(file.filename, buffer, file.mimetype).catch((err) => {
+      console.warn('[STORAGE] Erreur upload cloud background :', err);
+    });
+  } catch (err) {
+    console.warn('[STORAGE] Erreur lecture fichier local pour sync cloud :', err);
+  }
+
   return doc;
+}
+
+/**
+ * Ré-importe ou remplace le fichier binaire d'un document existant.
+ * Utile pour réparer un document dont le fichier local a été effacé ou pour mettre à jour une pièce obsolète.
+ */
+export async function reuploadDocumentFile(id: string, file: UploadedFile, auth: AuthContext) {
+  const existing = await assertDocumentAccess(id, auth);
+  const canManage = ['ADMIN', 'DIRECTION', 'AGENT'].includes(auth.role) || existing.uploadedById === auth.userId;
+  if (!canManage) {
+    throw new AppError(403, 'Seul l’administrateur, la direction ou l’auteur peut remplacer ce document', 'INTERDIT');
+  }
+
+  // Nettoyage de l'ancien fichier local et distant
+  if (existing.filePath) {
+    await fs.unlink(path.join(UPLOAD_DIR, path.basename(existing.filePath))).catch(() => undefined);
+    await deleteFromCloudStorage(existing.filePath).catch(() => undefined);
+  }
+
+  // Mise à jour de la fiche du document
+  const updated = await prisma.document.update({
+    where: { id },
+    data: {
+      filePath: file.filename,
+      fileName: file.originalname,
+      mimeType: file.mimetype,
+      sizeBytes: file.size,
+      uploadedById: auth.userId,
+    },
+  });
+
+  // Sauvegarde persistante dans Supabase Storage
+  try {
+    const localFilePath = path.join(UPLOAD_DIR, file.filename);
+    const buffer = await fs.readFile(localFilePath);
+    await uploadToCloudStorage(file.filename, buffer, file.mimetype);
+  } catch (err) {
+    console.warn('[STORAGE] Erreur upload cloud lors du remplacement :', err);
+  }
+
+  return updated;
 }
 
 export async function updateDocumentStatus(id: string, data: z.infer<typeof documentStatusSchema>, auth: AuthContext) {
@@ -134,4 +192,5 @@ export async function deleteDocument(id: string, auth: AuthContext) {
   if (!canManage) throw new AppError(403, 'Seul l’auteur du dépôt ou un agent peut supprimer ce document', 'INTERDIT');
   await prisma.document.delete({ where: { id } });
   await fs.unlink(path.join(UPLOAD_DIR, path.basename(doc.filePath))).catch(() => undefined);
+  await deleteFromCloudStorage(doc.filePath).catch(() => undefined);
 }

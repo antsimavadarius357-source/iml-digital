@@ -1,0 +1,27 @@
+﻿flowchart TB
+  S((●)) --> A1
+  subgraph CAN["Candidat"]
+    A1[Ouvrir le formulaire /candidater]
+    A2[Renseigner identité, projet, localisation]
+    A3[Joindre CV et présentation]
+    A9[Suivre son statut avec le code IML-AAAA-XXXX]
+  end
+  subgraph SYS["Système IML Digit"]
+    B1{Données valides ? Zod}
+    B2[Enregistrer la candidature - statut SOUMISE]
+    B3[Générer le code de suivi et notifier l'équipe]
+    B4[Créer la fiche Bénéficiaire et le Parcours en 4 jalons]
+    B5[Envoyer e-mail et WhatsApp de décision]
+  end
+  subgraph IML["Agent IML / Direction"]
+    C1[Consulter le dossier et les pièces]
+    C2[Évaluer - statut EN_COURS_EXAMEN]
+    C3{Décision}
+    C4[Affecter chargé de suivi et coach référent]
+  end
+  A1 --> A2 --> A3 --> B1
+  B1 -- non --> A2
+  B1 -- oui --> B2 --> B3 --> C1 --> C2 --> C3
+  C3 -- Acceptée --> B4 --> C4 --> B5
+  C3 -- Refusée --> B5
+  B5 --> A9 --> E((◉))

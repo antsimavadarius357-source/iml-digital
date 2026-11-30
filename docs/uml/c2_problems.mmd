@@ -1,0 +1,26 @@
+﻿flowchart TB
+  classDef pb fill:#FDECEA,stroke:#D94E3B,color:#7a1f12
+  classDef ob fill:#E6F7F5,stroke:#178578,color:#0f3d37
+  CP["PROBLÈME CENTRAL<br/>Suivi des porteurs de projets lent, dispersé et peu fiable"]:::pb
+  C1["Données éparpillées<br/>Excel, Word, WhatsApp"]:::pb
+  C2["Aucun suivi en ligne<br/>pour le candidat"]:::pb
+  C3["Séances et comptes-rendus<br/>non tracés"]:::pb
+  C4["Salles gérées sur papier"]:::pb
+  C5["Pas de contrôle d'accès<br/>ni de journal d'audit"]:::pb
+  C1 --> CP
+  C2 --> CP
+  C3 --> CP
+  C4 --> CP
+  C5 --> CP
+  O1["Base relationnelle<br/>et GED centralisées"]:::ob
+  O2["Portail public<br/>et code de suivi"]:::ob
+  O3["Agenda, convocations<br/>et comptes-rendus en ligne"]:::ob
+  O4["Planning de salles<br/>avec validation"]:::ob
+  O5["RBAC, sessions sécurisées<br/>et audit"]:::ob
+  OG["OBJECTIF GÉNÉRAL<br/>Plateforme web intégrée IML Digit"]:::ob
+  CP -. "se traduit par" .-> OG
+  OG --> O1
+  OG --> O2
+  OG --> O3
+  OG --> O4
+  OG --> O5

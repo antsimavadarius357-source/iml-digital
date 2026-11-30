@@ -13,7 +13,8 @@ import {
   FolderOpen, 
   Search, 
   Building2, 
-  User
+  User,
+  UploadCloud
 } from 'lucide-react';
 import { api } from '../../lib/api';
 
@@ -178,6 +179,10 @@ export default function BeneficiaryDossierModal({
     };
   }, [activeDoc]);
 
+  // État de réimportation/remplacement de fichier
+  const [isReuploading, setIsReuploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
   // Télécharger le document actif
   const handleDownloadActive = () => {
     if (activeDoc.id && activeDoc.id.includes('-') && activeDoc.id.length > 20) {
@@ -187,19 +192,61 @@ export default function BeneficiaryDossierModal({
     }
   };
 
-  // Basculer le statut du document (Valider / En attente)
-  const handleToggleStatus = async (docId: string, currentStatus: string) => {
-    const nextStatus = currentStatus === 'VALIDE' ? 'EN_ATTENTE' : 'VALIDE';
+  // Définir un statut explicite (VALIDE, EN_ATTENTE ou REJETE)
+  const handleSetStatus = async (docId: string, targetStatus: 'VALIDE' | 'EN_ATTENTE' | 'REJETE') => {
     try {
       if (docId.includes('-') && docId.length > 20) {
         await api(`/documents/${docId}/status`, {
           method: 'PATCH',
-          body: { status: nextStatus }
+          body: { status: targetStatus }
         });
+        // Mise à jour optimiste locale
+        activeDoc.status = targetStatus;
         if (onRefreshDocs) onRefreshDocs();
       }
     } catch (err: any) {
       alert(err?.message || "Erreur lors de la modification du statut.");
+    }
+  };
+
+  // Remplacement ou réimportation d'un fichier physique (notamment si le disque temporaire a été réinitialisé)
+  const handleReuploadFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setIsReuploading(true);
+
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      const res = await fetch(`/api/v1/documents/${activeDoc.id}/reupload`, {
+        method: 'POST',
+        body: fd,
+        credentials: 'include',
+        headers: { 'X-Requested-With': 'iml-digital' }
+      });
+
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err?.error?.message || "Échec de l'importation du nouveau fichier");
+      }
+
+      // Nettoyer le cache d'aperçu pour régénérer la vue
+      previewCacheRef.current.delete(activeDoc.id);
+      if (onRefreshDocs) onRefreshDocs();
+
+      // Relancer l'affichage
+      setIsLoadingPreview(true);
+      const currentId = activeDoc.id;
+      setSelectedDocId('');
+      setTimeout(() => {
+        setSelectedDocId(currentId);
+        setIsLoadingPreview(false);
+      }, 300);
+    } catch (err: any) {
+      alert(err?.message || "Erreur lors du remplacement du document");
+    } finally {
+      setIsReuploading(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
     }
   };
 
@@ -476,27 +523,87 @@ export default function BeneficiaryDossierModal({
               </div>
 
               {/* Boutons d'action sur le fichier sélectionné */}
-              <div className="flex items-center gap-1.5">
-                {/* Valider / Mettre en attente */}
-                <button
-                  type="button"
-                  onClick={() => handleToggleStatus(activeDoc.id, activeDoc.status)}
-                  className={`px-2.5 py-1.5 rounded-lg text-xs font-bold border transition-colors cursor-pointer flex items-center gap-1 shadow-2xs ${
-                    activeDoc.status === 'VALIDE'
-                      ? 'bg-emerald-50 text-emerald-700 border-emerald-300 hover:bg-emerald-100'
-                      : 'bg-amber-50 text-amber-700 border-amber-300 hover:bg-amber-100'
-                  }`}
-                  title="Cliquer pour basculer la conformité du document"
-                >
-                  {activeDoc.status === 'VALIDE' ? (
-                    <>
+              <div className="flex items-center gap-2 flex-wrap">
+                {/* Input caché pour le remplacement/réimportation de fichier */}
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  className="hidden"
+                  accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg"
+                  onChange={handleReuploadFile}
+                />
+
+                {/* Statut & Actions de validation explicites */}
+                {activeDoc.status === 'VALIDE' ? (
+                  <div className="flex items-center gap-1">
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 shadow-2xs">
                       <CheckCircle className="size-3.5 text-emerald-600" />
                       <span>Validé & Conforme</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleSetStatus(activeDoc.id, 'EN_ATTENTE')}
+                      className="px-2 py-1 rounded text-[11px] font-medium text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-colors cursor-pointer"
+                      title="Remettre ce document en attente d'examen"
+                    >
+                      (Remettre en attente)
+                    </button>
+                  </div>
+                ) : activeDoc.status === 'REJETE' ? (
+                  <div className="flex items-center gap-1">
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-100 text-rose-800 border border-rose-300 shadow-2xs">
+                      <XCircle className="size-3.5 text-rose-600" />
+                      <span>Document Rejeté</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleSetStatus(activeDoc.id, 'EN_ATTENTE')}
+                      className="px-2 py-1 rounded text-[11px] font-medium text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-colors cursor-pointer"
+                      title="Réexaminer ce document"
+                    >
+                      (Réexaminer)
+                    </button>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => handleSetStatus(activeDoc.id, 'VALIDE')}
+                      className="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xs transition-colors cursor-pointer flex items-center gap-1.5"
+                      title="Valider la conformité de ce document"
+                    >
+                      <CheckCircle className="size-3.5" />
+                      <span>Valider ce document</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleSetStatus(activeDoc.id, 'REJETE')}
+                      className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 shadow-2xs transition-colors cursor-pointer flex items-center gap-1"
+                      title="Rejeter ce document pour non-conformité"
+                    >
+                      <XCircle className="size-3.5 text-rose-600" />
+                      <span>Rejeter</span>
+                    </button>
+                  </div>
+                )}
+
+                {/* Bouton Remplacer / Réimporter (Stockage persistant Supabase) */}
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={isReuploading}
+                  className="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-bold text-xs flex items-center gap-1.5 transition-colors shadow-2xs cursor-pointer disabled:opacity-50"
+                  title="Téléverser à nouveau le fichier original sur le stockage permanent"
+                >
+                  {isReuploading ? (
+                    <>
+                      <Loader2 className="size-3.5 animate-spin text-indigo-600" />
+                      <span>Importation...</span>
                     </>
                   ) : (
                     <>
-                      <AlertCircle className="size-3.5 text-amber-600" />
-                      <span>En attente de validation</span>
+                      <UploadCloud className="size-3.5 text-indigo-600" />
+                      <span>Remplacer / Réimporter</span>
                     </>
                   )}
                 </button>
@@ -506,7 +613,7 @@ export default function BeneficiaryDossierModal({
                   type="button"
                   onClick={handleDownloadActive}
                   className="px-3 py-1.5 rounded-lg bg-[#23c3b1] hover:bg-[#1db09f] text-white font-bold text-xs flex items-center gap-1.5 transition-colors shadow-2xs cursor-pointer"
-                  title="Télécharger une copie du fichier original sur votre ordinateur"
+                  title="Télécharger une copie du fichier sur votre ordinateur"
                 >
                   <Download className="size-3.5" />
                   <span>Télécharger</span>
@@ -546,10 +653,24 @@ export default function BeneficiaryDossierModal({
                 </div>
               ) : previewData?.previewType === 'pdf' ? (
                 /* CONTENU RÉEL D'UN FICHIER PDF INTÉGRÉ */
-                <div className="h-full min-h-[500px] bg-white rounded-xl shadow-md border border-slate-200 overflow-hidden">
+                <div className="h-full min-h-[500px] flex flex-col bg-white rounded-xl shadow-md border border-slate-200 overflow-hidden">
+                  <div className="bg-slate-50 border-b border-slate-200 px-4 py-2 flex items-center justify-between text-xs text-slate-600 flex-wrap gap-2">
+                    <span className="flex items-center gap-1.5 font-medium text-slate-700">
+                      <FileText className="size-3.5 text-rose-600" />
+                      <span>Visionneuse PDF sécurisée IML</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      className="text-indigo-600 hover:text-indigo-800 font-semibold flex items-center gap-1 text-[11px] cursor-pointer"
+                    >
+                      <UploadCloud className="size-3" />
+                      <span>Erreur d'affichage ou fichier absent ? Cliquez ici pour réimporter ce PDF</span>
+                    </button>
+                  </div>
                   <iframe
                     src={previewData.url}
-                    className="w-full h-full min-h-[65vh] border-0"
+                    className="w-full flex-1 min-h-[65vh] border-0"
                     title={activeDoc.title}
                   />
                 </div>
@@ -568,7 +689,7 @@ export default function BeneficiaryDossierModal({
                   {previewData.content}
                 </div>
               ) : (
-                /* FICHIER NON AFFICHABLE DIRECTEMENT (TABLEUR EXCEL, ARCHIVE OU DÉMONSTRATION) */
+                /* FICHIER NON AFFICHABLE DIRECTEMENT OU ABSENT DU DISQUE */
                 <div className="bg-white rounded-xl shadow-md border border-slate-200 p-8 max-w-xl mx-auto text-center space-y-4 my-8">
                   <div className="size-16 rounded-2xl bg-teal-50 border border-teal-200 text-[#0f766e] flex items-center justify-center mx-auto shadow-2xs">
                     <FileText className="size-8" />
@@ -584,17 +705,25 @@ export default function BeneficiaryDossierModal({
                   </div>
 
                   <p className="text-xs text-slate-600 bg-slate-50 p-3 rounded-lg border border-slate-200/80">
-                    Ce fichier est conservé en toute intégrité dans le dossier du bénéficiaire. Cliquez ci-dessous pour le télécharger ou l'ouvrir avec votre application dédiée.
+                    Ce fichier est référencé dans le dossier du bénéficiaire. Si le serveur a redémarré avant la sauvegarde cloud, vous pouvez réimporter le fichier d'origine directement en un clic.
                   </p>
 
-                  <div className="flex items-center justify-center gap-3 pt-2">
+                  <div className="flex items-center justify-center gap-3 pt-2 flex-wrap">
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs flex items-center gap-2 shadow-xs transition-colors cursor-pointer"
+                    >
+                      <UploadCloud className="size-4" />
+                      <span>Réimporter / Remplacer le fichier</span>
+                    </button>
                     <button
                       type="button"
                       onClick={handleDownloadActive}
                       className="px-4 py-2 rounded-xl bg-[#23c3b1] hover:bg-[#1db09f] text-white font-bold text-xs flex items-center gap-2 shadow-xs transition-colors cursor-pointer"
                     >
                       <Download className="size-4" />
-                      <span>Télécharger le fichier original</span>
+                      <span>Télécharger</span>
                     </button>
                   </div>
                 </div>

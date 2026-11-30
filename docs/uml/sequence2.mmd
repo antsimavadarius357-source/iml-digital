@@ -1,0 +1,26 @@
+﻿sequenceDiagram
+  autonumber
+  actor A as Agent IML
+  participant F as Frontend React
+  participant API as API Express
+  participant RB as Middleware RBAC / Session
+  participant DB as PostgreSQL / Prisma
+  participant M as Service e-mail (Jitsi)
+  actor K as Coach
+  A->>F: Planifie un rendez-vous
+  F->>API: POST /appointments (cookie HttpOnly)
+  API->>RB: Vérifier session et permission
+  RB-->>API: Autorisé
+  API->>DB: Contrôler conflits d'horaire du coach
+  DB-->>API: Créneau libre
+  API->>DB: INSERT Appointment (PLANIFIE)
+  API->>DB: INSERT AuditLog
+  API->>M: Convocation avec lien visio
+  M-->>K: E-mail de briefing
+  API-->>F: 201 Created
+  K->>F: Rédige le compte-rendu après la séance
+  F->>API: POST /appointments/:id/session
+  API->>RB: Vérifier affectation du coach au dossier
+  RB-->>API: Autorisé
+  API->>DB: INSERT ServiceSession, UPDATE statut REALISE
+  API-->>F: 200 OK

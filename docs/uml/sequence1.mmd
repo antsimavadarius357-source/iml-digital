@@ -1,0 +1,26 @@
+﻿sequenceDiagram
+  autonumber
+  actor C as Candidat
+  participant F as Frontend React
+  participant API as API Express
+  participant Z as Validation Zod
+  participant DB as PostgreSQL / Prisma
+  participant M as Service e-mail / WhatsApp
+  actor D as Agent / Direction
+  C->>F: Remplit le formulaire /candidater
+  F->>API: POST /api/v1/applications (JSON + pièces)
+  API->>Z: Valider les données
+  Z-->>API: Données conformes
+  API->>DB: INSERT Application (SOUMISE)
+  DB-->>API: seqNumber, id
+  API->>M: Notifier l'équipe de coordination
+  API-->>F: 201 Created + code IML-AAAA-XXXX
+  F-->>C: Affiche le code de suivi
+  D->>F: Ouvre la liste des candidatures
+  F->>API: GET /applications
+  API-->>F: Liste paginée
+  D->>API: PATCH /applications/:id (ACCEPTEE)
+  API->>DB: Transaction : Application, Beneficiary, Pathway
+  DB-->>API: Commit
+  API->>M: Décision envoyée au candidat
+  API-->>F: 200 OK

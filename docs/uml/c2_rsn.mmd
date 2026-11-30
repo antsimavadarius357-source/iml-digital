@@ -1,0 +1,30 @@
+﻿flowchart TB
+  classDef net fill:#EEF2FF,stroke:#3730a3,color:#1e1b4b
+  classDef dev fill:#E6F7F5,stroke:#101F2E,color:#101F2E
+  classDef tool fill:#FFF7ED,stroke:#c2410c,color:#7c2d12
+  classDef ext fill:#F1F5F9,stroke:#475569,color:#1e293b
+  NET(["Internet<br/>fibre optique"]):::ext
+  RT["Routeur passerelle<br/>192.168.1.1<br/>DHCP 192.168.1.0/24"]:::net
+  AP1["Point d'accès Wi-Fi<br/>SSID interne (personnel)"]:::net
+  AP2["Point d'accès Wi-Fi<br/>SSID invité (formation, coworking)"]:::net
+  PC["Ordinateurs portables<br/>Direction, chargés de projets,<br/>assistante, comptabilité<br/>Windows 10 / 11"]:::dev
+  PR["2 imprimantes<br/>multifonctions réseau"]:::dev
+  INV["Appareils des coachs<br/>et des incubés"]:::dev
+  subgraph MTIC["Outils MTIC non intégrés"]
+    X["Excel : suivi des cohortes"]:::tool
+    W["Word : comptes-rendus"]:::tool
+    G["Gmail : messagerie générique"]:::tool
+    WA["WhatsApp et appels GSM"]:::tool
+    P["Registres papier et tableaux blancs"]:::tool
+  end
+  NET --> RT
+  RT --> AP1
+  RT --> AP2
+  RT --- PR
+  AP1 --- PC
+  AP2 --- INV
+  PC --- X
+  PC --- W
+  PC --- G
+  INV --- WA
+  PC --- P

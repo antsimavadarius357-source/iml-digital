@@ -1,0 +1,21 @@
+﻿flowchart LR
+  classDef a fill:#E6F7F5,stroke:#101F2E,color:#101F2E
+  classDef b fill:#FDECEA,stroke:#D94E3B,color:#7a1f12
+  classDef c fill:#EEF2FF,stroke:#3730a3,color:#1e1b4b
+  DEV["Poste de développement<br/>Windows 11 - Node.js 20<br/>start-dev.ps1"]:::a
+  GH["Dépôt GitHub<br/>branche main"]:::a
+  subgraph CLOUD["Production"]
+    direction TB
+    VER["Vercel<br/>Frontend React compilé<br/>+ relais /api/send-email"]:::c
+    REN["Render<br/>API Node / Express<br/>prisma db push + seed + start"]:::b
+    SUP[("Supabase<br/>PostgreSQL")]:::b
+    SMTP["Serveur SMTP<br/>e-mails de convocation"]:::c
+  end
+  USR(["Utilisateurs<br/>Navigateur PC / mobile"])
+  DEV -- "git push" --> GH
+  GH -- "déploiement automatique" --> VER
+  GH -- "déploiement automatique" --> REN
+  USR -- "HTTPS" --> VER
+  VER -- "rewrite /api/v1/*" --> REN
+  REN -- "Prisma ORM" --> SUP
+  VER -- "HTTPS 443" --> SMTP

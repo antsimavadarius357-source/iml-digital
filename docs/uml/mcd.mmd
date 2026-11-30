@@ -1,0 +1,54 @@
+﻿flowchart TB
+  classDef ent fill:#E6F7F5,stroke:#101F2E,stroke-width:2px,color:#101F2E
+  classDef ass fill:#FDECEA,stroke:#D94E3B,stroke-width:2px,color:#7a1f12
+  ROLE["<b>ROLE</b><br/>code_role<br/>libellé"]:::ent
+  USER["<b>UTILISATEUR</b><br/>id_user<br/>email, nom, prénom<br/>téléphone, est_actif"]:::ent
+  PROG["<b>PROGRAMME</b><br/>id_programme<br/>nom, objectifs<br/>date_début, date_fin"]:::ent
+  BEN["<b>BÉNÉFICIAIRE</b><br/>id_bénéficiaire<br/>type, nom, prénom<br/>email, statut, priorité"]:::ent
+  PRJ["<b>PROJET</b><br/>id_projet<br/>nom, description<br/>stade, statut_juridique"]:::ent
+  SEC["<b>SECTEUR</b><br/>id_secteur<br/>nom"]:::ent
+  CAND["<b>CANDIDATURE</b><br/>id_candidature, code<br/>statut, données_candidat<br/>date_soumission"]:::ent
+  RDV["<b>RENDEZ-VOUS</b><br/>id_rdv<br/>date_heure, durée<br/>lieu, statut"]:::ent
+  SEA["<b>SÉANCE</b><br/>id_séance<br/>durée_heures<br/>résumé, actions"]:::ent
+  NOTE["<b>NOTE_SUIVI</b><br/>id_note<br/>date, sujet<br/>contenu, priorité"]:::ent
+  DOC["<b>DOCUMENT</b><br/>id_document<br/>titre, catégorie<br/>chemin, statut"]:::ent
+  TPL["<b>MODÈLE_PARCOURS</b><br/>id_modèle<br/>nom, description"]:::ent
+  PAR["<b>PARCOURS</b><br/>id_parcours<br/>statut, progression"]:::ent
+  ETA["<b>ÉTAPE</b><br/>id_étape, titre<br/>ordre, statut<br/>échéance"]:::ent
+  AUD["<b>JOURNAL_AUDIT</b><br/>id_log, action<br/>entité, adresse_IP<br/>date"]:::ent
+  a1((Posséder)):::ass
+  a2((Être référent)):::ass
+  a3((Appartenir)):::ass
+  a4((Porter)):::ass
+  a5((Relever de)):::ass
+  a6((Être affecté)):::ass
+  a7((Se convertir en)):::ass
+  a8((Traiter)):::ass
+  a9((Planifier)):::ass
+  a10((Concerner)):::ass
+  a11((Donner lieu à)):::ass
+  a12((Rédiger)):::ass
+  a13((Suivre)):::ass
+  a14((Téléverser)):::ass
+  a15((Suivre un)):::ass
+  a16((Instancier)):::ass
+  a17((Comporter)):::ass
+  a18((Tracer)):::ass
+  ROLE -- "0,n" --- a1 -- "1,1" --- USER
+  USER -- "0,n" --- a2 -- "0,1" --- BEN
+  PROG -- "0,n" --- a3 -- "0,1" --- BEN
+  BEN -- "1,1" --- a4 -- "0,n" --- PRJ
+  PRJ -- "0,1" --- a5 -- "0,n" --- SEC
+  USER -- "0,n" --- a6 -- "0,n" --- BEN
+  CAND -- "0,1" --- a7 -- "0,1" --- BEN
+  USER -- "0,n" --- a8 -- "0,1" --- CAND
+  USER -- "0,n" --- a9 -- "1,1" --- RDV
+  BEN -- "0,n" --- a10 -- "1,1" --- RDV
+  RDV -- "0,1" --- a11 -- "1,1" --- SEA
+  USER -- "0,n" --- a12 -- "1,1" --- NOTE
+  BEN -- "0,n" --- a13 -- "1,1" --- NOTE
+  USER -- "0,n" --- a14 -- "1,1" --- DOC
+  BEN -- "0,1" --- a15 -- "1,1" --- PAR
+  TPL -- "0,n" --- a16 -- "1,1" --- PAR
+  PAR -- "1,n" --- a17 -- "1,1" --- ETA
+  USER -- "0,n" --- a18 -- "0,1" --- AUD

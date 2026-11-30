@@ -1,0 +1,16 @@
+﻿flowchart TB
+  classDef s fill:#E6F7F5,stroke:#178578,color:#0f3d37
+  classDef w fill:#FDECEA,stroke:#D94E3B,color:#7a1f12
+  classDef o fill:#EEF2FF,stroke:#3730a3,color:#1e1b4b
+  classDef t fill:#FFF7ED,stroke:#c2410c,color:#7c2d12
+  subgraph L1[" "]
+    direction LR
+    S["<b>FORCES (interne)</b><br/>Incubateur multisectoriel reconnu<br/>Équipe d'encadrement qualifiée<br/>Parcours structuré en 4 jalons<br/>Locaux équipés et fibre optique"]:::s
+    W["<b>FAIBLESSES (interne)</b><br/>Gestion manuelle sur Excel et papier<br/>Aucun portail de candidature ni de suivi<br/>Pas de GED centralisée<br/>Pas de contrôle d'accès ni d'audit"]:::w
+  end
+  subgraph L2[" "]
+    direction LR
+    O["<b>OPPORTUNITÉS (externe)</b><br/>Digitalisation au Gabon<br/>Forte utilisation du smartphone et de WhatsApp<br/>Technologies open source matures<br/>Bailleurs exigeant des indicateurs"]:::o
+    T["<b>MENACES (externe)</b><br/>Perte de données sur postes individuels<br/>Saturation des agents<br/>Falsification des attestations papier<br/>Image dégradée par les retards"]:::t
+  end
+  L1 ~~~ L2
