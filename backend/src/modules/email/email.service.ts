@@ -1555,3 +1555,45 @@ export async function sendRoomBookingAdminAlertEmail(data: RoomBookingAdminAlert
   });
 }
 
+/**
+ * Envoi d'un e-mail direct rédigé sur mesure par un agent ou la direction
+ * depuis la modale de messagerie rapide de la plateforme.
+ */
+export async function sendDirectCustomEmail(data: {
+  recipientEmail: string;
+  recipientName: string;
+  subject: string;
+  body: string;
+  senderName?: string;
+  senderEmail?: string;
+}): Promise<SendEmailResult> {
+  const htmlBody = data.body
+    .split('\n')
+    .map(line => line.trim() ? `<p style="margin: 0 0 12px 0; color: #334155; font-size: 14px; line-height: 1.6;">${line.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</p>` : `<div style="height: 10px;"></div>`)
+    .join('');
+
+  return deliverMail({
+    fromLabel: data.senderName ? `${data.senderName} • IML Digit` : 'IML Digit Incubateur',
+    to: data.recipientEmail,
+    subject: data.subject,
+    text: data.body,
+    html: `
+      <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 580px; margin: 0 auto; padding: 32px 24px; border: 1px solid #e2e8f0; border-radius: 16px; background-color: #ffffff;">
+        <div style="padding-bottom: 20px; border-bottom: 2px solid #f1f5f9; margin-bottom: 24px; display: flex; align-items: center; justify-content: space-between;">
+          <h2 style="color: #0f766e; margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.5px;">iml digit<span style="color: #f06553;">.</span></h2>
+          <span style="font-size: 11px; font-weight: 700; color: #64748b; background: #f8fafc; padding: 4px 10px; border-radius: 20px; border: 1px solid #e2e8f0;">Courrier officiel</span>
+        </div>
+        
+        <div style="margin-bottom: 24px;">
+          ${htmlBody}
+        </div>
+
+        <div style="padding-top: 20px; border-top: 1px solid #f1f5f9; font-size: 11px; color: #94a3b8; line-height: 1.5;">
+          <p style="margin: 0;">Ce message vous a été adressé par <strong>${data.senderName || "L'équipe d'accompagnement IML Digit"}</strong> via la plateforme sécurisée IML Digit.</p>
+          <p style="margin: 4px 0 0 0;">Incubateur Multisectoriel de Libreville • Immeuble Espace PME, Quartier Awendjé, Libreville, Gabon.</p>
+        </div>
+      </div>
+    `,
+  });
+}
+

@@ -1,6 +1,20 @@
 import { useState, useMemo } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Search, Send, User, Check, Sparkles, Mail, Copy } from 'lucide-react';
+import { 
+  X, 
+  Search, 
+  Send, 
+  User, 
+  Check, 
+  Sparkles, 
+  Mail, 
+  Copy, 
+  Loader2, 
+  CheckCircle2, 
+  AlertCircle, 
+  ExternalLink,
+  ShieldCheck
+} from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../../lib/api';
 
@@ -56,6 +70,9 @@ export default function QuickEmailModal({
   const [subject, setSubject] = useState(() => EMAIL_TEMPLATES[0].subject(defaultRecipientName || 'Entrepreneur'));
   const [body, setBody] = useState(() => EMAIL_TEMPLATES[0].body(defaultRecipientName || 'Entrepreneur'));
   const [copied, setCopied] = useState(false);
+  const [isSendingDirect, setIsSendingDirect] = useState(false);
+  const [sendSuccessMessage, setSendSuccessMessage] = useState<string | null>(null);
+  const [sendErrorMessage, setSendErrorMessage] = useState<string | null>(null);
 
   // Charger les bénéficiaires
   const { data: benefData } = useQuery({
@@ -127,6 +144,42 @@ export default function QuickEmailModal({
     setBody(tmpl.body(targetName));
   };
 
+  const handleSendDirect = async () => {
+    if (!emailInput || !emailInput.includes('@')) {
+      setSendErrorMessage("Veuillez renseigner une adresse e-mail valide pour le destinataire.");
+      return;
+    }
+    setIsSendingDirect(true);
+    setSendSuccessMessage(null);
+    setSendErrorMessage(null);
+
+    try {
+      await api('/settings/send-direct-email', {
+        method: 'POST',
+        body: {
+          to: emailInput.trim(),
+          recipientName: nameInput || emailInput,
+          subject: subject.trim(),
+          body: body.trim(),
+        }
+      });
+      setSendSuccessMessage(`✓ E-mail officiel envoyé avec succès à ${emailInput} !`);
+      setTimeout(() => {
+        setSendSuccessMessage(null);
+        onClose();
+      }, 2500);
+    } catch (err: any) {
+      setSendErrorMessage(err?.message || "Erreur lors de l'envoi de l'e-mail par le serveur.");
+    } finally {
+      setIsSendingDirect(false);
+    }
+  };
+
+  const handleOpenGmail = () => {
+    const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(emailInput)}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    window.open(gmailUrl, '_blank');
+  };
+
   const handleSendEmail = () => {
     const mailto = `mailto:${encodeURIComponent(emailInput)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
     window.location.href = mailto;
@@ -178,12 +231,51 @@ export default function QuickEmailModal({
         {/* Corps */}
         <div className="flex-1 overflow-y-auto p-5 space-y-4 text-xs">
           
+          {/* Synthèse Expéditeur / Destinataire pour lever toute ambiguïté */}
+          <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span className="font-bold text-slate-700 bg-slate-200 px-2 py-0.5 rounded text-[10px] uppercase tracking-wide">
+                  Expéditeur (Votre boîte IML)
+                </span>
+                <span className="font-semibold text-slate-800">Incubateur IML Digit</span>
+                <span className="text-slate-500 font-mono text-[11px]">&lt;contact@imldigit.com&gt;</span>
+              </div>
+              <div className="flex items-center gap-1.5 text-emerald-700 font-semibold text-[11px]">
+                <ShieldCheck className="size-3.5 text-emerald-600" />
+                <span>Messagerie officielle certifiée</span>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 pt-1 border-t border-slate-200/70">
+              <span className="font-bold text-teal-800 bg-teal-100 px-2 py-0.5 rounded text-[10px] uppercase tracking-wide">
+                Destinataire (À qui vous écrivez)
+              </span>
+              <span className="font-bold text-teal-900">{nameInput || 'Bénéficiaire sélectionné'}</span>
+              <span className="text-teal-700 font-mono text-[11px]">&lt;{emailInput}&gt;</span>
+            </div>
+          </div>
+
+          {/* Feedback envoi direct */}
+          {sendSuccessMessage && (
+            <div className="p-3 bg-emerald-50 border border-emerald-300 text-emerald-800 rounded-xl flex items-center gap-2 font-semibold">
+              <CheckCircle2 className="size-4 shrink-0 text-emerald-600" />
+              <span>{sendSuccessMessage}</span>
+            </div>
+          )}
+          {sendErrorMessage && (
+            <div className="p-3 bg-rose-50 border border-rose-300 text-rose-800 rounded-xl flex items-center gap-2 font-semibold">
+              <AlertCircle className="size-4 shrink-0 text-rose-600" />
+              <span>{sendErrorMessage}</span>
+            </div>
+          )}
+
           {/* Sélection du destinataire */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <label className="font-semibold text-slate-700 flex items-center gap-1.5">
                 <User className="size-3.5 text-teal-600" />
-                1. Choisir un destinataire ou saisir une adresse
+                1. Choisir le destinataire dans vos dossiers ou saisir une adresse
               </label>
               <div className="flex items-center gap-1 bg-slate-100 p-0.5 rounded-lg text-[11px]">
                 <button
@@ -249,10 +341,10 @@ export default function QuickEmailModal({
               })}
             </div>
 
-            {/* Saisie directe du nom et de l'e-mail */}
+            {/* Saisie directe du nom et de l'e-mail du destinataire */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
               <div>
-                <label className="text-[11px] text-slate-500 font-medium">Nom complet</label>
+                <label className="text-[11px] text-slate-500 font-medium">Nom du destinataire (Bénéficiaire / Client)</label>
                 <input
                   type="text"
                   placeholder="Nom complet"
@@ -262,12 +354,12 @@ export default function QuickEmailModal({
                 />
               </div>
               <div>
-                <label className="text-[11px] text-slate-500 font-medium">Adresse e-mail</label>
+                <label className="text-[11px] text-slate-500 font-medium">Adresse e-mail du destinataire</label>
                 <div className="relative mt-0.5">
                   <Mail className="size-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
                   <input
                     type="email"
-                    placeholder="contact@exemple.com"
+                    placeholder="destinataire@exemple.com"
                     value={emailInput}
                     onChange={(e) => setEmailInput(e.target.value)}
                     className="w-full pl-8 pr-3 py-1.5 rounded-lg border border-slate-200 text-xs focus:ring-1 focus:ring-teal-500 font-sans"
@@ -327,33 +419,59 @@ export default function QuickEmailModal({
         </div>
 
         {/* Pied de page & actions */}
-        <div className="flex items-center justify-between px-5 py-3.5 border-t border-slate-100 bg-slate-50">
-          <button
-            type="button"
-            onClick={handleCopy}
-            className="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-white text-slate-600 text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
-          >
-            {copied ? <Check className="size-3.5 text-teal-600" /> : <Copy className="size-3.5" />}
-            <span>{copied ? 'Copié !' : 'Copier l\'e-mail'}</span>
-          </button>
-
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between p-4 border-t border-slate-100 bg-slate-50 gap-3">
           <div className="flex items-center gap-2">
             <button
               type="button"
+              onClick={handleCopy}
+              className="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-white text-slate-700 text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer"
+              title="Copier le texte complet du courrier"
+            >
+              {copied ? <Check className="size-3.5 text-teal-600" /> : <Copy className="size-3.5" />}
+              <span>{copied ? 'Copié !' : 'Copier'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleOpenGmail}
+              disabled={!emailInput}
+              className="px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-white text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+              title="Ouvrir directement dans Gmail Web avec ce message pré-rempli"
+            >
+              <ExternalLink className="size-3.5 text-rose-500" />
+              <span>Ouvrir dans Gmail</span>
+            </button>
+          </div>
+
+          <div className="flex items-center gap-2 justify-end">
+            <button
+              type="button"
               onClick={onClose}
+              disabled={isSendingDirect}
               className="px-3 py-1.5 rounded-lg text-slate-600 hover:bg-slate-200/70 text-xs font-medium cursor-pointer transition-colors"
             >
               Annuler
             </button>
+
+            {/* Bouton d'envoi RÉEL direct depuis le serveur IML Digit */}
             <button
               type="button"
-              onClick={handleSendEmail}
-              disabled={!emailInput}
-              className="px-4 py-2 rounded-lg bg-[#23c3b1] hover:bg-[#1db09e] disabled:opacity-50 text-white text-xs font-semibold flex items-center gap-2 shadow-sm transition-all active:scale-95 cursor-pointer"
+              onClick={handleSendDirect}
+              disabled={!emailInput || isSendingDirect}
+              className="px-4 py-2 rounded-xl bg-gradient-to-r from-teal-600 to-cyan-700 hover:from-teal-700 hover:to-cyan-800 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-2 shadow-sm shadow-teal-700/20 transition-all active:scale-95 cursor-pointer disabled:cursor-not-allowed"
+              title="Expédier ce courrier électronique officiel immédiatement depuis les serveurs IML"
             >
-              <Mail className="size-4" />
-              <span>Ouvrir ma messagerie</span>
-              <Send className="size-3.5" />
+              {isSendingDirect ? (
+                <>
+                  <Loader2 className="size-4 animate-spin text-white" />
+                  <span>Envoi en cours...</span>
+                </>
+              ) : (
+                <>
+                  <Send className="size-3.5 text-white" />
+                  <span>Envoyer l'e-mail officiel</span>
+                </>
+              )}
             </button>
           </div>
         </div>

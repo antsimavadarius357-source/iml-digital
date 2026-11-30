@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { requireAuth, requirePermission } from '../../middleware/auth';
 import { createSectorSchema, createProgramSchema } from './settings.schemas';
 import { getSectors, createSector, getPrograms, createProgram, purgeMockData } from './settings.service';
-import { getSmtpInfo, sendTestEmail } from '../email/email.service';
+import { getSmtpInfo, sendTestEmail, sendDirectCustomEmail } from '../email/email.service';
 
 export const settingsRouter = Router();
 
@@ -33,6 +33,29 @@ settingsRouter.post('/test-email', requireAuth, async (req, res, next) => {
       return res.status(400).json({ error: 'Adresse e-mail requise' });
     }
     const result = await sendTestEmail(to);
+    res.json(result);
+  } catch (e) {
+    next(e);
+  }
+});
+
+// Envoi direct d'un e-mail officiel à un bénéficiaire / coach / partenaire
+settingsRouter.post('/send-direct-email', requireAuth, async (req, res, next) => {
+  try {
+    const { to, subject, body, recipientName } = req.body || {};
+    if (!to || !subject || !body) {
+      return res.status(400).json({ error: { message: 'Destinataire, objet et message requis.' } });
+    }
+    const authUser = (req as any).auth;
+    const senderName = authUser?.email ? authUser.email.split('@')[0] : 'Incubateur IML Digit';
+    const result = await sendDirectCustomEmail({
+      recipientEmail: String(to).trim(),
+      recipientName: String(recipientName || to).trim(),
+      subject: String(subject).trim(),
+      body: String(body).trim(),
+      senderName,
+      senderEmail: authUser?.email || 'contact@imldigit.com',
+    });
     res.json(result);
   } catch (e) {
     next(e);
