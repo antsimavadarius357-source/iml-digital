@@ -26,15 +26,34 @@ const AuthContext = createContext<AuthState | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const qc = useQueryClient();
 
+  // Ne pas déclencher /auth/me sur la page d'accueil ou les pages publiques sauf si l'utilisateur s'est déjà connecté
+  // (Évite l'erreur 401 Unauthorized dans la console du navigateur lors des audits de performance/Lighthouse)
+  const isPublicLanding = typeof window !== 'undefined' && (
+    window.location.pathname === '/' ||
+    window.location.pathname === '/candidater' ||
+    window.location.pathname === '/suivi-candidature' ||
+    window.location.pathname === '/salle' ||
+    window.location.pathname === '/contact' ||
+    window.location.pathname.startsWith('/solutions/') ||
+    window.location.pathname === '/fonctionnalites' ||
+    window.location.pathname === '/outils-gratuits' ||
+    window.location.pathname === '/modeles' ||
+    window.location.pathname === '/guides'
+  );
+  const hasSavedSession = typeof window !== 'undefined' && localStorage.getItem('iml_logged_in') === 'true';
+  const shouldCheckAuth = !isPublicLanding || hasSavedSession;
+
   const me = useQuery({
     queryKey: ['me'],
+    enabled: shouldCheckAuth,
     retry: false,
     staleTime: 60_000,
     queryFn: async () => {
       try {
         return (await api<{ user: User }>('/auth/me')).user;
       } catch {
-        // En visite publique ou si déconnecté, considérer l'utilisateur comme invité sans lever d'erreur console
+        // En visite publique ou si session expirée, considérer comme invité
+        if (typeof window !== 'undefined') localStorage.removeItem('iml_logged_in');
         return null;
       }
     },
@@ -42,12 +61,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const loginMutation = useMutation({
     mutationFn: (v: { email: string; password: string }) => api<{ user: User }>('/auth/login', { method: 'POST', body: v }),
-    onSuccess: (data) => qc.setQueryData(['me'], data.user),
+    onSuccess: (data) => {
+      if (typeof window !== 'undefined') localStorage.setItem('iml_logged_in', 'true');
+      qc.setQueryData(['me'], data.user);
+    },
   });
 
   const logoutMutation = useMutation({
     mutationFn: () => api<void>('/auth/logout', { method: 'POST' }),
     onSettled: () => {
+      if (typeof window !== 'undefined') localStorage.removeItem('iml_logged_in');
       qc.setQueryData(['me'], null);
       qc.removeQueries({ predicate: (q) => q.queryKey[0] !== 'me' });
     },

@@ -270,11 +270,11 @@ export default function PublicLayout() {
 
             {/* Colonne 2 : Programmes d'incubation (Span 2) */}
             <div className="lg:col-span-2 space-y-3">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-white flex items-center gap-1.5">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-white flex items-center gap-1.5">
                 <span className="size-1.5 rounded-full bg-[#FF5B37]" />
                 Programmes
-              </h4>
-              <ul className="space-y-2 text-xs text-slate-400">
+              </h3>
+              <ul className="space-y-2 text-xs text-slate-300">
                 <li>
                   <a href="/#programmes" className="hover:text-white transition-colors">
                     Programme Émergence
@@ -300,11 +300,11 @@ export default function PublicLayout() {
 
             {/* Colonne 3 : Espaces & Accès (Span 2) */}
             <div className="lg:col-span-2 space-y-3">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-white flex items-center gap-1.5">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-white flex items-center gap-1.5">
                 <span className="size-1.5 rounded-full bg-[#23c3b1]" />
                 Espaces & Accès
-              </h4>
-              <ul className="space-y-2 text-xs text-slate-400">
+              </h3>
+              <ul className="space-y-2 text-xs text-slate-300">
                 <li>
                   <Link to="/salle" className="text-white hover:text-[#FF8E75] font-semibold transition-colors flex items-center gap-1.5 group">
                     <span>Réserver une salle</span>
@@ -336,11 +336,11 @@ export default function PublicLayout() {
 
             {/* Colonne 4 : Contact & Siège (Span 3) */}
             <div className="lg:col-span-3 space-y-3">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-white flex items-center gap-1.5">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-white flex items-center gap-1.5">
                 <span className="size-1.5 rounded-full bg-amber-400" />
                 Contact & Siège
-              </h4>
-              <ul className="space-y-2.5 text-xs text-slate-400">
+              </h3>
+              <ul className="space-y-2.5 text-xs text-slate-300">
                 <li className="flex items-start gap-2">
                   <MapPin className="size-3.5 text-[#FF5B37] shrink-0 mt-0.5" />
                   <span>Immeuble Espace PME, Quartier Awendjé, Libreville</span>
@@ -357,7 +357,7 @@ export default function PublicLayout() {
                     +241 066 64 84 88
                   </a>
                 </li>
-                <li className="flex items-center gap-2 text-[11px] text-slate-400 pt-0.5">
+                <li className="flex items-center gap-2 text-[11px] text-slate-300 pt-0.5">
                   <Clock className="size-3 text-slate-400 shrink-0" />
                   <span>Lun – Sam : 08h00 – 18h00</span>
                 </li>
@@ -367,18 +367,18 @@ export default function PublicLayout() {
           </div>
 
           {/* Copyright & Mentions */}
-          <div className="pt-6 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+          <div className="pt-6 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-300">
             <div>
               © 2026 IML Digit • Incubateur Mugheli Lab. Tous droits réservés.
             </div>
             <div className="flex items-center gap-6">
-              <Link to="/contact" className="hover:text-slate-300 transition-colors">
+              <Link to="/contact" className="hover:text-white transition-colors">
                 Support & Contact
               </Link>
-              <Link to="/contact" className="hover:text-slate-300 transition-colors">
+              <Link to="/contact" className="hover:text-white transition-colors">
                 Mentions légales
               </Link>
-              <Link to="/connexion" className="hover:text-slate-300 transition-colors">
+              <Link to="/connexion" className="hover:text-white transition-colors">
                 Connexion Membre
               </Link>
             </div>

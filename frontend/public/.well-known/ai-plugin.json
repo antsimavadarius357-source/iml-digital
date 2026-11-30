@@ -1,0 +1,17 @@
+{
+  "schema_version": "v1",
+  "name_for_model": "iml_digit",
+  "name_for_human": "IML Digit",
+  "description_for_model": "Plateforme officielle de l'Incubateur Multisectoriel de Libreville (Gabon) pour l'accompagnement de startups, suivi de dossiers et réservation d'espaces.",
+  "description_for_human": "Incubateur Multisectoriel de Libreville - Portail digital",
+  "auth": {
+    "type": "none"
+  },
+  "api": {
+    "type": "openapi",
+    "url": "https://iml-digital.vercel.app/ai-catalog.json"
+  },
+  "logo_url": "https://iml-digital.vercel.app/favicon.svg",
+  "contact_email": "imlGabon2@gmail.com",
+  "legal_info_url": "https://iml-digital.vercel.app/contact"
+}

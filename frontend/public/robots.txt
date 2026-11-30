@@ -7,3 +7,11 @@ Disallow: /candidatures/
 Disallow: /documents/
 
 Sitemap: https://iml-digital.vercel.app/sitemap.xml
+# Navigation Agentique & LLMs
+# https://llmstxt.org
+User-agent: GPTBot
+Allow: /
+User-agent: ClaudeBot
+Allow: /
+User-agent: PerplexityBot
+Allow: /

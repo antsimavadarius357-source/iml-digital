@@ -25,6 +25,41 @@
     <meta name="twitter:image" content="https://iml-digital.vercel.app/hero.jpg" />
 
     <meta name="theme-color" content="#14233c" />
+
+    <!-- Préchargement prioritaire LCP (Image Hero Mobile & Bureau) -->
+    <link rel="preload" as="image" href="/images/hero-hub-mobile.webp" type="image/webp" media="(max-width: 768px)" fetchpriority="high" />
+    <link rel="preload" as="image" href="/images/hero-hub-desktop.webp" type="image/webp" media="(min-width: 769px)" fetchpriority="high" />
+
+    <!-- Spécifications Navigation Agentique & IA (llms.txt & schema.org) -->
+    <link rel="help" href="/llms.txt" type="text/markdown" title="LLM Documentation" />
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "GovernmentService",
+      "name": "IML Digit - Incubateur Multisectoriel de Libreville",
+      "serviceType": "Accompagnement entrepreneurial & Incubation",
+      "provider": {
+        "@type": "Organization",
+        "name": "Incubateur Multisectoriel de Libreville",
+        "url": "https://iml-digital.vercel.app",
+        "logo": "https://iml-digital.vercel.app/favicon.svg",
+        "address": {
+          "@type": "PostalAddress",
+          "streetAddress": "Immeuble Espace PME, Quartier Awendjé",
+          "addressLocality": "Libreville",
+          "addressCountry": "GA"
+        },
+        "contactPoint": {
+          "@type": "ContactPoint",
+          "telephone": "+241 066 64 84 88",
+          "contactType": "customer service",
+          "email": "imlGabon2@gmail.com"
+        }
+      },
+      "url": "https://iml-digital.vercel.app",
+      "description": "Plateforme officielle d'incubation, instruction de candidatures et réservation d'espaces au Gabon."
+    }
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -121,28 +121,105 @@ export default function BeneficiaryDossierModal({
         return;
       }
 
-      // Pour PDF et images : on peut déduire le type directement → pas d'appel API
+      // Pour PDF et images : vérifier la disponibilité physique sur le serveur
       const ext = (activeDoc.format || '').toLowerCase();
       if (ext === 'pdf') {
-        const data = {
-          previewType: 'pdf' as const,
-          title: activeDoc.title,
-          url: `/api/v1/documents/${docId}/download?inline=1`,
-          downloadUrl: `/api/v1/documents/${docId}/download`
-        };
-        previewCacheRef.current.set(docId, data);
-        if (isMounted) { setPreviewData(data); setIsLoadingPreview(false); }
+        setIsLoadingPreview(true);
+        try {
+          const checkRes = await fetch(`/api/v1/documents/${docId}/download?inline=1`, {
+            method: 'GET',
+            credentials: 'include',
+            headers: { 'X-Requested-With': 'iml-digital' }
+          });
+
+          if (!checkRes.ok) {
+            // Le fichier physique n'est plus sur le disque éphémère du serveur
+            const missingData = {
+              previewType: 'unsupported' as const,
+              title: activeDoc.title,
+              message: "Le fichier physique de ce PDF a été déposé avant la synchronisation cloud et a été réinitialisé lors du redémarrage serveur. Utilisez le bouton ci-dessus pour le réimporter.",
+              downloadUrl: `/api/v1/documents/${docId}/download`
+            };
+            if (isMounted) {
+              setPreviewData(missingData);
+              setIsLoadingPreview(false);
+            }
+            return;
+          }
+
+          // Le PDF est bien présent : créer un Blob URL local pour affichage garanti sans erreur
+          const blob = await checkRes.blob();
+          const blobUrl = URL.createObjectURL(blob);
+          const data = {
+            previewType: 'pdf' as const,
+            title: activeDoc.title,
+            url: blobUrl,
+            downloadUrl: `/api/v1/documents/${docId}/download`
+          };
+          previewCacheRef.current.set(docId, data);
+          if (isMounted) {
+            setPreviewData(data);
+            setIsLoadingPreview(false);
+          }
+        } catch {
+          if (isMounted) {
+            setPreviewData({
+              previewType: 'unsupported' as const,
+              title: activeDoc.title,
+              message: "Impossible de joindre le serveur de documents. Vérifiez votre connexion.",
+              downloadUrl: `/api/v1/documents/${docId}/download`
+            });
+            setIsLoadingPreview(false);
+          }
+        }
         return;
       }
       if (['jpg', 'jpeg', 'png', 'webp', 'svg'].includes(ext)) {
-        const data = {
-          previewType: 'image' as const,
-          title: activeDoc.title,
-          url: `/api/v1/documents/${docId}/download?inline=1`,
-          downloadUrl: `/api/v1/documents/${docId}/download`
-        };
-        previewCacheRef.current.set(docId, data);
-        if (isMounted) { setPreviewData(data); setIsLoadingPreview(false); }
+        setIsLoadingPreview(true);
+        try {
+          const checkRes = await fetch(`/api/v1/documents/${docId}/download?inline=1`, {
+            method: 'GET',
+            credentials: 'include',
+            headers: { 'X-Requested-With': 'iml-digital' }
+          });
+
+          if (!checkRes.ok) {
+            if (isMounted) {
+              setPreviewData({
+                previewType: 'unsupported' as const,
+                title: activeDoc.title,
+                message: "Image non disponible sur le serveur temporaire.",
+                downloadUrl: `/api/v1/documents/${docId}/download`
+              });
+              setIsLoadingPreview(false);
+            }
+            return;
+          }
+
+          const blob = await checkRes.blob();
+          const blobUrl = URL.createObjectURL(blob);
+          const data = {
+            previewType: 'image' as const,
+            title: activeDoc.title,
+            url: blobUrl,
+            downloadUrl: `/api/v1/documents/${docId}/download`
+          };
+          previewCacheRef.current.set(docId, data);
+          if (isMounted) {
+            setPreviewData(data);
+            setIsLoadingPreview(false);
+          }
+        } catch {
+          if (isMounted) {
+            setPreviewData({
+              previewType: 'unsupported' as const,
+              title: activeDoc.title,
+              message: "Erreur réseau lors du chargement de l'image.",
+              downloadUrl: `/api/v1/documents/${docId}/download`
+            });
+            setIsLoadingPreview(false);
+          }
+        }
         return;
       }
 

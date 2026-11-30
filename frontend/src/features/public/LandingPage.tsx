@@ -40,21 +40,29 @@ import {
   LogoHokano,
 } from '../../components/partners/PartnerLogos';
 
-// Diapositives animées de fond du Hero (défilement automatique et continu)
+// Diapositives animées de fond du Hero (défilement automatique et continu) avec versions WebP optimisées
 const HERO_SLIDES = [
   {
+    desktopWebp: '/images/hero-hub-desktop.webp',
+    mobileWebp: '/images/hero-hub-mobile.webp',
     image: heroIncubatorHub,
     title: "Espaces modernes d'incubation & hub d'innovation"
   },
   {
+    desktopWebp: '/images/hero-coaching-desktop.webp',
+    mobileWebp: '/images/hero-coaching-mobile.webp',
     image: heroExecutiveCoaching,
     title: "Séances de mentorat et coaching stratégique personnalisé"
   },
   {
+    desktopWebp: '/images/hero-makers-desktop.webp',
+    mobileWebp: '/images/hero-makers-mobile.webp',
     image: heroAgrobusinessMakers,
     title: "Prototypage concret et valorisation des filières locales"
   },
   {
+    desktopWebp: '/images/hero-success-desktop.webp',
+    mobileWebp: '/images/hero-success-mobile.webp',
     image: heroCertificationSuccess,
     title: "Homologation officielle, certification et financement"
   }
@@ -310,13 +318,18 @@ export default function LandingPage() {
                 zIndex: idx === currentSlide ? 1 : 0
               }}
             >
-              <img
-                src={slide.image}
-                alt={slide.title}
-                fetchPriority={idx === 0 ? 'high' : 'auto'}
-                loading={idx === 0 ? 'eager' : 'lazy'}
-                className="w-full h-full object-cover object-center"
-              />
+              <picture className="w-full h-full block">
+                <source media="(max-width: 768px)" srcSet={slide.mobileWebp} type="image/webp" />
+                <source media="(min-width: 769px)" srcSet={slide.desktopWebp} type="image/webp" />
+                <img
+                  src={slide.desktopWebp}
+                  alt={slide.title}
+                  fetchPriority={idx === 0 ? 'high' : 'auto'}
+                  loading={idx === 0 ? 'eager' : 'lazy'}
+                  decoding={idx === 0 ? 'sync' : 'async'}
+                  className="w-full h-full object-cover object-center"
+                />
+              </picture>
             </div>
           ))}
 
@@ -417,20 +430,22 @@ export default function LandingPage() {
 
           </div>
 
-          {/* Indicateurs discrets et élégants du défilement automatique répété */}
-          <div className="pt-8 flex items-center justify-center gap-2">
+          {/* Indicateurs discrets et ergonomiques du défilement automatique répété (zones tactiles 48px) */}
+          <div className="pt-8 flex items-center justify-center gap-1">
             {HERO_SLIDES.map((_, idx) => (
               <button
                 key={idx}
                 type="button"
                 onClick={() => setCurrentSlide(idx)}
-                className={`h-1.5 rounded-full transition-all duration-500 cursor-pointer ${
+                className="p-3 min-h-[48px] min-w-[44px] flex items-center justify-center cursor-pointer"
+                aria-label={`Diapositive ${idx + 1}`}
+              >
+                <span className={`h-2 rounded-full transition-all duration-500 block ${
                   idx === currentSlide 
                     ? 'w-8 bg-[#FF5B37]' 
-                    : 'w-2 bg-white/30 hover:bg-white/60'
-                }`}
-                aria-label={`Diapositive ${idx + 1}`}
-              />
+                    : 'w-2.5 bg-white/40 hover:bg-white/70'
+                }`} />
+              </button>
             ))}
           </div>
 
@@ -481,7 +496,7 @@ export default function LandingPage() {
         <div className="max-w-7xl mx-auto">
           
           <div className="text-center max-w-2.5xl mx-auto space-y-3 mb-16">
-            <span className="px-3 py-1 rounded-full bg-orange-100 text-[#FF5B37] text-xs font-bold uppercase tracking-wider">
+            <span className="px-3 py-1 rounded-full bg-orange-100 text-[#b32b0f] text-xs font-bold uppercase tracking-wider">
               Parcours d'Incubation Rigoureux
             </span>
             <h2 className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight">
@@ -498,7 +513,7 @@ export default function LandingPage() {
             {/* Étape 1 */}
             <div className="p-6 rounded-3xl bg-white border border-stone-200/80 shadow-xs hover:shadow-md transition-all flex flex-col justify-between group">
               <div className="space-y-4">
-                <div className="size-12 rounded-2xl bg-orange-50 text-[#FF5B37] border border-orange-100 flex items-center justify-center font-black text-xl group-hover:scale-105 transition-transform">
+                <div className="size-12 rounded-2xl bg-orange-50 text-[#b32b0f] border border-orange-200 flex items-center justify-center font-black text-xl group-hover:scale-105 transition-transform">
                   01
                 </div>
                 <h3 className="text-lg font-bold text-slate-900">Diagnostic initial complet</h3>
@@ -508,7 +523,7 @@ export default function LandingPage() {
               </div>
 
               <div className="pt-6 mt-6 border-t border-stone-100 space-y-2">
-                <span className="text-[11px] font-bold text-slate-400 uppercase">Livrables validés :</span>
+                <span className="text-[11px] font-bold text-slate-600 uppercase">Livrables validés :</span>
                 <div className="space-y-1.5 text-xs text-slate-700">
                   <div className="flex items-center gap-1.5">
                     <Check className="size-3.5 text-emerald-500 shrink-0" />
@@ -535,7 +550,7 @@ export default function LandingPage() {
               </div>
 
               <div className="pt-6 mt-6 border-t border-stone-100 space-y-2">
-                <span className="text-[11px] font-bold text-slate-400 uppercase">Livrables validés :</span>
+                <span className="text-[11px] font-bold text-slate-600 uppercase">Livrables validés :</span>
                 <div className="space-y-1.5 text-xs text-slate-700">
                   <div className="flex items-center gap-1.5">
                     <Check className="size-3.5 text-emerald-500 shrink-0" />
@@ -562,7 +577,7 @@ export default function LandingPage() {
               </div>
 
               <div className="pt-6 mt-6 border-t border-stone-100 space-y-2">
-                <span className="text-[11px] font-bold text-slate-400 uppercase">Livrables validés :</span>
+                <span className="text-[11px] font-bold text-slate-600 uppercase">Livrables validés :</span>
                 <div className="space-y-1.5 text-xs text-slate-700">
                   <div className="flex items-center gap-1.5">
                     <Check className="size-3.5 text-emerald-500 shrink-0" />
@@ -589,7 +604,7 @@ export default function LandingPage() {
               </div>
 
               <div className="pt-6 mt-6 border-t border-stone-100 space-y-2">
-                <span className="text-[11px] font-bold text-slate-400 uppercase">Livrables validés :</span>
+                <span className="text-[11px] font-bold text-slate-600 uppercase">Livrables validés :</span>
                 <div className="space-y-1.5 text-xs text-slate-700">
                   <div className="flex items-center gap-1.5">
                     <Check className="size-3.5 text-emerald-500 shrink-0" />
@@ -631,7 +646,7 @@ export default function LandingPage() {
             {/* Programme 1 : Émergence */}
             <div className="rounded-3xl bg-[#FAF9F5] border border-stone-200/90 p-8 flex flex-col justify-between hover:border-[#FF5B37]/40 hover:shadow-xl transition-all">
               <div className="space-y-5">
-                <div className="inline-flex px-3 py-1 rounded-full bg-orange-100 text-[#FF5B37] text-xs font-bold">
+                <div className="inline-flex px-3 py-1 rounded-full bg-orange-100 text-[#b32b0f] text-xs font-bold">
                   Idéation & Amorce
                 </div>
                 <h3 className="text-2xl font-black text-slate-900">Programme Émergence</h3>
@@ -795,7 +810,7 @@ export default function LandingPage() {
         <div className="max-w-7xl mx-auto">
           
           <div className="text-center max-w-2.5xl mx-auto space-y-3 mb-16">
-            <span className="px-3 py-1 rounded-full bg-orange-100 text-[#FF5B37] text-xs font-bold uppercase tracking-wider">
+            <span className="px-3 py-1 rounded-full bg-orange-100 text-[#b32b0f] text-xs font-bold uppercase tracking-wider">
               Témoignages & Succès
             </span>
             <h2 className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight">
@@ -904,7 +919,7 @@ export default function LandingPage() {
         <div className="max-w-4xl mx-auto space-y-10">
           
           <div className="text-center space-y-2">
-            <span className="text-xs font-bold uppercase tracking-wider text-[#FF5B37]">
+            <span className="text-xs font-bold uppercase tracking-wider text-[#b32b0f]">
               Réponses Claires
             </span>
             <h2 className="text-3xl font-black text-slate-900 tracking-tight">
