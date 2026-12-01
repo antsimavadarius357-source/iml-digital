@@ -433,6 +433,123 @@ export async function sendCoachBriefingEmail(data: CoachBriefingData): Promise<S
   });
 }
 
+export interface UserAccessEmailData {
+  email: string;
+  firstName: string;
+  lastName: string;
+  roleLabel?: string;
+  temporaryPassword: string;
+  isReset?: boolean;
+}
+
+/**
+ * Envoie un e-mail officiel d'activation ou de réinitialisation d'accès
+ * avec l'identifiant (adresse e-mail) et le mot de passe temporaire unique.
+ */
+export async function sendUserAccessEmail(data: UserAccessEmailData): Promise<SendEmailResult> {
+  const roleDisplay = data.roleLabel || 'Coach';
+  const subject = data.isReset
+    ? `[IML Digit] Vos nouveaux identifiants d'accès à votre espace`
+    : `[IML Digit] Vos identifiants d'accès à votre espace ${roleDisplay}`;
+
+  if (!isSmtpConfigured()) {
+    console.log(`[SIMULATION EMAIL ACCÈS UTILISATEUR] Destinataire: ${data.email} | Sujet: ${subject}`);
+    return {
+      success: true,
+      simulated: true,
+      message: 'SMTP non configuré : e-mail d\'accès simulé avec succès.',
+    };
+  }
+
+  const loginUrl = `${getAppBaseUrl()}/connexion`;
+  const fullName = `${data.firstName} ${data.lastName}`.trim();
+  const safePassword = data.temporaryPassword
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+
+  const htmlContent = `
+    <!DOCTYPE html>
+    <html>
+      <head>
+        <meta charset="utf-8" />
+        <title>${subject}</title>
+        <style>
+          body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f8fafc; margin: 0; padding: 24px; color: #1e293b; }
+          .container { max-width: 580px; margin: 0 auto; background: #ffffff; border-radius: 16px; padding: 32px; border: 1px solid #e2e8f0; box-shadow: 0 10px 25px rgba(0,0,0,0.05); }
+          .header { border-bottom: 2px solid #f1f5f9; padding-bottom: 20px; margin-bottom: 24px; }
+          .logo { font-size: 22px; font-weight: 900; color: #0f172a; }
+          .badge { background: #e6fffa; color: #178578; font-weight: 700; font-size: 11px; padding: 4px 10px; border-radius: 9999px; float: right; }
+          h1 { font-size: 20px; font-weight: 800; color: #0f172a; margin-top: 0; }
+          .card { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 12px; padding: 20px; margin: 20px 0; }
+          .row { margin-bottom: 12px; font-size: 13px; }
+          .row:last-child { margin-bottom: 0; }
+          .label { color: #64748b; font-weight: 600; display: block; margin-bottom: 4px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; }
+          .value { color: #0f172a; font-weight: 700; font-size: 15px; }
+          .pwd-box { display: inline-block; background: #ffffff; border: 1px dashed #23c3b1; color: #0f172a; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 16px; font-weight: 800; padding: 8px 14px; border-radius: 8px; letter-spacing: 0.04em; }
+          .security-box { background: #fffbeb; border-left: 4px solid #f59e0b; padding: 14px; border-radius: 6px; font-size: 13px; color: #92400e; margin: 18px 0; line-height: 1.5; }
+          .footer { font-size: 12px; color: #94a3b8; text-align: center; margin-top: 28px; border-top: 1px solid #f1f5f9; padding-top: 18px; }
+        </style>
+      </head>
+      <body>
+        <div class="container">
+          <div class="header">
+            <span class="badge">ACCÈS SÉCURISÉ</span>
+            <div class="logo">iml digit<span style="color:#23c3b1;">.</span></div>
+          </div>
+          <h1>${data.isReset ? 'Réinitialisation de vos accès' : `Bienvenue sur votre espace ${roleDisplay}`}</h1>
+          <p>Bonjour <strong>${fullName}</strong>,</p>
+          <p>
+            ${data.isReset
+              ? 'La coordination IML Digit vient de réinitialiser votre mot de passe temporaire afin de vous permettre d\'accéder à votre espace.'
+              : `Votre compte ${roleDisplay} sur la plateforme officielle <strong>IML Digit</strong> vient d'être activé par la coordination de l'Incubateur Multisectoriel de Libreville.`
+            }
+          </p>
+
+          <div class="card">
+            <div class="row">
+              <span class="label">Adresse e-mail (identifiant de connexion)</span>
+              <span class="value">${data.email}</span>
+            </div>
+            <div class="row">
+              <span class="label">Mot de passe temporaire</span>
+              <span class="pwd-box">${safePassword}</span>
+            </div>
+          </div>
+
+          <div class="security-box">
+            <strong>🔐 Sécurité & Première connexion :</strong><br/>
+            Ce mot de passe est strictement provisoire. Dès votre première connexion sur la plateforme, il vous sera demandé de définir <strong>votre propre mot de passe personnel</strong> (minimum 12 caractères).
+          </div>
+
+          <div style="text-align: center; margin: 26px 0;">
+            <a href="${loginUrl}" style="display:inline-block; background-color:#23c3b1; color:#ffffff !important; font-weight:700; font-size:14px; padding:13px 26px; border-radius:10px; text-decoration:none;">
+              Activer mon espace &amp; me connecter
+            </a>
+          </div>
+
+          <p style="font-size:12px; color:#64748b; text-align:center;">
+            Si le bouton ne fonctionne pas, copiez ce lien dans votre navigateur :<br/>
+            <a href="${loginUrl}" style="color:#0f766e;">${loginUrl}</a>
+          </p>
+
+          <div class="footer">
+            Plateforme IML Digit • Incubateur Multisectoriel de Libreville.
+          </div>
+        </div>
+      </body>
+    </html>
+  `;
+
+  return deliverMail({
+    fromLabel: 'IML Digit Coordination',
+    to: data.email,
+    subject,
+    text: `Bonjour ${fullName},\n\n${data.isReset ? 'Vos accès IML Digit ont été réinitialisés.' : `Votre espace ${roleDisplay} IML Digit a été créé.`}\n\nIdentifiant (e-mail) : ${data.email}\nMot de passe temporaire : ${data.temporaryPassword}\n\nPour des raisons de sécurité, vous devrez choisir votre mot de passe personnel dès votre première connexion.\nConnexion : ${loginUrl}\n\nL'équipe IML Digit`,
+    html: htmlContent,
+  });
+}
+
 export interface AppointmentNotificationData {
   recipientEmail: string;
   recipientName: string;

@@ -32,7 +32,8 @@ usersRouter.get('/roles', async (_req, res, next) => {
 
 usersRouter.post('/', async (req, res, next) => {
   try {
-    res.status(201).json({ user: await createUser(createUserSchema.parse(req.body), req.auth!.userId, req.ip) });
+    const { user, emailSent, emailMessage } = await createUser(createUserSchema.parse(req.body), req.auth!.userId, req.ip);
+    res.status(201).json({ user, emailSent, emailMessage });
   } catch (e) {
     next(e);
   }
@@ -49,9 +50,9 @@ usersRouter.patch('/:id', async (req, res, next) => {
 
 usersRouter.post('/:id/reset-password', async (req, res, next) => {
   try {
-    const { temporaryPassword } = resetPasswordSchema.parse(req.body);
-    await resetPassword(idParam.parse(req.params.id), temporaryPassword, req.auth!.userId, req.ip);
-    res.status(204).end();
+    const { temporaryPassword, sendEmail } = resetPasswordSchema.parse(req.body ?? {});
+    const result = await resetPassword(idParam.parse(req.params.id), temporaryPassword, req.auth!.userId, req.ip, sendEmail);
+    res.status(200).json({ success: true, ...result });
   } catch (e) {
     next(e);
   }

@@ -1,7 +1,8 @@
 import type { Prisma } from '@prisma/client';
 import { prisma } from '../../database/prisma';
 import { AppError } from '../../middleware/error';
-import { hashPassword } from './users.schemas';
+import { generateTemporaryPassword, hashPassword } from './users.schemas';
+import { sendUserAccessEmail } from '../email/email.service';
 import type { z } from 'zod';
 import type { createUserSchema, listUsersSchema, updateUserSchema } from './users.schemas';
 
@@ -41,11 +42,12 @@ export async function createUser(input: z.infer<typeof createUserSchema>, actorI
   if (await prisma.user.findUnique({ where: { email: input.email } })) {
     throw new AppError(409, 'Un utilisateur avec cet e-mail existe déjà', 'EMAIL_EXISTANT');
   }
+  const plainPassword = input.temporaryPassword || generateTemporaryPassword();
   const user = await prisma.user.create({
     data: {
       email: input.email, firstName: input.firstName, lastName: input.lastName, phone: input.phone,
       roleId: await roleId(input.role),
-      passwordHash: await hashPassword(input.temporaryPassword),
+      passwordHash: await hashPassword(plainPassword),
       mustChangePassword: true,
     },
     select,
@@ -53,7 +55,28 @@ export async function createUser(input: z.infer<typeof createUserSchema>, actorI
   await prisma.auditLog.create({
     data: { userId: actorId, action: 'user.create', entityType: 'User', entityId: user.id, metadata: { role: input.role }, ipAddress: ip },
   });
-  return user;
+
+  let emailSent = false;
+  let emailMessage: string | undefined;
+  if (input.sendWelcomeEmail !== false && user.email.includes('@') && !user.email.endsWith('.local')) {
+    try {
+      const mailRes = await sendUserAccessEmail({
+        email: user.email,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        roleLabel: user.role.label,
+        temporaryPassword: plainPassword,
+        isReset: false,
+      });
+      emailSent = mailRes.success && !mailRes.simulated;
+      emailMessage = mailRes.message;
+    } catch (err: any) {
+      emailSent = false;
+      emailMessage = err?.message || "Échec de l'envoi de l'e-mail d'accès.";
+    }
+  }
+
+  return { user, emailSent, emailMessage, temporaryPassword: plainPassword };
 }
 
 export async function updateUser(id: string, input: z.infer<typeof updateUserSchema>, actorId: string, ip?: string) {
@@ -90,16 +113,47 @@ export async function updateUser(id: string, input: z.infer<typeof updateUserSch
   return updated;
 }
 
-export async function resetPassword(id: string, temporaryPassword: string, actorId: string, ip?: string) {
-  if (!(await prisma.user.findUnique({ where: { id } }))) throw new AppError(404, 'Utilisateur introuvable', 'INTROUVABLE');
+export async function resetPassword(
+  id: string,
+  temporaryPassword: string | undefined,
+  actorId: string,
+  ip?: string,
+  sendEmail = true
+) {
+  const target = await prisma.user.findUnique({ where: { id }, include: { role: true } });
+  if (!target) throw new AppError(404, 'Utilisateur introuvable', 'INTROUVABLE');
+  const plainPassword = temporaryPassword || generateTemporaryPassword();
+
   await prisma.$transaction([
     prisma.user.update({
       where: { id },
-      data: { passwordHash: await hashPassword(temporaryPassword), mustChangePassword: true, failedLoginAttempts: 0, lockedUntil: null },
+      data: { passwordHash: await hashPassword(plainPassword), mustChangePassword: true, failedLoginAttempts: 0, lockedUntil: null },
     }),
     prisma.session.updateMany({ where: { userId: id, revokedAt: null }, data: { revokedAt: new Date() } }),
     prisma.auditLog.create({ data: { userId: actorId, action: 'user.password_reset', entityType: 'User', entityId: id, ipAddress: ip } }),
   ]);
+
+  let emailSent = false;
+  let emailMessage: string | undefined;
+  if (sendEmail && target.email.includes('@') && !target.email.endsWith('.local')) {
+    try {
+      const mailRes = await sendUserAccessEmail({
+        email: target.email,
+        firstName: target.firstName,
+        lastName: target.lastName,
+        roleLabel: target.role.label,
+        temporaryPassword: plainPassword,
+        isReset: true,
+      });
+      emailSent = mailRes.success && !mailRes.simulated;
+      emailMessage = mailRes.message;
+    } catch (err: any) {
+      emailSent = false;
+      emailMessage = err?.message || "Échec de l'envoi de l'e-mail de réinitialisation.";
+    }
+  }
+
+  return { emailSent, emailMessage, temporaryPassword: plainPassword };
 }
 
 export async function deleteUser(id: string, actorId: string, ip?: string) {

@@ -14,13 +14,33 @@ import {
   CheckCircle2,
   Edit3,
   Trash2,
-  AlertTriangle
+  AlertTriangle,
+  KeyRound,
+  RefreshCw,
+  Mail,
+  Loader2,
+  Copy
 } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../auth/AuthContext';
 import { api } from '../../lib/api';
+
+function generateTempPassword(): string {
+  const upper = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+  const lower = 'abcdefghijkmnpqrstuvwxyz';
+  const digits = '23456789';
+  const all = upper + lower + digits;
+  const pick = (s: string) => s[Math.floor(Math.random() * s.length)];
+  const chars = [pick(upper), pick(lower), pick(digits)];
+  for (let i = 0; i < 5; i++) chars.push(pick(all));
+  for (let i = chars.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [chars[i], chars[j]] = [chars[j], chars[i]];
+  }
+  return `Iml-${chars.join('')}`;
+}
 
 interface CoachItem {
   id: string;
@@ -110,7 +130,9 @@ export default function CoachesPage() {
   const [newEmail, setNewEmail] = useState('');
   const [newPhone, setNewPhone] = useState('');
   const [newLanguage, setNewLanguage] = useState('Français');
-  const [newTempPassword, setNewTempPassword] = useState('Password123!');
+  const [newTempPassword, setNewTempPassword] = useState(() => generateTempPassword());
+  const [sendAccessEmail, setSendAccessEmail] = useState(true);
+  const [isCreatingCoach, setIsCreatingCoach] = useState(false);
 
   // Modal de modification d'un coach depuis la liste
   const [isEditCoachOpen, setIsEditCoachOpen] = useState(false);
@@ -124,6 +146,11 @@ export default function CoachesPage() {
   // Modal de suppression d'un coach depuis la liste
   const [isDeleteCoachOpen, setIsDeleteCoachOpen] = useState(false);
   const [coachToDelete, setCoachToDelete] = useState<CoachItem | null>(null);
+
+  // Modal de renvoi des accès par e-mail (mot de passe temporaire)
+  const [coachToSendAccess, setCoachToSendAccess] = useState<CoachItem | null>(null);
+  const [isSendingAccess, setIsSendingAccess] = useState(false);
+  const [accessFallbackPassword, setAccessFallbackPassword] = useState<string | null>(null);
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -172,48 +199,62 @@ export default function CoachesPage() {
     const fullName = `${newFirstName.trim()} ${newLastName.trim()}`.toUpperCase();
     const today = new Date();
     const formattedDate = `${String(today.getDate()).padStart(2, '0')}/${String(today.getMonth() + 1).padStart(2, '0')}/${today.getFullYear()}`;
+    const emailNormalized = newEmail.trim().toLowerCase();
+    const tempPwd = newTempPassword.trim() || generateTempPassword();
 
-    const newCoach: CoachItem = {
-      id: `coach-${Date.now()}`,
-      name: fullName,
-      email: newEmail.trim().toLowerCase(),
-      phone: newPhone.trim(),
-      role: 'COACH',
-      roleLabel: "Coach d'accompagnement & Mentor",
-      language: newLanguage,
-      createdAt: formattedDate,
-      activeBeneficiariesCount: 0,
-      groupsCount: 0,
-      lastLogin: 'Jamais',
-      isOwner: false
-    };
-
-    setCoaches(prev => [newCoach, ...prev]);
-
+    setIsCreatingCoach(true);
     try {
-      await api('/users', {
+      const res = await api<{ user: any; emailSent?: boolean; emailMessage?: string }>('/users', {
         method: 'POST',
         body: {
           firstName: newFirstName.trim(),
           lastName: newLastName.trim(),
-          email: newEmail.trim().toLowerCase(),
+          email: emailNormalized,
           phone: newPhone.trim() || undefined,
           role: 'COACH',
-          temporaryPassword: newTempPassword || 'ImlDigit2026!'
+          temporaryPassword: tempPwd,
+          sendWelcomeEmail: sendAccessEmail
         }
       });
+
+      const createdCoach: CoachItem = {
+        id: res.user?.id || `coach-${Date.now()}`,
+        name: fullName,
+        email: emailNormalized,
+        phone: newPhone.trim(),
+        role: 'COACH',
+        roleLabel: "Coach Référent & Mentor",
+        language: newLanguage,
+        createdAt: formattedDate,
+        activeBeneficiariesCount: 0,
+        groupsCount: 0,
+        lastLogin: 'Jamais',
+        isOwner: false
+      };
+
+      setCoaches(prev => [createdCoach, ...prev]);
       queryClient.invalidateQueries({ queryKey: ['team-users-list'] });
       queryClient.invalidateQueries({ queryKey: ['beneficiary-options'] });
-      setToastMessage(`✓ Coach enregistré avec succès : ${fullName}`);
+
+      if (sendAccessEmail && res.emailSent) {
+        setToastMessage(`✓ Coach enregistré et identifiants envoyés par e-mail à ${emailNormalized}`);
+      } else if (sendAccessEmail && !res.emailSent) {
+        setToastMessage(`✓ Coach ${fullName} créé (e-mail non envoyé : transmettez-lui le mot de passe ${tempPwd})`);
+      } else {
+        setToastMessage(`✓ Coach enregistré avec succès : ${fullName}`);
+      }
+
       setNewFirstName('');
       setNewLastName('');
       setNewEmail('');
       setNewPhone('');
-      setNewTempPassword('ImlDigit2026!');
+      setNewTempPassword(generateTempPassword());
+      setSendAccessEmail(true);
       setIsAddCoachOpen(false);
     } catch (err: any) {
       alert(err?.message || "Erreur lors de l'enregistrement du coach sur le serveur.");
-      return;
+    } finally {
+      setIsCreatingCoach(false);
     }
   };
 
@@ -292,6 +333,37 @@ export default function CoachesPage() {
       setCoachToDelete(null);
     } catch (err: any) {
       alert(err?.message || "Erreur lors de la suppression du coach.");
+    }
+  };
+
+  // Ouverture et confirmation du renvoi d'accès par e-mail
+  const handleOpenSendAccess = (c: CoachItem, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setAccessFallbackPassword(null);
+    setCoachToSendAccess(c);
+  };
+
+  const handleConfirmSendAccess = async () => {
+    if (!coachToSendAccess) return;
+    setIsSendingAccess(true);
+    try {
+      const res = await api<{ success: boolean; emailSent: boolean; emailMessage?: string; temporaryPassword: string }>(
+        `/users/${coachToSendAccess.id}/reset-password`,
+        {
+          method: 'POST',
+          body: { sendEmail: true }
+        }
+      );
+      if (res.emailSent) {
+        setToastMessage(`✓ Nouveaux identifiants générés et envoyés par e-mail à ${coachToSendAccess.email}`);
+        setCoachToSendAccess(null);
+      } else {
+        setAccessFallbackPassword(res.temporaryPassword);
+      }
+    } catch (err: any) {
+      alert(err?.message || "Erreur lors de la génération ou de l'envoi des accès.");
+    } finally {
+      setIsSendingAccess(false);
     }
   };
 
@@ -436,7 +508,11 @@ export default function CoachesPage() {
           {/* Bouton corail Ajouter un coach */}
           <button
             type="button"
-            onClick={() => setIsAddCoachOpen(true)}
+            onClick={() => {
+              setNewTempPassword(generateTempPassword());
+              setSendAccessEmail(true);
+              setIsAddCoachOpen(true);
+            }}
             className="px-3.5 py-1.5 rounded-md bg-[#f06553] hover:bg-[#e05341] text-white text-xs font-normal flex items-center gap-1.5 shadow-2xs transition-colors cursor-pointer"
           >
             <Plus className="size-3.5" />
@@ -628,9 +704,20 @@ export default function CoachesPage() {
                   </td>
                 )}
 
-                {/* Boutons d'actions rapides : WhatsApp, E-mail, Modifier & Supprimer */}
+                {/* Boutons d'actions rapides : Renvoyer accès, Modifier & Supprimer */}
                 <td className="py-2 px-2 text-center" onClick={(e) => e.stopPropagation()}>
                   <div className="flex items-center justify-center gap-1.5">
+                    {/* Renvoyer les accès par e-mail */}
+                    <button
+                      type="button"
+                      onClick={(e) => handleOpenSendAccess(c, e)}
+                      title="Générer et envoyer ses accès par e-mail"
+                      aria-label="Renvoyer les accès"
+                      className="p-1.5 rounded bg-teal-50 hover:bg-teal-100 text-[#0f766e] border border-teal-200/70 transition-colors cursor-pointer shadow-2xs"
+                    >
+                      <KeyRound className="size-3.5 text-[#0f766e]" />
+                    </button>
+
                     {/* Modifier */}
                     <button
                       type="button"
@@ -823,21 +910,43 @@ export default function CoachesPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Mot de passe temporaire <span className="text-[#f06553]">*</span>
-                </label>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block text-xs font-semibold text-slate-700">
+                    Mot de passe temporaire <span className="text-[#f06553]">*</span>
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setNewTempPassword(generateTempPassword())}
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0f766e] hover:text-teal-800 cursor-pointer"
+                  >
+                    <RefreshCw className="size-3" />
+                    <span>Générer</span>
+                  </button>
+                </div>
                 <input
                   type="text"
                   required
                   value={newTempPassword}
                   onChange={(e) => setNewTempPassword(e.target.value)}
-                  placeholder="Ex: ImlDigit2026!"
+                  placeholder="Ex: Iml-K9mP4xR2"
                   className="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs font-mono bg-slate-50 focus:outline-none focus:border-[#23c3b1]"
                 />
                 <p className="text-[10px] text-slate-400 mt-1">
-                  Requis pour la 1ère connexion : minimum 12 caractères (majuscule, minuscule, chiffre).
+                  Minimum 12 caractères (majuscule, minuscule, chiffre). Le coach devra choisir son mot de passe personnel à sa 1ère connexion.
                 </p>
               </div>
+
+              <label className="flex items-start gap-2.5 p-2.5 rounded-lg bg-teal-50/70 border border-teal-200/80 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={sendAccessEmail}
+                  onChange={(e) => setSendAccessEmail(e.target.checked)}
+                  className="mt-0.5 rounded text-[#23c3b1] focus:ring-[#23c3b1]"
+                />
+                <span className="text-[11px] text-slate-700 leading-snug">
+                  <strong className="text-slate-900">Envoyer automatiquement les identifiants d&apos;accès par e-mail</strong> à l&apos;adresse du coach (avec lien direct vers son espace).
+                </span>
+              </label>
 
               <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
                 <button
@@ -849,9 +958,11 @@ export default function CoachesPage() {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-lg bg-[#f06553] hover:bg-[#e05341] text-white text-xs font-bold shadow-md cursor-pointer"
+                  disabled={isCreatingCoach}
+                  className="px-5 py-2 rounded-lg bg-[#f06553] hover:bg-[#e05341] text-white text-xs font-bold shadow-md cursor-pointer disabled:opacity-60 inline-flex items-center gap-1.5"
                 >
-                  Ajouter le coach
+                  {isCreatingCoach && <Loader2 className="size-3.5 animate-spin" />}
+                  <span>Ajouter le coach</span>
                 </button>
               </div>
             </form>
@@ -1023,6 +1134,115 @@ export default function CoachesPage() {
                 Supprimer
               </button>
             </div>
+          </div>
+        </div>,
+        document.body
+      )}
+
+      {/* =========================================================================
+          8. MODALE RENVOYER LES ACCÈS PAR E-MAIL (Mot de passe temporaire)
+         ========================================================================= */}
+      {coachToSendAccess && createPortal(
+        <div 
+          className="fixed inset-0 z-[70] bg-black/55 backdrop-blur-[2px] p-4 flex items-center justify-center animate-in fade-in duration-200"
+          onClick={() => !isSendingAccess && setCoachToSendAccess(null)}
+        >
+          <div 
+            className="relative w-full max-w-md bg-white rounded-2xl shadow-2xl border border-slate-200 p-6 space-y-4 animate-in zoom-in-95 duration-200 text-slate-800"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
+              <div className="flex items-center gap-2.5">
+                <div className="size-9 rounded-full bg-teal-50 text-[#0f766e] flex items-center justify-center shrink-0">
+                  <KeyRound className="size-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-semibold text-slate-900">Envoyer les accès Coach</h3>
+                  <p className="text-xs text-slate-500">{coachToSendAccess.name}</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={isSendingAccess}
+                onClick={() => setCoachToSendAccess(null)}
+                className="size-8 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center transition-colors cursor-pointer"
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+
+            {accessFallbackPassword ? (
+              <div className="space-y-3">
+                <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 leading-relaxed">
+                  Le mot de passe temporaire a bien été réinitialisé, mais l&apos;e-mail automatique n&apos;a pas pu être expédié (SMTP non configuré ou bloqué). Transmettez ces accès directement au coach :
+                </div>
+                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5 text-xs">
+                  <div>
+                    <span className="text-slate-500">E-mail :</span>{' '}
+                    <strong className="text-slate-900">{coachToSendAccess.email}</strong>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <span className="text-slate-500">Mot de passe temporaire :</span>{' '}
+                      <code className="px-2 py-0.5 rounded bg-white border border-slate-300 font-mono font-bold text-slate-900">
+                        {accessFallbackPassword}
+                      </code>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard?.writeText(
+                          `Bonjour,\nVoici vos accès IML Digit :\nConnexion : ${window.location.origin}/connexion\nE-mail : ${coachToSendAccess.email}\nMot de passe temporaire : ${accessFallbackPassword}`
+                        );
+                        setToastMessage('✓ Identifiants copiés dans le presse-papier');
+                      }}
+                      className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 font-semibold inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <Copy className="size-3" />
+                      <span>Copier</span>
+                    </button>
+                  </div>
+                </div>
+                <div className="flex justify-end pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setCoachToSendAccess(null)}
+                    className="px-5 py-2 rounded-lg bg-[#23c3b1] hover:bg-[#1db09f] text-white text-xs font-bold cursor-pointer"
+                  >
+                    Fermer
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <>
+                <p className="text-xs text-slate-600 leading-relaxed">
+                  Un nouveau <strong className="text-slate-800">mot de passe temporaire unique</strong> sera généré et envoyé automatiquement par e-mail à{' '}
+                  <strong className="text-[#0f766e]">{coachToSendAccess.email}</strong>.
+                  <br />
+                  À sa prochaine connexion, le coach devra obligatoirement choisir son propre mot de passe personnel.
+                </p>
+
+                <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+                  <button
+                    type="button"
+                    disabled={isSendingAccess}
+                    onClick={() => setCoachToSendAccess(null)}
+                    className="px-4 py-2 rounded-lg border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
+                  >
+                    Annuler
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isSendingAccess}
+                    onClick={handleConfirmSendAccess}
+                    className="px-4 py-2 rounded-lg bg-[#23c3b1] hover:bg-[#1db09f] text-white text-xs font-bold shadow-md cursor-pointer inline-flex items-center gap-1.5 disabled:opacity-60"
+                  >
+                    {isSendingAccess ? <Loader2 className="size-3.5 animate-spin" /> : <Mail className="size-3.5" />}
+                    <span>Envoyer les accès</span>
+                  </button>
+                </div>
+              </>
+            )}
           </div>
         </div>,
         document.body
