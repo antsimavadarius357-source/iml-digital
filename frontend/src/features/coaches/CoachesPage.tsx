@@ -62,10 +62,15 @@ export default function CoachesPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
-  // 1. Utilisateurs réels synchronisés depuis le serveur
+  // 1. Utilisateurs réels et bénéficiaires synchronisés depuis le serveur
   const { data: usersRes, refetch: refetchUsers } = useQuery({
     queryKey: ['team-users-list'],
     queryFn: () => api<{ items: any[] }>('/users?pageSize=100').catch(() => null),
+  });
+
+  const { data: beneficiariesRes } = useQuery({
+    queryKey: ['coach-beneficiaries-counts'],
+    queryFn: () => api<{ items: any[] }>('/beneficiaries?pageSize=100').catch(() => ({ items: [] })),
   });
 
   const [coaches, setCoaches] = useState<CoachItem[]>(() => {
@@ -81,28 +86,37 @@ export default function CoachesPage() {
   // Synchronisation avec les utilisateurs renvoyés par l'API (strictement rôles COACH)
   useEffect(() => {
     if (usersRes?.items) {
+      const benItems = beneficiariesRes?.items || [];
       const serverCoaches = usersRes.items
         .filter((u: any) => {
           const code = u.role?.code || u.role;
           return code === 'COACH';
         })
-        .map((u: any) => ({
-          id: u.id,
-          name: `${u.firstName || ''} ${u.lastName || ''}`.trim().toUpperCase() || u.email.toUpperCase(),
-          email: u.email,
-          phone: u.phone || '',
-          role: 'COACH' as const,
-          roleLabel: "Coach Référent & Mentor",
-          language: 'Français',
-          createdAt: u.createdAt ? new Date(u.createdAt).toLocaleDateString('fr-FR') : '—',
-          activeBeneficiariesCount: 0,
-          groupsCount: 0,
-          lastLogin: u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleDateString('fr-FR') : 'Récemment',
-          isOwner: u.email === user?.email
-        }));
+        .map((u: any) => {
+          const assignedCount = benItems.filter(
+            (b: any) =>
+              Array.isArray(b.assignments) &&
+              b.assignments.some((a: any) => a.user?.id === u.id || a.user?.email === u.email)
+          ).length;
+
+          return {
+            id: u.id,
+            name: `${u.firstName || ''} ${u.lastName || ''}`.trim().toUpperCase() || u.email.toUpperCase(),
+            email: u.email,
+            phone: u.phone || '',
+            role: 'COACH' as const,
+            roleLabel: "Coach Référent & Mentor",
+            language: 'Français',
+            createdAt: u.createdAt ? new Date(u.createdAt).toLocaleDateString('fr-FR') : '—',
+            activeBeneficiariesCount: assignedCount,
+            groupsCount: 0,
+            lastLogin: u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleDateString('fr-FR') : 'Récemment',
+            isOwner: u.email === user?.email
+          };
+        });
       setCoaches(serverCoaches);
     }
-  }, [usersRes, user]);
+  }, [usersRes, beneficiariesRes, user]);
 
   // Recherche textuelle
   const [searchTerm, setSearchTerm] = useState('');
@@ -552,29 +566,29 @@ export default function CoachesPage() {
           <thead>
             <tr className="border-b border-slate-200 text-xs font-normal text-slate-600 bg-slate-50/70">
               {visibleColumns.name && (
-                <th className="py-2.5 px-3 font-normal text-slate-700 border-r border-slate-200 min-w-[200px]">
+                <th className="py-2.5 px-3 font-normal text-slate-700 border-r border-slate-200 min-w-[150px]">
                   Nom
                 </th>
               )}
               {visibleColumns.language && (
-                <th className="py-2.5 px-3 font-normal text-slate-700 border-r border-slate-200 min-w-[100px]">
+                <th className="py-2.5 px-3 font-normal text-slate-700 border-r border-slate-200 min-w-[75px]">
                   Langue
                 </th>
               )}
               {visibleColumns.email && (
-                <th className="py-2.5 px-3 font-normal text-slate-700 border-r border-slate-200 min-w-[180px]">
+                <th className="py-2.5 px-3 font-normal text-slate-700 border-r border-slate-200 min-w-[150px]">
                   Email
                 </th>
               )}
               {visibleColumns.phone && (
-                <th className="py-2.5 px-3 font-normal text-slate-700 border-r border-slate-200 min-w-[130px]">
+                <th className="py-2.5 px-3 font-normal text-slate-700 border-r border-slate-200 min-w-[115px]">
                   Téléphone
                 </th>
               )}
               {visibleColumns.createdAt && (
                 <th 
                   onClick={() => setSortOrder(o => o === 'desc' ? 'asc' : 'desc')}
-                  className="py-2.5 px-3 font-normal text-slate-700 border-r border-slate-200 min-w-[120px] cursor-pointer select-none hover:text-slate-900"
+                  className="py-2.5 px-3 font-normal text-slate-700 border-r border-slate-200 min-w-[100px] cursor-pointer select-none hover:text-slate-900"
                 >
                   <div className="flex items-center gap-1">
                     <span>Date de création</span>
@@ -587,21 +601,21 @@ export default function CoachesPage() {
                 </th>
               )}
               {visibleColumns.activeBeneficiaries && (
-                <th className="py-2.5 px-3 font-normal text-slate-700 border-r border-slate-200 min-w-[110px]">
+                <th className="py-2.5 px-3 font-normal text-slate-700 border-r border-slate-200 min-w-[90px]">
                   Bénéficiaire actif
                 </th>
               )}
               {visibleColumns.groups && (
-                <th className="py-2.5 px-3 font-normal text-slate-700 border-r border-slate-200 min-w-[80px]">
+                <th className="py-2.5 px-3 font-normal text-slate-700 border-r border-slate-200 min-w-[65px]">
                   Groupes
                 </th>
               )}
               {visibleColumns.lastLogin && (
-                <th className="py-2.5 px-3 font-normal text-slate-700 min-w-[120px]">
+                <th className="py-2.5 px-3 font-normal text-slate-700 border-r border-slate-200 min-w-[105px]">
                   Dernière connexion
                 </th>
               )}
-              <th className="py-2.5 px-3 font-normal text-slate-700 min-w-[80px] text-center">
+              <th className="py-2.5 px-3 font-normal text-slate-700 min-w-[110px] text-center">
                 Actions
               </th>
             </tr>

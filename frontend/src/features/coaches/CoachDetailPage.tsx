@@ -20,11 +20,14 @@ import {
   CheckCircle2,
   Calendar,
   Filter,
-  Download
+  Download,
+  Loader2,
+  Phone,
+  Copy
 } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { useAuth } from '../auth/AuthContext';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../lib/api';
 import { useSetBreadcrumbs } from '../../components/layout/AppBreadcrumb';
 
@@ -32,6 +35,7 @@ export default function CoachDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { user } = useAuth();
+  const queryClient = useQueryClient();
 
   // Onglet actif
   const [activeTab, setActiveTab] = useState<'beneficiaires' | 'historique' | 'presentation'>('beneficiaires');
@@ -58,54 +62,69 @@ export default function CoachDetailPage() {
 
   // État d'envoi d'e-mail d'accès
   const [emailSentNotice, setEmailSentNotice] = useState(false);
+  const [isResendingEmail, setIsResendingEmail] = useState(false);
+  const [fallbackTempPassword, setFallbackTempPassword] = useState<string | null>(null);
+  const [isSavingProfile, setIsSavingProfile] = useState(false);
 
-  // Données du coach résolues dynamiquement par identifiant
+  // Données réelles des utilisateurs depuis le serveur
+  const { data: usersRes, isLoading: isLoadingUsers } = useQuery({
+    queryKey: ['team-users-list'],
+    queryFn: () => api<{ items: any[] }>('/users?pageSize=100').catch(() => null),
+  });
+
+  // Résolution dynamique du coach cliqué (aucune donnée fictive)
   const currentCoach = useMemo(() => {
-    try {
-      const saved = localStorage.getItem('iml_coaches_only_v2');
-      if (saved) {
-        const list = JSON.parse(saved);
-        const found = list.find((c: any) => c.id === id || c.email === id);
-        if (found) return found;
-      }
-    } catch {}
+    const items = usersRes?.items || [];
+    const found = items.find((u: any) => u.id === id || u.email === id);
+    if (!found) return null;
     return {
-      id: id || 'coach-darius',
-      name: 'DARIUS COACH IML',
-      email: 'coach@imldigit.com',
-      role: 'COACH',
-      roleLabel: "Coach Référent & Mentor",
+      id: found.id,
+      firstName: found.firstName || '',
+      lastName: found.lastName || '',
+      name: `${found.firstName || ''} ${found.lastName || ''}`.trim().toUpperCase() || found.email.toUpperCase(),
+      email: found.email,
+      phone: found.phone || '',
+      role: found.role?.code || 'COACH',
+      roleLabel: found.role?.label || "Coach Référent & Mentor",
       language: 'Français',
+      createdAt: found.createdAt ? new Date(found.createdAt).toLocaleDateString('fr-FR') : '—',
+      lastLoginAt: found.lastLoginAt ? new Date(found.lastLoginAt).toLocaleDateString('fr-FR') : 'Jamais',
       timezone: 'Africa/Libreville (UTC 1:00)',
       categories: 'Start-ups, PME, Entreprises & Organisations',
-      isActive: true,
+      isActive: found.isActive !== false,
     };
-  }, [id]);
+  }, [usersRes, id]);
 
-  const [coachName, setCoachName] = useState(currentCoach.name);
-  const [coachEmail, setCoachEmail] = useState(currentCoach.email);
-  const [timezone, setTimezone] = useState(currentCoach.timezone || 'Africa/Libreville (UTC 1:00)');
-  const [categories, setCategories] = useState(currentCoach.categories || 'Start-ups, PME, Entreprises & Organisations');
-  const [isActive, setIsActive] = useState<boolean>(currentCoach.isActive !== false);
+  const [coachName, setCoachName] = useState('');
+  const [coachEmail, setCoachEmail] = useState('');
+  const [coachPhone, setCoachPhone] = useState('');
+  const [timezone, setTimezone] = useState('Africa/Libreville (UTC 1:00)');
+  const [categories, setCategories] = useState('Start-ups, PME, Entreprises & Organisations');
+  const [isActive, setIsActive] = useState<boolean>(true);
 
   // 2. Bouton de gauche : Modale Modifier
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-  const [editName, setEditName] = useState(currentCoach.name);
-  const [editEmail, setEditEmail] = useState(currentCoach.email);
-  const [editTimezone, setEditTimezone] = useState(currentCoach.timezone || 'Africa/Libreville (UTC 1:00)');
-  const [editCategories, setEditCategories] = useState(currentCoach.categories || 'Start-ups, PME, Entreprises & Organisations');
+  const [editName, setEditName] = useState('');
+  const [editEmail, setEditEmail] = useState('');
+  const [editPhone, setEditPhone] = useState('');
+  const [editTimezone, setEditTimezone] = useState('Africa/Libreville (UTC 1:00)');
+  const [editCategories, setEditCategories] = useState('Start-ups, PME, Entreprises & Organisations');
 
-  // Synchronisation lors du changement de coach
+  // Synchronisation lors du chargement ou changement de coach
   useEffect(() => {
+    if (!currentCoach) return;
     setCoachName(currentCoach.name);
     setCoachEmail(currentCoach.email);
-    setTimezone(currentCoach.timezone || 'Africa/Libreville (UTC 1:00)');
-    setCategories(currentCoach.categories || 'Start-ups, PME, Entreprises & Organisations');
-    setIsActive(currentCoach.isActive !== false);
+    setCoachPhone(currentCoach.phone || '');
+    setTimezone(currentCoach.timezone);
+    setCategories(currentCoach.categories);
+    setIsActive(currentCoach.isActive);
     setEditName(currentCoach.name);
     setEditEmail(currentCoach.email);
-    setEditTimezone(currentCoach.timezone || 'Africa/Libreville (UTC 1:00)');
-    setEditCategories(currentCoach.categories || 'Start-ups, PME, Entreprises & Organisations');
+    setEditPhone(currentCoach.phone || '');
+    setEditTimezone(currentCoach.timezone);
+    setEditCategories(currentCoach.categories);
+    setFallbackTempPassword(null);
   }, [currentCoach]);
 
   // 3. Bouton de droite : Modale Supprimer
@@ -116,101 +135,77 @@ export default function CoachDetailPage() {
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 3000);
+    setTimeout(() => setToastMessage(null), 3500);
   };
 
-  // Gestion de l'activation / désactivation du coach avec persistance
-  const handleToggleActive = () => {
+  // Gestion de l'activation / désactivation réelle du coach
+  const handleToggleActive = async () => {
+    if (!currentCoach) return;
     const nextState = !isActive;
     setIsActive(nextState);
     try {
-      const saved = localStorage.getItem('iml_coaches_only_v2');
-      if (saved) {
-        const list = JSON.parse(saved);
-        const idx = list.findIndex((c: any) => c.id === id || c.email === coachEmail);
-        if (idx !== -1) {
-          list[idx].isActive = nextState;
-          localStorage.setItem('iml_coaches_only_v2', JSON.stringify(list));
-        }
-      }
-    } catch {}
-    if (nextState) {
-      showToast('✓ Le compte du coach a été réactivé avec succès');
-    } else {
-      showToast('⚠ Le compte du coach a été désactivé');
+      await api(`/users/${currentCoach.id}`, {
+        method: 'PATCH',
+        body: { isActive: nextState },
+      });
+      await queryClient.invalidateQueries({ queryKey: ['team-users-list'] });
+      showToast(nextState ? '✓ Le compte du coach a été réactivé avec succès' : '⚠ Le compte du coach a été désactivé');
+    } catch (err: any) {
+      setIsActive(!nextState);
+      showToast(err?.message || 'Erreur lors de la mise à jour du statut');
     }
   };
 
-  // Gestion de l'enregistrement des modifications du profil
-  const handleSaveEdit = (e: React.FormEvent) => {
+  // Enregistrement réel des modifications du profil coach
+  const handleSaveEdit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editName.trim() || !editEmail.trim()) return;
-    const updatedName = editName.trim().toUpperCase();
-    const updatedEmail = editEmail.trim().toLowerCase();
+    if (!currentCoach || !editName.trim()) return;
+    const parts = editName.trim().split(/\s+/);
+    const firstName = parts[0] || currentCoach.firstName || 'Coach';
+    const lastName = parts.slice(1).join(' ') || currentCoach.lastName || firstName;
+    const updatedName = `${firstName} ${lastName}`.trim().toUpperCase();
+    const updatedPhone = editPhone.trim();
     const updatedTimezone = editTimezone.trim();
     const updatedCategories = editCategories.trim();
 
-    setCoachName(updatedName);
-    setCoachEmail(updatedEmail);
-    setTimezone(updatedTimezone);
-    setCategories(updatedCategories);
-
+    setIsSavingProfile(true);
     try {
-      const saved = localStorage.getItem('iml_coaches_only_v2');
-      let list = saved ? JSON.parse(saved) : [];
-      const idx = list.findIndex((c: any) => c.id === id || c.email === coachEmail);
-      if (idx !== -1) {
-        list[idx] = {
-          ...list[idx],
-          name: updatedName,
-          email: updatedEmail,
-          timezone: updatedTimezone,
-          categories: updatedCategories,
-        };
-      } else {
-        list.push({
-          id: id || `coach-${Date.now()}`,
-          name: updatedName,
-          email: updatedEmail,
-          role: 'COACH',
-          roleLabel: "Coach Référent & Mentor",
-          language: 'Français',
-          createdAt: new Date().toLocaleDateString('fr-FR'),
-          activeBeneficiariesCount: 4,
-          groupsCount: 1,
-          lastLogin: "Aujourd'hui",
-          timezone: updatedTimezone,
-          categories: updatedCategories,
-          isActive: true
-        });
-      }
-      localStorage.setItem('iml_coaches_only_v2', JSON.stringify(list));
-    } catch (err) {
-      console.error(err);
+      await api(`/users/${currentCoach.id}`, {
+        method: 'PATCH',
+        body: {
+          firstName,
+          lastName,
+          phone: updatedPhone || null,
+        },
+      });
+      setCoachName(updatedName);
+      setCoachPhone(updatedPhone);
+      setTimezone(updatedTimezone);
+      setCategories(updatedCategories);
+      await queryClient.invalidateQueries({ queryKey: ['team-users-list'] });
+      await queryClient.invalidateQueries({ queryKey: ['beneficiary-options'] });
+      setIsEditModalOpen(false);
+      showToast('✓ Informations du coach modifiées avec succès');
+    } catch (err: any) {
+      alert(err?.message || 'Erreur lors de la modification du profil coach.');
+    } finally {
+      setIsSavingProfile(false);
     }
-
-    setIsEditModalOpen(false);
-    showToast('✓ Informations du coach modifiées avec succès');
   };
 
-  // Gestion de la suppression du coach avec persistance et retour à /coachs
-  const handleDeleteCoach = () => {
+  // Suppression réelle du coach et retour à /coachs
+  const handleDeleteCoach = async () => {
+    if (!currentCoach) return;
     try {
-      const saved = localStorage.getItem('iml_coaches_only_v2');
-      if (saved) {
-        const list = JSON.parse(saved);
-        const filtered = list.filter((c: any) => c.id !== id && c.email !== coachEmail);
-        localStorage.setItem('iml_coaches_only_v2', JSON.stringify(filtered));
-      }
-    } catch (err) {
-      console.error(err);
+      await api(`/users/${currentCoach.id}`, { method: 'DELETE' });
+      await queryClient.invalidateQueries({ queryKey: ['team-users-list'] });
+      await queryClient.invalidateQueries({ queryKey: ['beneficiary-options'] });
+      setIsDeleteModalOpen(false);
+      showToast('✓ Le profil du coach a été supprimé');
+      setTimeout(() => navigate('/coachs'), 300);
+    } catch (err: any) {
+      alert(err?.message || 'Erreur lors de la suppression du coach.');
     }
-
-    setIsDeleteModalOpen(false);
-    showToast('✓ Le profil du coach a été supprimé');
-    setTimeout(() => {
-      navigate('/coachs');
-    }, 300);
   };
 
   // -------------------------------------------------------------------------
@@ -232,15 +227,30 @@ export default function CoachDetailPage() {
 
   const [localPrestations, setLocalPrestations] = useState<PrestationItem[]>([]);
 
-  // Requête API pour les rendez-vous / prestations
+  // Requête API pour les rendez-vous / prestations de ce coach
   const { data: appointmentsRes } = useQuery({
-    queryKey: ['appointments-coach-history', user?.id],
+    queryKey: ['appointments-coach-history', currentCoach?.id || user?.id],
+    enabled: Boolean(currentCoach?.id),
     queryFn: () => api<{ items: any[] }>('/appointments').catch(() => ({ items: [] })),
   });
 
+  // Requête API pour les bénéficiaires suivis par ce coach
+  const { data: beneficiariesRes } = useQuery({
+    queryKey: ['coach-beneficiaries', currentCoach?.id],
+    enabled: Boolean(currentCoach?.id),
+    queryFn: () => api<{ items: any[] }>('/beneficiaries?pageSize=100').catch(() => ({ items: [] })),
+  });
+
+  const coachAppointments = useMemo(() => {
+    if (!currentCoach) return [];
+    return (appointmentsRes?.items || []).filter(
+      (appt: any) => appt.userId === currentCoach.id || appt.user?.id === currentCoach.id || appt.user?.email === currentCoach.email
+    );
+  }, [appointmentsRes, currentCoach]);
+
   // Transformation des RDV / sessions en prestations
   const allPrestations = useMemo<PrestationItem[]>(() => {
-    const apiItems: PrestationItem[] = (appointmentsRes?.items || []).map((appt: any) => {
+    const apiItems: PrestationItem[] = coachAppointments.map((appt: any) => {
       const d = new Date(appt.datetime);
       const hours = Math.floor(appt.duration / 60);
       const mins = appt.duration % 60;
@@ -250,14 +260,14 @@ export default function CoachDetailPage() {
         date: d.toLocaleDateString('fr-FR'),
         beneficiaryName: appt.beneficiary ? `${appt.beneficiary.firstName} ${appt.beneficiary.lastName}` : 'Bénéficiaire accompagné',
         duration: durationStr || '1h 00m',
-        project: 'Projet emploi',
+        project: appt.beneficiary?.projects?.[0]?.name || 'Accompagnement IML',
         pathway: appt.session?.nextActions?.replace('Parcours: ', '') || "Création d'entreprise",
-        company: 'IML Digit',
+        company: appt.beneficiary?.projects?.[0]?.name || 'IML Digit',
         description: appt.session?.summary || appt.location || "Session d'accompagnement"
       };
     });
     return [...localPrestations, ...apiItems];
-  }, [appointmentsRes, localPrestations]);
+  }, [coachAppointments, localPrestations]);
 
   // Filtrage par date Du / Au
   const filteredPrestations = useMemo(() => {
@@ -307,7 +317,49 @@ export default function CoachDetailPage() {
     lastAction: string;
   }
 
-  const [coachBeneficiaries] = useState<CoachBeneficiaryItem[]>([]);
+  const coachBeneficiaries = useMemo<CoachBeneficiaryItem[]>(() => {
+    if (!currentCoach) return [];
+    const apptBenIds = new Set(coachAppointments.map((a: any) => a.beneficiaryId || a.beneficiary?.id).filter(Boolean));
+    const typeLabels: Record<string, { type: CoachBeneficiaryItem['entityType']; label: string }> = {
+      STARTUP: { type: 'STARTUP', label: 'Start-up' },
+      PME: { type: 'PME', label: 'PME' },
+      ORGANISATION: { type: 'ORGANISATION', label: 'Organisation' },
+      ENTREPRISE: { type: 'ENTREPRISE', label: 'Entreprise' },
+      PORTEUR_IDEE: { type: 'STARTUP', label: 'Porteur' },
+    };
+    const statusLabels: Record<string, string> = {
+      ACTIF: 'Actif en suivi',
+      EN_ATTENTE: 'En attente de parcours',
+      TERMINE: 'Parcours terminé',
+      SUSPENDU: 'Suspendu',
+    };
+
+    return (beneficiariesRes?.items || [])
+      .filter((b: any) => {
+        const hasAssign = Array.isArray(b.assignments) && b.assignments.some(
+          (a: any) => a.user?.id === currentCoach.id || a.user?.email === currentCoach.email
+        );
+        return hasAssign || apptBenIds.has(b.id);
+      })
+      .map((b: any) => {
+        const mapped = typeLabels[b.type] || { type: 'ENTREPRISE', label: 'Porteur' };
+        const latestAppt = Array.isArray(b.appointments) && b.appointments[0];
+        return {
+          id: b.id,
+          name: `${b.firstName || ''} ${b.lastName || ''}`.trim().toUpperCase() || b.email,
+          entityType: mapped.type,
+          entityTypeLabel: mapped.label,
+          company: b.projects?.[0]?.name || 'Projet entrepreneurial',
+          country: b.city || 'Libreville',
+          language: 'Français',
+          status: statusLabels[b.status] || b.status || 'Actif',
+          step: b.pathway ? `${b.pathway.progress ?? 0}%` : 'Diagnostic',
+          lastAction: latestAppt?.datetime
+            ? `RDV le ${new Date(latestAppt.datetime).toLocaleDateString('fr-FR')}`
+            : 'Dossier affecté',
+        };
+      });
+  }, [beneficiariesRes, coachAppointments, currentCoach]);
 
   const filteredBeneficiaries = useMemo(() => {
     let result = [...coachBeneficiaries];
@@ -331,16 +383,63 @@ export default function CoachDetailPage() {
     return result;
   }, [coachBeneficiaries, searchTerm, statusFilter, orgFilter, langFilter]);
 
-  const handleResendEmail = () => {
-    setEmailSentNotice(true);
-    setTimeout(() => setEmailSentNotice(false), 3000);
+  const handleResendEmail = async () => {
+    if (!currentCoach) return;
+    setIsResendingEmail(true);
+    setFallbackTempPassword(null);
+    try {
+      const res = await api<{ success: boolean; emailSent: boolean; temporaryPassword: string }>(
+        `/users/${currentCoach.id}/reset-password`,
+        { method: 'POST', body: { sendEmail: true } }
+      );
+      if (res.emailSent) {
+        setEmailSentNotice(true);
+        showToast(`✓ Nouveaux identifiants envoyés par e-mail à ${currentCoach.email}`);
+        setTimeout(() => setEmailSentNotice(false), 4000);
+      } else {
+        setFallbackTempPassword(res.temporaryPassword);
+        showToast('Mot de passe réinitialisé (envoi e-mail non actif : copiez le mot de passe)');
+      }
+    } catch (err: any) {
+      alert(err?.message || "Erreur lors de l'envoi des accès au coach.");
+    } finally {
+      setIsResendingEmail(false);
+    }
   };
 
   // Enregistrement des miettes pour le fil d'Ariane global
   useSetBreadcrumbs([
     { label: 'Coachs', to: '/coachs', icon: Users },
-    { label: coachName, icon: UserIcon }
+    { label: coachName || 'Fiche accompagnant', icon: UserIcon }
   ]);
+
+  if (isLoadingUsers && !currentCoach) {
+    return (
+      <div className="min-h-[45vh] flex flex-col items-center justify-center gap-3 text-slate-500 text-xs">
+        <Loader2 className="size-7 animate-spin text-[#23c3b1]" />
+        <span>Chargement de la fiche du coach...</span>
+      </div>
+    );
+  }
+
+  if (!isLoadingUsers && !currentCoach) {
+    return (
+      <div className="bg-white rounded-xl border border-slate-200 p-8 max-w-md mx-auto my-12 text-center space-y-3 shadow-xs">
+        <div className="size-12 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center mx-auto">
+          <AlertTriangle className="size-6" />
+        </div>
+        <h2 className="text-base font-bold text-slate-800">Coach introuvable</h2>
+        <p className="text-xs text-slate-500">Ce profil coach n&apos;existe plus ou n&apos;est pas accessible.</p>
+        <button
+          type="button"
+          onClick={() => navigate('/coachs')}
+          className="px-4 py-2 rounded-lg bg-[#23c3b1] hover:bg-[#1db09f] text-white text-xs font-semibold cursor-pointer"
+        >
+          Retour à la liste des coachs
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="w-full space-y-4 font-sans text-slate-800 pb-12">
@@ -439,6 +538,28 @@ export default function CoachDetailPage() {
             <h3 className="text-sm font-normal text-slate-800 border-b border-slate-100 pb-2">
               Informations générales
             </h3>
+
+            {coachPhone && (
+              <div>
+                <p className="text-slate-400 text-[11px]">Téléphone / WhatsApp</p>
+                <a
+                  href={`https://wa.me/${coachPhone.replace(/[^0-9]/g, '')}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-slate-700 hover:text-emerald-600 font-medium mt-0.5 inline-flex items-center gap-1.5"
+                >
+                  <Phone className="size-3 text-emerald-600" />
+                  <span>{coachPhone}</span>
+                </a>
+              </div>
+            )}
+
+            {currentCoach?.createdAt && (
+              <div>
+                <p className="text-slate-400 text-[11px]">Date d&apos;inscription</p>
+                <p className="text-slate-700 font-medium mt-0.5">{currentCoach.createdAt}</p>
+              </div>
+            )}
             
             <div>
               <p className="text-slate-400 text-[11px]">Fuseau horaire</p>
@@ -459,25 +580,49 @@ export default function CoachDetailPage() {
             </div>
 
             <div className="flex items-center justify-between text-xs pt-1">
-              <span className="text-slate-600">E-mail d'accès</span>
+              <span className="text-slate-600">E-mail d&apos;accès</span>
               <span className="inline-flex items-center gap-1 text-slate-600 font-normal">
-                <span>Envoyé</span>
+                <span>Actif</span>
                 <Check className="size-3.5 text-[#23c3b1] stroke-[2.5]" />
               </span>
             </div>
 
             <button
               type="button"
+              disabled={isResendingEmail}
               onClick={handleResendEmail}
-              className="w-full py-1.5 px-3 rounded bg-[#f06553] hover:bg-[#e05341] text-white text-xs font-normal shadow-2xs transition-colors cursor-pointer mt-1"
+              className="w-full py-1.5 px-3 rounded bg-[#f06553] hover:bg-[#e05341] disabled:opacity-60 text-white text-xs font-normal shadow-2xs transition-colors cursor-pointer mt-1 inline-flex items-center justify-center gap-1.5"
             >
-              Envoyer de nouveau
+              {isResendingEmail && <Loader2 className="size-3 animate-spin" />}
+              <span>Envoyer de nouveau</span>
             </button>
 
             {emailSentNotice && (
               <p className="text-[11px] text-emerald-600 text-center animate-in fade-in">
-                ✓ E-mail d'accès renvoyé avec succès
+                ✓ E-mail d&apos;accès renvoyé avec succès
               </p>
+            )}
+
+            {fallbackTempPassword && (
+              <div className="p-2.5 rounded bg-amber-50 border border-amber-200 space-y-1.5 text-[11px]">
+                <p className="text-amber-900 font-medium">Mot de passe temporaire généré :</p>
+                <div className="flex items-center justify-between gap-1.5">
+                  <code className="px-1.5 py-0.5 bg-white border border-amber-300 rounded font-mono font-bold text-slate-900">
+                    {fallbackTempPassword}
+                  </code>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard?.writeText(fallbackTempPassword);
+                      showToast('✓ Mot de passe copié');
+                    }}
+                    className="px-2 py-0.5 rounded bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    <Copy className="size-3" />
+                    <span>Copier</span>
+                  </button>
+                </div>
+              </div>
             )}
           </div>
 
@@ -1058,15 +1203,26 @@ export default function CoachDetailPage() {
 
               <div>
                 <label className="block font-medium text-slate-700 mb-1.5">
-                  Adresse email <span className="text-[#f06553]">*</span>
+                  Adresse email
                 </label>
                 <input
                   type="email"
-                  required
+                  disabled
                   value={editEmail}
-                  onChange={(e) => setEditEmail(e.target.value)}
+                  className="w-full h-9 px-3 rounded border border-slate-200 bg-slate-50 text-slate-500 text-xs cursor-not-allowed"
+                />
+              </div>
+
+              <div>
+                <label className="block font-medium text-slate-700 mb-1.5">
+                  Téléphone / WhatsApp
+                </label>
+                <input
+                  type="tel"
+                  value={editPhone}
+                  onChange={(e) => setEditPhone(e.target.value)}
                   className="w-full h-9 px-3 rounded border border-slate-200 focus:border-[#f06553] focus:ring-1 focus:ring-[#f06553] outline-hidden text-slate-800 text-xs transition-colors"
-                  placeholder="coach@imldigit.com"
+                  placeholder="Ex : +241 07 00 00 00"
                 />
               </div>
 
@@ -1106,9 +1262,10 @@ export default function CoachDetailPage() {
                 </button>
                 <button
                   type="submit"
-                  className="h-8 px-4 rounded bg-[#f06553] hover:bg-[#e05341] text-white font-medium shadow-2xs transition-colors cursor-pointer flex items-center gap-1.5"
+                  disabled={isSavingProfile}
+                  className="h-8 px-4 rounded bg-[#f06553] hover:bg-[#e05341] disabled:opacity-60 text-white font-medium shadow-2xs transition-colors cursor-pointer flex items-center gap-1.5"
                 >
-                  <CheckCircle2 className="size-3.5" />
+                  {isSavingProfile ? <Loader2 className="size-3.5 animate-spin" /> : <CheckCircle2 className="size-3.5" />}
                   <span>Enregistrer les modifications</span>
                 </button>
               </div>
