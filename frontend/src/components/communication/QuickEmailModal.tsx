@@ -12,8 +12,7 @@ import {
   Loader2, 
   CheckCircle2, 
   AlertCircle, 
-  ExternalLink,
-  ShieldCheck
+  ExternalLink
 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../../lib/api';
@@ -226,31 +225,6 @@ export default function QuickEmailModal({
         {/* Corps */}
         <div className="flex-1 overflow-y-auto p-5 space-y-4 text-xs">
           
-          {/* Synthèse Expéditeur / Destinataire pour lever toute ambiguïté */}
-          <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <span className="font-bold text-slate-700 bg-slate-200 px-2 py-0.5 rounded text-[10px] uppercase tracking-wide">
-                  Expéditeur (Votre boîte IML)
-                </span>
-                <span className="font-semibold text-slate-800">Incubateur IML Digit</span>
-                <span className="text-slate-500 font-mono text-[11px]">&lt;contact@imldigit.com&gt;</span>
-              </div>
-              <div className="flex items-center gap-1.5 text-emerald-700 font-semibold text-[11px]">
-                <ShieldCheck className="size-3.5 text-emerald-600" />
-                <span>Messagerie officielle certifiée</span>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2 pt-1 border-t border-slate-200/70">
-              <span className="font-bold text-teal-800 bg-teal-100 px-2 py-0.5 rounded text-[10px] uppercase tracking-wide">
-                Destinataire (À qui vous écrivez)
-              </span>
-              <span className="font-bold text-teal-900">{nameInput || 'Bénéficiaire sélectionné'}</span>
-              <span className="text-teal-700 font-mono text-[11px]">&lt;{emailInput}&gt;</span>
-            </div>
-          </div>
-
           {/* Feedback envoi direct */}
           {sendSuccessMessage && (
             <div className="p-3 bg-emerald-50 border border-emerald-300 text-emerald-800 rounded-xl flex items-center gap-2 font-semibold">
