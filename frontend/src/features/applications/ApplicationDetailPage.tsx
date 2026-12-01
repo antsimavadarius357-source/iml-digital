@@ -347,7 +347,7 @@ export default function ApplicationDetailPage() {
               className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#23c3b1] to-[#1cb0a0] hover:from-[#1fb3a2] hover:to-[#179c8d] text-white text-xs font-bold transition-all shadow-sm flex items-center gap-2 cursor-pointer hover:shadow-md"
             >
               <Calendar className="size-4" />
-              <span>Planifier l'entretien</span>
+              <span>Programmer l'entretien</span>
             </button>
           )}
         </div>
@@ -478,7 +478,7 @@ export default function ApplicationDetailPage() {
                         onClick={() => setIsAppointmentOpen(true)}
                         className="text-[10px] font-bold px-2 py-0.5 rounded bg-teal-600 hover:bg-teal-700 text-white transition-all cursor-pointer shadow-2xs shrink-0"
                       >
-                        Planifier
+                        Programmer
                       </button>
                     )}
                     {hasInterview && (
@@ -503,7 +503,7 @@ export default function ApplicationDetailPage() {
                   <p className="text-[11px] text-slate-500 mt-0.5 truncate">
                     {latestAppt 
                       ? `${new Date(latestAppt.datetime).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })} à ${new Date(latestAppt.datetime).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` 
-                      : "Entretien à planifier"}
+                      : "Entretien à programmer"}
                   </p>
                   <div className="mt-1">
                     {hasReport ? (
