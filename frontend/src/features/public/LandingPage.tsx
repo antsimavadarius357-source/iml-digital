@@ -276,11 +276,7 @@ export default function LandingPage() {
           1. HERO SECTION CINÉMATIQUE AVEC DÉFILEMENT D'IMAGES ANIMÉES CONTINU
          ========================================================================= */}
       <section 
-        className="relative w-full py-12 sm:py-24 px-4 sm:px-6 lg:px-8 overflow-hidden text-white flex flex-col justify-center items-center"
-        style={{
-          minHeight: 'calc(100svh - 80px)',
-          position: 'relative'
-        }}
+        className="relative w-full min-h-[360px] sm:min-h-[540px] md:min-h-[calc(100svh-80px)] py-8 sm:py-20 md:py-24 px-4 sm:px-6 lg:px-8 overflow-hidden text-white flex flex-col justify-center items-center"
       >
         {/* CARROUSEL D'IMAGES DE FOND PLEIN ÉCRAN (100% RECOUVREMENT TOTAL DU RECTANGLE SUR MOBILE ET ORDINATEUR) */}
         <div 
@@ -310,7 +306,7 @@ export default function LandingPage() {
                   width: '100%',
                   height: '100%',
                   opacity: idx === currentSlide ? 1 : 0,
-                  transform: idx === currentSlide ? 'scale(1)' : 'scale(1.05)',
+                  transform: idx === currentSlide ? 'scale(1)' : 'scale(1.02)',
                   transition: 'opacity 1.2s cubic-bezier(0.4, 0, 0.2, 1), transform 1.2s cubic-bezier(0.4, 0, 0.2, 1)',
                   zIndex: idx === currentSlide ? 1 : 0
                 }}
@@ -353,13 +349,13 @@ export default function LandingPage() {
         <div className="max-w-7xl mx-auto relative z-10 w-full">
           
           {/* Header text content */}
-          <div className="text-center max-w-4xl mx-auto space-y-6">
+          <div className="text-center max-w-4xl mx-auto space-y-4 sm:space-y-6">
             
 
 
             {/* Titre Principal percutant */}
             <h1 
-              className="text-4xl sm:text-5xl md:text-6xl font-black text-white tracking-tight leading-[1.12] drop-shadow-[0_2px_12px_rgba(0,0,0,0.95)]"
+              className="text-2xl sm:text-5xl md:text-6xl font-black text-white tracking-tight leading-[1.12] drop-shadow-[0_2px_12px_rgba(0,0,0,0.95)]"
             >
               Transformez votre idée{' '}
               <span className="bg-gradient-to-r from-[#FF7A5C] via-[#FFA085] to-[#FF5B37] bg-clip-text text-transparent">
@@ -369,7 +365,7 @@ export default function LandingPage() {
 
             {/* Sous-titre rassurant */}
             <p 
-              className="text-base sm:text-lg md:text-xl text-white sm:text-slate-100 max-w-2xl mx-auto leading-relaxed font-medium drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)]"
+              className="text-sm sm:text-lg md:text-xl text-white sm:text-slate-100 max-w-2xl mx-auto leading-relaxed font-medium drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)]"
             >
               Rejoignez l'Incubateur Multisectoriel de Libreville : 
               accompagnement étape par étape, ateliers pratiques et réseau d'experts sectoriels.
@@ -381,7 +377,7 @@ export default function LandingPage() {
             >
               <Link
                 to="/candidater"
-                className="w-full sm:w-auto px-8 py-4 rounded-full bg-gradient-to-r from-[#C83214] to-[#B5290E] hover:from-[#B5290E] hover:to-[#99210B] text-white font-bold text-sm sm:text-base shadow-xl shadow-orange-500/30 hover:shadow-orange-500/50 hover:-translate-y-0.5 active:translate-y-0 transition-all flex items-center justify-center gap-2 group cursor-pointer"
+                className="w-full sm:w-auto px-8 py-3.5 sm:py-4 rounded-full bg-gradient-to-r from-[#C83214] to-[#B5290E] hover:from-[#B5290E] hover:to-[#99210B] text-white font-bold text-sm sm:text-base shadow-xl shadow-orange-500/30 hover:shadow-orange-500/50 hover:-translate-y-0.5 active:translate-y-0 transition-all flex items-center justify-center gap-2 group cursor-pointer"
               >
                 <span>Déposer ma candidature</span>
                 <ArrowRight className="size-4 group-hover:translate-x-1 transition-transform" />
@@ -389,7 +385,7 @@ export default function LandingPage() {
 
               <Link
                 to="/salle"
-                className="w-full sm:w-auto px-7 py-4 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md text-white font-bold text-sm sm:text-base border border-white/25 hover:border-white/50 transition-all flex items-center justify-center gap-2 cursor-pointer shadow-lg"
+                className="w-full sm:w-auto px-7 py-3.5 sm:py-4 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md text-white font-bold text-sm sm:text-base border border-white/25 hover:border-white/50 transition-all flex items-center justify-center gap-2 cursor-pointer shadow-lg"
               >
                 <Building2 className="size-4.5 text-[#FF7A5C]" />
                 <span>Réserver la salle</span>
@@ -419,7 +415,7 @@ export default function LandingPage() {
           </div>
 
           {/* Indicateurs discrets et ergonomiques du défilement automatique répété (zones tactiles 48px) */}
-          <div className="pt-8 flex items-center justify-center gap-1">
+          <div className="pt-4 sm:pt-8 flex items-center justify-center gap-1">
             {HERO_SLIDES.map((_, idx) => (
               <button
                 key={idx}
@@ -742,7 +738,7 @@ export default function LandingPage() {
       {/* =========================================================================
           5. CHIFFRES D'IMPACT CLÉS
          ========================================================================= */}
-      <section id="impact" className="py-20 md:py-24 px-4 sm:px-6 lg:px-8 text-white relative overflow-hidden">
+      <section id="impact" className="py-12 sm:py-20 md:py-24 px-4 sm:px-6 lg:px-8 text-white relative overflow-hidden">
         {/* Photo de fond certification & impact */}
         <div className="absolute inset-0 z-0">
           <picture className="w-full h-full block">
@@ -762,38 +758,38 @@ export default function LandingPage() {
 
         <div className="max-w-7xl mx-auto relative z-10">
           
-          <div className="text-center max-w-2xl mx-auto space-y-3 mb-14">
+          <div className="text-center max-w-2xl mx-auto space-y-3 mb-8 sm:mb-14">
             <span className="px-3 py-1 rounded-full bg-slate-800 text-[#FF8E75] text-xs font-bold uppercase tracking-wider border border-slate-700">
               Impact National Mesurable
             </span>
-            <h2 className="text-3xl sm:text-4xl font-black text-white tracking-tight">
+            <h2 className="text-2xl sm:text-4xl font-black text-white tracking-tight">
               Des résultats concrets sur l'économie réelle.
             </h2>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
-            <div className="p-7 rounded-3xl bg-slate-800/80 border border-slate-700/80 text-center space-y-2">
-              <div className="text-4xl sm:text-5xl font-black text-[#FF7A5C]">60+</div>
-              <h3 className="text-sm font-bold text-white uppercase tracking-wide">Entreprises Accompagnées</h3>
-              <p className="text-xs text-slate-300">Porteurs de projets et PME suivis depuis le lancement.</p>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6 lg:gap-8">
+            <div className="p-4 sm:p-7 rounded-2xl sm:rounded-3xl bg-slate-800/80 border border-slate-700/80 text-center space-y-1.5 sm:space-y-2">
+              <div className="text-3xl sm:text-5xl font-black text-[#FF7A5C]">60+</div>
+              <h3 className="text-xs sm:text-sm font-bold text-white uppercase tracking-wide">Entreprises Accompagnées</h3>
+              <p className="text-[11px] sm:text-xs text-slate-300">Porteurs de projets et PME suivis depuis le lancement.</p>
             </div>
 
-            <div className="p-7 rounded-3xl bg-slate-800/80 border border-slate-700/80 text-center space-y-2">
-              <div className="text-4xl sm:text-5xl font-black text-emerald-400">70%</div>
-              <h3 className="text-sm font-bold text-white uppercase tracking-wide">Taux de Pérennité</h3>
-              <p className="text-xs text-slate-300">Des entreprises accompagnées toujours en activité.</p>
+            <div className="p-4 sm:p-7 rounded-2xl sm:rounded-3xl bg-slate-800/80 border border-slate-700/80 text-center space-y-1.5 sm:space-y-2">
+              <div className="text-3xl sm:text-5xl font-black text-emerald-400">70%</div>
+              <h3 className="text-xs sm:text-sm font-bold text-white uppercase tracking-wide">Taux de Pérennité</h3>
+              <p className="text-[11px] sm:text-xs text-slate-300">Des entreprises accompagnées toujours en activité.</p>
             </div>
 
-            <div className="p-7 rounded-3xl bg-slate-800/80 border border-slate-700/80 text-center space-y-2">
-              <div className="text-4xl sm:text-5xl font-black text-blue-400">12</div>
-              <h3 className="text-sm font-bold text-white uppercase tracking-wide">Coachs & Experts</h3>
-              <p className="text-xs text-slate-300">Mobilisés sur la finance, le juridique et le commercial.</p>
+            <div className="p-4 sm:p-7 rounded-2xl sm:rounded-3xl bg-slate-800/80 border border-slate-700/80 text-center space-y-1.5 sm:space-y-2">
+              <div className="text-3xl sm:text-5xl font-black text-blue-400">12</div>
+              <h3 className="text-xs sm:text-sm font-bold text-white uppercase tracking-wide">Coachs & Experts</h3>
+              <p className="text-[11px] sm:text-xs text-slate-300">Mobilisés sur la finance, le juridique et le commercial.</p>
             </div>
 
-            <div className="p-7 rounded-3xl bg-slate-800/80 border border-slate-700/80 text-center space-y-2">
-              <div className="text-4xl sm:text-5xl font-black text-amber-400">150 M</div>
-              <h3 className="text-sm font-bold text-white uppercase tracking-wide">FCFA Mobilisés</h3>
-              <p className="text-xs text-slate-300">De crédits, subventions et financements partenaires.</p>
+            <div className="p-4 sm:p-7 rounded-2xl sm:rounded-3xl bg-slate-800/80 border border-slate-700/80 text-center space-y-1.5 sm:space-y-2">
+              <div className="text-3xl sm:text-5xl font-black text-amber-400">150 M</div>
+              <h3 className="text-xs sm:text-sm font-bold text-white uppercase tracking-wide">FCFA Mobilisés</h3>
+              <p className="text-[11px] sm:text-xs text-slate-300">De crédits, subventions et financements partenaires.</p>
             </div>
           </div>
 
@@ -888,7 +884,7 @@ export default function LandingPage() {
       {/* =========================================================================
           SECTION SPÉCIALE : LOCATION DE SALLE & MASTERCLASSES
          ========================================================================= */}
-      <section className="py-16 px-4 sm:px-6 lg:px-8 text-white relative overflow-hidden">
+      <section className="py-10 sm:py-16 px-4 sm:px-6 lg:px-8 text-white relative overflow-hidden">
         {/* Image de fond authentique de la salle et du hub */}
         <div className="absolute inset-0 z-0">
           <picture className="w-full h-full block">
@@ -904,7 +900,7 @@ export default function LandingPage() {
           </picture>
           <div className="absolute inset-0 bg-gradient-to-r from-slate-950/90 via-slate-950/80 to-slate-900/85 backdrop-blur-[1px]" />
         </div>
-        <div className="max-w-5xl mx-auto rounded-3xl bg-slate-800/60 border border-slate-700/80 p-8 sm:p-12 flex flex-col md:flex-row items-center justify-between gap-8 backdrop-blur-md shadow-2xl">
+        <div className="max-w-5xl mx-auto rounded-3xl bg-slate-800/60 border border-slate-700/80 p-5 sm:p-10 md:p-12 flex flex-col md:flex-row items-center justify-between gap-5 sm:gap-8 backdrop-blur-md shadow-2xl">
           <div className="space-y-3 max-w-xl">
             <span className="px-3 py-1 rounded-full bg-[#FF5B37]/20 text-[#FF7A5C] text-xs font-bold uppercase tracking-wider inline-flex items-center gap-1.5 border border-[#FF5B37]/30">
               <Building2 className="size-3.5" /> Espace & Privatisation
