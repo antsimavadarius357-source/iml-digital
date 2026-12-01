@@ -7,15 +7,6 @@ import {
   Check,
   Building2
 } from 'lucide-react';
-import { motion } from 'framer-motion';
-
-import heroIncubatorHub from '../../assets/hero_incubator_hub.jpg';
-import heroExecutiveCoaching from '../../assets/hero_executive_coaching.jpg';
-import heroAgrobusinessMakers from '../../assets/hero_agrobusiness_makers.jpg';
-import heroCertificationSuccess from '../../assets/hero_certification_success.jpg';
-import photoBertrandOndo from '../../assets/bertrand_ondo.jpg';
-import photoDariusNze from '../../assets/darius_nze.jpg';
-import photoNathalieEssono from '../../assets/nathalie_essono.jpg';
 
 import {
   LogoGEW,
@@ -45,25 +36,21 @@ const HERO_SLIDES = [
   {
     desktopWebp: '/images/hero-hub-desktop.webp',
     mobileWebp: '/images/hero-hub-mobile.webp',
-    image: heroIncubatorHub,
     title: "Espaces modernes d'incubation & hub d'innovation"
   },
   {
     desktopWebp: '/images/hero-coaching-desktop.webp',
     mobileWebp: '/images/hero-coaching-mobile.webp',
-    image: heroExecutiveCoaching,
     title: "Séances de mentorat et coaching stratégique personnalisé"
   },
   {
     desktopWebp: '/images/hero-makers-desktop.webp',
     mobileWebp: '/images/hero-makers-mobile.webp',
-    image: heroAgrobusinessMakers,
     title: "Prototypage concret et valorisation des filières locales"
   },
   {
     desktopWebp: '/images/hero-success-desktop.webp',
     mobileWebp: '/images/hero-success-mobile.webp',
-    image: heroCertificationSuccess,
     title: "Homologation officielle, certification et financement"
   }
 ];
@@ -235,10 +222,18 @@ const PARTNERS = [
 export default function LandingPage() {
   // Slide active pour le carrousel animé en arrière-plan du Hero
   const [currentSlide, setCurrentSlide] = useState(0);
+  // Ne charger les diapositives supplémentaires qu'après le rendu initial (LCP optimal)
+  const [loadExtraSlides, setLoadExtraSlides] = useState(false);
+
+  useEffect(() => {
+    const preTimer = setTimeout(() => setLoadExtraSlides(true), 3500);
+    return () => clearTimeout(preTimer);
+  }, []);
 
   // Défilement automatique et répété en continu (toutes les 4.5 secondes)
   useEffect(() => {
     const timer = setInterval(() => {
+      setLoadExtraSlides(true);
       setCurrentSlide((prev) => (prev + 1) % HERO_SLIDES.length);
     }, 4500);
     return () => clearInterval(timer);
@@ -300,38 +295,43 @@ export default function LandingPage() {
             height: '100%'
           }}
         >
-          {HERO_SLIDES.map((slide, idx) => (
-            <div
-              key={idx}
-              aria-hidden="true"
-              style={{
-                position: 'absolute',
-                top: 0,
-                left: 0,
-                right: 0,
-                bottom: 0,
-                width: '100%',
-                height: '100%',
-                opacity: idx === currentSlide ? 1 : 0,
-                transform: idx === currentSlide ? 'scale(1)' : 'scale(1.05)',
-                transition: 'opacity 1.2s cubic-bezier(0.4, 0, 0.2, 1), transform 1.2s cubic-bezier(0.4, 0, 0.2, 1)',
-                zIndex: idx === currentSlide ? 1 : 0
-              }}
-            >
-              <picture className="w-full h-full block">
-                <source media="(max-width: 768px)" srcSet={slide.mobileWebp} type="image/webp" />
-                <source media="(min-width: 769px)" srcSet={slide.desktopWebp} type="image/webp" />
-                <img
-                  src={slide.desktopWebp}
-                  alt={slide.title}
-                  fetchPriority={idx === 0 ? 'high' : 'auto'}
-                  loading={idx === 0 ? 'eager' : 'lazy'}
-                  decoding={idx === 0 ? 'sync' : 'async'}
-                  className="w-full h-full object-cover object-center"
-                />
-              </picture>
-            </div>
-          ))}
+          {HERO_SLIDES.map((slide, idx) => {
+            if (idx > 0 && !loadExtraSlides) return null;
+            return (
+              <div
+                key={idx}
+                aria-hidden="true"
+                style={{
+                  position: 'absolute',
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  width: '100%',
+                  height: '100%',
+                  opacity: idx === currentSlide ? 1 : 0,
+                  transform: idx === currentSlide ? 'scale(1)' : 'scale(1.05)',
+                  transition: 'opacity 1.2s cubic-bezier(0.4, 0, 0.2, 1), transform 1.2s cubic-bezier(0.4, 0, 0.2, 1)',
+                  zIndex: idx === currentSlide ? 1 : 0
+                }}
+              >
+                <picture className="w-full h-full block">
+                  <source media="(max-width: 768px)" srcSet={slide.mobileWebp} type="image/webp" />
+                  <source media="(min-width: 769px)" srcSet={slide.desktopWebp} type="image/webp" />
+                  <img
+                    src={slide.desktopWebp}
+                    alt={slide.title}
+                    width={1200}
+                    height={675}
+                    fetchPriority={idx === 0 ? 'high' : 'auto'}
+                    loading={idx === 0 ? 'eager' : 'lazy'}
+                    decoding={idx === 0 ? 'sync' : 'async'}
+                    className="w-full h-full object-cover object-center"
+                  />
+                </picture>
+              </div>
+            );
+          })}
 
           {/* Voile uniforme translucide sans aucun dégradé masquant pour que l'image couvre tout le rectangle sans coupure */}
           <div 
@@ -358,39 +358,30 @@ export default function LandingPage() {
 
 
             {/* Titre Principal percutant */}
-            <motion.h1 
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.7, delay: 0.1 }}
+            <h1 
               className="text-4xl sm:text-5xl md:text-6xl font-black text-white tracking-tight leading-[1.12] drop-shadow-[0_2px_12px_rgba(0,0,0,0.95)]"
             >
               Transformez votre idée{' '}
               <span className="bg-gradient-to-r from-[#FF7A5C] via-[#FFA085] to-[#FF5B37] bg-clip-text text-transparent">
                 en entreprise performante et rentable.
               </span>
-            </motion.h1>
+            </h1>
 
             {/* Sous-titre rassurant */}
-            <motion.p 
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.7, delay: 0.2 }}
+            <p 
               className="text-base sm:text-lg md:text-xl text-white sm:text-slate-100 max-w-2xl mx-auto leading-relaxed font-medium drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)]"
             >
               Rejoignez l'Incubateur Multisectoriel de Libreville : 
               accompagnement étape par étape, ateliers pratiques et réseau d'experts sectoriels.
-            </motion.p>
+            </p>
 
             {/* CTAs d'action directe */}
-            <motion.div 
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.7, delay: 0.3 }}
+            <div 
               className="flex flex-col sm:flex-row items-center justify-center gap-3.5 pt-2"
             >
               <Link
                 to="/candidater"
-                className="w-full sm:w-auto px-8 py-4 rounded-full bg-gradient-to-r from-[#FF5B37] to-[#FA4620] hover:from-[#e94d29] hover:to-[#df3711] text-white font-bold text-sm sm:text-base shadow-xl shadow-orange-500/30 hover:shadow-orange-500/50 hover:-translate-y-0.5 active:translate-y-0 transition-all flex items-center justify-center gap-2 group cursor-pointer"
+                className="w-full sm:w-auto px-8 py-4 rounded-full bg-gradient-to-r from-[#C83214] to-[#B5290E] hover:from-[#B5290E] hover:to-[#99210B] text-white font-bold text-sm sm:text-base shadow-xl shadow-orange-500/30 hover:shadow-orange-500/50 hover:-translate-y-0.5 active:translate-y-0 transition-all flex items-center justify-center gap-2 group cursor-pointer"
               >
                 <span>Déposer ma candidature</span>
                 <ArrowRight className="size-4 group-hover:translate-x-1 transition-transform" />
@@ -400,19 +391,16 @@ export default function LandingPage() {
                 to="/salle"
                 className="w-full sm:w-auto px-7 py-4 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md text-white font-bold text-sm sm:text-base border border-white/25 hover:border-white/50 transition-all flex items-center justify-center gap-2 cursor-pointer shadow-lg"
               >
-                <Building2 className="size-4.5 text-[#FF5B37]" />
+                <Building2 className="size-4.5 text-[#FF7A5C]" />
                 <span>Réserver la salle</span>
               </Link>
 
 
-            </motion.div>
+            </div>
 
             {/* Micro réassurance */}
-            <motion.div 
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.8, delay: 0.4 }}
-              className="pt-2 flex flex-wrap items-center justify-center gap-y-2 gap-x-6 text-xs text-slate-300 font-medium"
+            <div 
+              className="pt-2 flex flex-wrap items-center justify-center gap-y-2 gap-x-6 text-xs text-slate-200 font-medium"
             >
               <div className="flex items-center gap-1.5">
                 <CheckCircle2 className="size-4 text-emerald-400" />
@@ -426,7 +414,7 @@ export default function LandingPage() {
                 <CheckCircle2 className="size-4 text-emerald-400" />
                 <span>Plateforme souveraine sécurisée</span>
               </div>
-            </motion.div>
+            </div>
 
           </div>
 
@@ -436,7 +424,10 @@ export default function LandingPage() {
               <button
                 key={idx}
                 type="button"
-                onClick={() => setCurrentSlide(idx)}
+                onClick={() => {
+                  setLoadExtraSlides(true);
+                  setCurrentSlide(idx);
+                }}
                 className="p-3 min-h-[48px] min-w-[44px] flex items-center justify-center cursor-pointer"
                 aria-label={`Diapositive ${idx + 1}`}
               >
@@ -677,7 +668,7 @@ export default function LandingPage() {
 
             {/* Programme 2 : Croissance PME (Populaire) */}
             <div className="rounded-3xl bg-slate-900 text-white p-8 flex flex-col justify-between relative shadow-xl hover:-translate-y-1 transition-all">
-              <div className="absolute -top-3.5 right-6 px-3 py-1 rounded-full bg-gradient-to-r from-[#FF5B37] to-[#FA4620] text-white text-[11px] font-black uppercase tracking-wider shadow-md">
+              <div className="absolute -top-3.5 right-6 px-3 py-1 rounded-full bg-gradient-to-r from-[#C83214] to-[#B5290E] text-white text-[11px] font-black uppercase tracking-wider shadow-md">
                 Plus Demandé
               </div>
 
@@ -754,11 +745,17 @@ export default function LandingPage() {
       <section id="impact" className="py-20 md:py-24 px-4 sm:px-6 lg:px-8 text-white relative overflow-hidden">
         {/* Photo de fond certification & impact */}
         <div className="absolute inset-0 z-0">
-          <img 
-            src={heroCertificationSuccess} 
-            alt="Impact National IML Digit" 
-            className="w-full h-full object-cover object-center filter brightness-90 contrast-105" 
-          />
+          <picture className="w-full h-full block">
+            <source media="(max-width: 768px)" srcSet="/images/hero-success-mobile.webp" type="image/webp" />
+            <source media="(min-width: 769px)" srcSet="/images/hero-success-desktop.webp" type="image/webp" />
+            <img 
+              src="/images/hero-success-desktop.webp" 
+              alt="Impact National IML Digit" 
+              loading="lazy"
+              decoding="async"
+              className="w-full h-full object-cover object-center filter brightness-90 contrast-105" 
+            />
+          </picture>
           <div className="absolute inset-0 bg-slate-950/85 backdrop-blur-[1px]" />
         </div>
         <div className="absolute right-0 bottom-0 w-96 h-96 bg-[#FF5B37]/15 rounded-full blur-[120px] pointer-events-none" />
@@ -776,7 +773,7 @@ export default function LandingPage() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
             <div className="p-7 rounded-3xl bg-slate-800/80 border border-slate-700/80 text-center space-y-2">
-              <div className="text-4xl sm:text-5xl font-black text-[#FF5B37]">60+</div>
+              <div className="text-4xl sm:text-5xl font-black text-[#FF7A5C]">60+</div>
               <h3 className="text-sm font-bold text-white uppercase tracking-wide">Entreprises Accompagnées</h3>
               <p className="text-xs text-slate-300">Porteurs de projets et PME suivis depuis le lancement.</p>
             </div>
@@ -826,8 +823,12 @@ export default function LandingPage() {
               </p>
               <div className="flex items-center gap-3 pt-4 border-t border-stone-100">
                 <img
-                  src={photoBertrandOndo}
+                  src="/images/avatar-bertrand.webp"
                   alt="Bertrand ONDO"
+                  width={44}
+                  height={44}
+                  loading="lazy"
+                  decoding="async"
                   className="size-11 rounded-full object-cover shadow-xs ring-2 ring-emerald-500/20"
                 />
                 <div>
@@ -843,8 +844,12 @@ export default function LandingPage() {
               </p>
               <div className="flex items-center gap-3 pt-4 border-t border-stone-100">
                 <img
-                  src={photoDariusNze}
+                  src="/images/avatar-darius.webp"
                   alt="Darius NZÉ"
+                  width={44}
+                  height={44}
+                  loading="lazy"
+                  decoding="async"
                   className="size-11 rounded-full object-cover shadow-xs ring-2 ring-orange-500/20"
                 />
                 <div>
@@ -860,8 +865,12 @@ export default function LandingPage() {
               </p>
               <div className="flex items-center gap-3 pt-4 border-t border-stone-100">
                 <img
-                  src={photoNathalieEssono}
+                  src="/images/avatar-nathalie.webp"
                   alt="Nathalie ESSONO"
+                  width={44}
+                  height={44}
+                  loading="lazy"
+                  decoding="async"
                   className="size-11 rounded-full object-cover shadow-xs ring-2 ring-blue-500/20"
                 />
                 <div>
@@ -882,11 +891,17 @@ export default function LandingPage() {
       <section className="py-16 px-4 sm:px-6 lg:px-8 text-white relative overflow-hidden">
         {/* Image de fond authentique de la salle et du hub */}
         <div className="absolute inset-0 z-0">
-          <img 
-            src={heroIncubatorHub} 
-            alt="Salle d'innovation IML Digit" 
-            className="w-full h-full object-cover object-center filter brightness-95 contrast-105" 
-          />
+          <picture className="w-full h-full block">
+            <source media="(max-width: 768px)" srcSet="/images/hero-hub-mobile.webp" type="image/webp" />
+            <source media="(min-width: 769px)" srcSet="/images/hero-hub-desktop.webp" type="image/webp" />
+            <img 
+              src="/images/hero-hub-desktop.webp" 
+              alt="Salle d'innovation IML Digit" 
+              loading="lazy"
+              decoding="async"
+              className="w-full h-full object-cover object-center filter brightness-95 contrast-105" 
+            />
+          </picture>
           <div className="absolute inset-0 bg-gradient-to-r from-slate-950/90 via-slate-950/80 to-slate-900/85 backdrop-blur-[1px]" />
         </div>
         <div className="max-w-5xl mx-auto rounded-3xl bg-slate-800/60 border border-slate-700/80 p-8 sm:p-12 flex flex-col md:flex-row items-center justify-between gap-8 backdrop-blur-md shadow-2xl">
@@ -904,7 +919,7 @@ export default function LandingPage() {
           <div className="flex flex-col sm:flex-row gap-3 w-full md:w-auto shrink-0">
             <Link
               to="/salle"
-              className="px-6 py-3.5 rounded-full bg-[#FF5B37] hover:bg-[#e94d29] text-white font-bold text-xs uppercase tracking-wider text-center transition-all shadow-lg shadow-orange-500/25 hover:scale-[1.02] active:scale-[0.98]"
+              className="px-6 py-3.5 rounded-full bg-[#C83214] hover:bg-[#A8280E] text-white font-bold text-xs uppercase tracking-wider text-center transition-all shadow-lg shadow-orange-500/25 hover:scale-[1.02] active:scale-[0.98]"
             >
               Réserver la salle
             </Link>

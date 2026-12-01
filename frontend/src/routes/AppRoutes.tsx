@@ -2,12 +2,12 @@ import { Loader2 } from 'lucide-react';
 import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes, Link, useLocation } from 'react-router-dom';
 import type { ReactNode } from 'react';
-import AppLayout from '../components/layout/AppLayout';
 import PublicLayout from '../components/layout/PublicLayout';
 import { useAuth } from '../features/auth/AuthContext';
 import LandingPage from '../features/public/LandingPage';
 
-// Lazy loading des pages pour des performances maximales et un chargement initial ultra-rapide
+// Lazy loading des pages et de l'espace connecté pour des performances maximales et un chargement initial ultra-rapide
+const AppLayout = lazy(() => import('../components/layout/AppLayout'));
 const ChangePasswordPage = lazy(() => import('../features/auth/ChangePasswordPage'));
 const LoginPage = lazy(() => import('../features/auth/LoginPage'));
 const DashboardPage = lazy(() => import('../features/dashboard/DashboardPage'));

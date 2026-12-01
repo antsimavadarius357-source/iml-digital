@@ -1,0 +1,74 @@
+{
+  "specVersion": "1.0",
+  "host": {
+    "displayName": "IML Digit - Incubateur Multisectoriel de Libreville",
+    "identifier": "did:web:iml-digital.vercel.app",
+    "documentationUrl": "https://iml-digital.vercel.app/llms.txt",
+    "logoUrl": "https://iml-digital.vercel.app/favicon.svg"
+  },
+  "entries": [
+    {
+      "identifier": "urn:air:iml-digital.vercel.app:candidature-incubation:service",
+      "displayName": "Candidature aux programmes d'incubation IML",
+      "type": "text/html",
+      "url": "https://iml-digital.vercel.app/candidater",
+      "description": "Formulaire officiel de dépôt de candidature pour intégrer les programmes d'incubation de l'Incubateur Multisectoriel de Libreville (Gabon).",
+      "tags": ["incubation", "entrepreneuriat", "gabon", "libreville", "startups"],
+      "capabilities": ["SubmitApplication", "IncubationEnrollment"],
+      "representativeQueries": [
+        "Comment candidater à l'Incubateur Multisectoriel de Libreville ?",
+        "Déposer un dossier d'incubation de startup ou PME au Gabon",
+        "S'inscrire au programme Émergence ou Croissance PME IML Digit"
+      ],
+      "version": "1.0.0",
+      "updatedAt": "2026-12-01T08:00:00Z"
+    },
+    {
+      "identifier": "urn:air:iml-digital.vercel.app:suivi-candidature:service",
+      "displayName": "Suivi en ligne de dossier candidat",
+      "type": "text/html",
+      "url": "https://iml-digital.vercel.app/suivi-candidature",
+      "description": "Consultation en temps réel de l'état d'avancement d'une candidature IML Digit par numéro de référence, e-mail ou téléphone.",
+      "tags": ["suivi", "dossier", "candidature", "iml"],
+      "capabilities": ["TrackApplicationStatus", "UploadSupportingDocument"],
+      "representativeQueries": [
+        "Suivre l'état de mon dossier de candidature IML Digit",
+        "Vérifier l'avancement de ma référence IML-2026",
+        "Ajouter une pièce justificative à ma candidature IML"
+      ],
+      "version": "1.0.0",
+      "updatedAt": "2026-12-01T08:00:00Z"
+    },
+    {
+      "identifier": "urn:air:iml-digital.vercel.app:reservation-salle:service",
+      "displayName": "Réservation de salle de réunion et d'innovation",
+      "type": "text/html",
+      "url": "https://iml-digital.vercel.app/salle",
+      "description": "Privatisation et réservation en ligne de la salle de réunion et d'innovation équipée à Libreville (Quartier Awendjé).",
+      "tags": ["salle", "reservation", "coworking", "masterclass", "libreville"],
+      "capabilities": ["BookMeetingRoom", "CheckSpaceAvailability"],
+      "representativeQueries": [
+        "Réserver une salle de formation ou masterclass à Libreville",
+        "Louer la salle de réunion équipée de l'incubateur IML",
+        "Tarifs et disponibilités de l'espace de privatisation IML Digit"
+      ],
+      "version": "1.0.0",
+      "updatedAt": "2026-12-01T08:00:00Z"
+    },
+    {
+      "identifier": "urn:air:iml-digital.vercel.app:documentation-llms:doc",
+      "displayName": "Documentation IA et services IML Digit (llms.txt)",
+      "type": "text/markdown",
+      "url": "https://iml-digital.vercel.app/llms.txt",
+      "description": "Index structuré en Markdown présentant l'Incubateur Multisectoriel de Libreville et ses services publics pour les agents IA.",
+      "tags": ["documentation", "llms", "institution", "gabon"],
+      "capabilities": ["InstitutionOverview", "ServiceDirectory"],
+      "representativeQueries": [
+        "Quels sont les services proposés par l'Incubateur Multisectoriel de Libreville ?",
+        "Présentation officielle et coordonnées d'IML Digit au Gabon"
+      ],
+      "version": "1.0.0",
+      "updatedAt": "2026-12-01T08:00:00Z"
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, lazy, Suspense } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { 
   Menu, 
@@ -11,8 +11,9 @@ import {
   Globe, 
   Clock 
 } from 'lucide-react';
-import AuthModal from '../../features/auth/AuthModal';
 import ImlLogo from '../common/ImlLogo';
+
+const AuthModal = lazy(() => import('../../features/auth/AuthModal'));
 
 const LinkedinIcon = () => (
   <svg className="size-4 fill-current" viewBox="0 0 24 24">
@@ -118,7 +119,7 @@ export default function PublicLayout() {
           <div className="hidden sm:flex items-center gap-2.5">
             <Link
               to="/connexion"
-              className="px-4 py-2 rounded-full text-[13px] font-bold text-white bg-[#FF5B37] hover:bg-[#e04a27] transition-all flex items-center gap-2 shadow-md shadow-[#FF5B37]/20 hover:scale-[1.02] active:scale-[0.98]"
+              className="px-4 py-2 rounded-full text-[13px] font-bold text-white bg-[#C83214] hover:bg-[#A8280E] transition-all flex items-center gap-2 shadow-md shadow-[#C83214]/20 hover:scale-[1.02] active:scale-[0.98]"
             >
               <LogIn className="size-4 text-white" />
               <span>Espace Membre</span>
@@ -166,7 +167,7 @@ export default function PublicLayout() {
               <Link 
                 to="/salle" 
                 onClick={() => setMobileMenuOpen(false)}
-                className="px-4 py-2.5 rounded-xl font-bold text-sm text-[#FF5B37] hover:bg-stone-200/50"
+                className="px-4 py-2.5 rounded-xl font-bold text-sm text-[#b32b0f] hover:bg-stone-200/50"
               >
                 Réserver la salle
               </Link>
@@ -182,7 +183,7 @@ export default function PublicLayout() {
               <Link
                 to="/connexion"
                 onClick={() => setMobileMenuOpen(false)}
-                className="w-full text-center py-2.5 rounded-xl font-bold text-sm bg-[#FF5B37] hover:bg-[#e04a27] text-white shadow-md shadow-[#FF5B37]/20 flex items-center justify-center gap-2 transition-all"
+                className="w-full text-center py-2.5 rounded-xl font-bold text-sm bg-[#C83214] hover:bg-[#A8280E] text-white shadow-md shadow-[#C83214]/20 flex items-center justify-center gap-2 transition-all"
               >
                 <LogIn className="size-4 text-white" />
                 <span>Espace Membre</span>
@@ -388,11 +389,15 @@ export default function PublicLayout() {
       </footer>
 
       {/* Auth Modal if triggered */}
-      <AuthModal 
-        isOpen={authModalOpen} 
-        onClose={() => setAuthModalOpen(false)} 
-        initialTab={authModalTab} 
-      />
+      {authModalOpen && (
+        <Suspense fallback={null}>
+          <AuthModal 
+            isOpen={authModalOpen} 
+            onClose={() => setAuthModalOpen(false)} 
+            initialTab={authModalTab} 
+          />
+        </Suspense>
+      )}
 
     </div>
   );
