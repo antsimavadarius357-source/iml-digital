@@ -1,5 +1,6 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
 import { 
   Calendar as CalendarIcon, 
   Clock, 
@@ -13,7 +14,11 @@ import {
   Trash2, 
   X,
   MoreVertical,
-  ChevronDown
+  ChevronDown,
+  Plus,
+  ArrowRight,
+  Building2,
+  Send
 } from 'lucide-react';
 import { api } from '../../lib/api';
 import { useAuth } from '../auth/AuthContext';
@@ -109,6 +114,29 @@ export default function AppointmentsPage() {
   });
   const beneficiaries = bRes?.items || [];
 
+  // Candidatures programmées en attente de planification (envoyées depuis la fiche candidature)
+  const { data: applicationsList } = useQuery({
+    queryKey: ['applications-to-schedule'],
+    enabled: !isCoach,
+    queryFn: () => api<{ items: any[] }>('/applications?pageSize=100').then(r => r.items).catch(() => []),
+  });
+
+  const [selectedAppToSchedule, setSelectedAppToSchedule] = useState<any | null>(null);
+
+  const pendingToSchedule = useMemo(() => {
+    if (isCoach || !applicationsList) return [];
+    const plannedBeneficiaryIds = new Set(
+      (appointments || []).filter(a => a.status === 'PLANIFIE').map(a => a.beneficiaryId || a.beneficiary?.id).filter(Boolean)
+    );
+    return applicationsList.filter((app: any) => {
+      const prog = app?.projectData?.interviewProgramming;
+      if (!prog || prog.status !== 'A_PLANIFIER') return false;
+      if (app.status === 'REFUSEE') return false;
+      if (app.beneficiaryId && plannedBeneficiaryIds.has(app.beneficiaryId)) return false;
+      return true;
+    });
+  }, [isCoach, applicationsList, appointments]);
+
   const statusMut = useMutation({
     mutationFn: ({ id, status }: { id: string, status: string }) => api(`/appointments/${id}`, { method: 'PATCH', body: { status } }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['appointments'] })
@@ -190,7 +218,124 @@ export default function AppointmentsPage() {
               : 'Calendrier des rendez-vous et séances d\'accompagnement.'}
           </p>
         </div>
+
+        {!isCoach && (
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedAppToSchedule(null);
+              setShowModal(true);
+            }}
+            className="px-4 py-2 rounded-xl bg-[#23c3b1] hover:bg-[#1db09f] text-white text-xs font-bold shadow-xs transition-all cursor-pointer inline-flex items-center gap-1.5 self-start sm:self-auto"
+          >
+            <Plus className="size-4" />
+            <span>Nouveau rendez-vous</span>
+          </button>
+        )}
       </div>
+
+      {/* File de transfert : Entretiens programmés depuis les candidatures, en attente de planification */}
+      {!isCoach && pendingToSchedule.length > 0 && (
+        <div className="bg-gradient-to-br from-teal-50/90 via-white to-amber-50/40 rounded-2xl border border-teal-200/90 p-5 shadow-xs space-y-3.5">
+          <div className="flex items-center justify-between flex-wrap gap-2">
+            <div className="flex items-center gap-2.5">
+              <div className="size-8 rounded-xl bg-[#23c3b1] text-white flex items-center justify-center shadow-2xs">
+                <Send className="size-4" />
+              </div>
+              <div>
+                <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                  <span>Entretiens programmés — En attente de planification</span>
+                  <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#23c3b1] text-white">
+                    {pendingToSchedule.length}
+                  </span>
+                </h2>
+                <p className="text-[11px] text-slate-500">
+                  Dossiers validés en candidature prêts pour fixer la date, l&apos;heure, la salle ou visio et le coach.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {pendingToSchedule.map((app: any) => {
+              const c = app.applicantData || {};
+              const p = app.projectData || {};
+              const prog = p.interviewProgramming || {};
+              const candidateName = `${c.firstName || ''} ${c.lastName || ''}`.trim() || c.companyName || 'Porteur de projet';
+              const projectTitle = c.companyName || p.title || 'Projet entrepreneurial';
+              const year = app.createdAt ? new Date(app.createdAt).getUTCFullYear() : 2026;
+              const refCode = `IML-${year}-${String(app.seqNumber || 1).padStart(4, '0')}`;
+              const isVideo = prog.mode === 'video';
+
+              return (
+                <div
+                  key={app.id}
+                  className="bg-white rounded-xl border border-slate-200/90 p-4 shadow-2xs flex flex-col justify-between gap-3 hover:border-teal-300 transition-colors"
+                >
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-slate-900 text-white">
+                        {refCode}
+                      </span>
+                      <span className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                        isVideo
+                          ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
+                          : 'bg-teal-50 text-[#0f766e] border-teal-200'
+                      }`}>
+                        {isVideo ? <Video className="size-3" /> : <Building2 className="size-3" />}
+                        <span>{isVideo ? 'Visioconférence' : 'Présentiel'}</span>
+                      </span>
+                    </div>
+
+                    <div>
+                      <h3 className="text-sm font-bold text-slate-900 leading-tight">{candidateName}</h3>
+                      <p className="text-xs font-semibold text-[#0f766e] mt-0.5">{projectTitle}</p>
+                      {(c.email || c.phone) && (
+                        <p className="text-[11px] text-slate-500 mt-0.5 truncate">
+                          {c.email}{c.email && c.phone ? ' • ' : ''}{c.phone}
+                        </p>
+                      )}
+                    </div>
+
+                    {prog.instructions && (
+                      <div className="text-[11px] text-amber-900 bg-amber-50 border border-amber-200/80 rounded-lg px-2.5 py-1.5 leading-snug">
+                        <strong className="font-bold">Consigne :</strong> {prog.instructions}
+                      </div>
+                    )}
+
+                    {(prog.requestedBy || prog.requestedAt) && (
+                      <p className="text-[10px] text-slate-400">
+                        Programmé {prog.requestedBy ? `par ${prog.requestedBy}` : ''}
+                        {prog.requestedAt ? ` le ${new Date(prog.requestedAt).toLocaleDateString('fr-FR')}` : ''}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-slate-100">
+                    <Link
+                      to={`/candidatures/${app.id}`}
+                      className="text-[11px] font-semibold text-slate-500 hover:text-slate-800 hover:underline"
+                    >
+                      Voir candidature
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedAppToSchedule(app);
+                        setShowModal(true);
+                      }}
+                      className="px-3.5 py-1.5 rounded-lg bg-[#f06553] hover:bg-[#e05341] text-white text-xs font-bold shadow-2xs transition-colors cursor-pointer inline-flex items-center gap-1.5"
+                    >
+                      <span>Établir le rendez-vous</span>
+                      <ArrowRight className="size-3.5" />
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* Onglets rapides : Tous, Planifiés, Réalisés / Historique */}
       {appointments && appointments.length > 0 && (
@@ -509,8 +654,49 @@ export default function AppointmentsPage() {
       </div>
 
       <CreateAppointmentWizardModal 
+        key={selectedAppToSchedule?.id || 'manual-appt'}
         isOpen={showModal} 
-        onClose={() => setShowModal(false)} 
+        onClose={() => {
+          setShowModal(false);
+          setSelectedAppToSchedule(null);
+        }}
+        defaultBeneficiaryId={selectedAppToSchedule?.beneficiaryId || undefined}
+        defaultApplicationId={selectedAppToSchedule?.id}
+        defaultCandidate={selectedAppToSchedule ? {
+          applicationId: selectedAppToSchedule.id,
+          name: `${selectedAppToSchedule.applicantData?.firstName || ''} ${selectedAppToSchedule.applicantData?.lastName || ''}`.trim() || selectedAppToSchedule.applicantData?.companyName || 'Candidat',
+          email: selectedAppToSchedule.applicantData?.email,
+          phone: selectedAppToSchedule.applicantData?.phone,
+          mode: selectedAppToSchedule.projectData?.interviewProgramming?.mode === 'video' ? 'video' : 'in_person',
+        } : undefined}
+        onSuccess={async () => {
+          const targetApp = selectedAppToSchedule;
+          setShowModal(false);
+          setSelectedAppToSchedule(null);
+          if (targetApp) {
+            try {
+              const p = targetApp.projectData || {};
+              await api(`/applications/${targetApp.id}`, {
+                method: 'PATCH',
+                body: {
+                  projectData: {
+                    ...p,
+                    interviewProgramming: {
+                      ...(p.interviewProgramming || {}),
+                      status: 'PLANIFIE',
+                      scheduledAt: new Date().toISOString(),
+                    },
+                  },
+                },
+              });
+              queryClient.invalidateQueries({ queryKey: ['application', targetApp.id] });
+            } catch {
+              // Le rendez-vous est déjà créé et filtrera automatiquement la file
+            }
+          }
+          queryClient.invalidateQueries({ queryKey: ['applications-to-schedule'] });
+          queryClient.invalidateQueries({ queryKey: ['appointments'] });
+        }}
       />
 
       {showSessionModal && (

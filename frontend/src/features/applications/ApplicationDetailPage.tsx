@@ -23,12 +23,14 @@ import {
   Bell,
   Plus,
   FileCheck,
-  X
+  X,
+  Clock,
+  Send,
+  ArrowRight
 } from 'lucide-react';
 import { api } from '../../lib/api';
 import { useAuth } from '../auth/AuthContext';
 import { APP_STATUS_LABELS, APP_STATUS_STYLE } from './ApplicationsPage';
-import CreateAppointmentWizardModal from '../appointments/CreateAppointmentWizardModal';
 
 const STRUCTURE_LABELS: Record<string, { label: string; style: string }> = {
   PORTEUR_IDEE: { label: "Porteur d'idée / Créateur", style: "bg-blue-50 text-blue-700 border-blue-200" },
@@ -52,7 +54,11 @@ export default function ApplicationDetailPage() {
   
   const [notes, setNotes] = useState('');
   const [status, setStatus] = useState('');
-  const [isAppointmentOpen, setIsAppointmentOpen] = useState(false);
+  const [isProgramModalOpen, setIsProgramModalOpen] = useState(false);
+  const [programMode, setProgramMode] = useState<'in_person' | 'video'>('in_person');
+  const [programNote, setProgramNote] = useState('');
+  const [isSubmittingProgram, setIsSubmittingProgram] = useState(false);
+  const [programSuccessBanner, setProgramSuccessBanner] = useState<string | null>(null);
   const [copiedEmail, setCopiedEmail] = useState(false);
   const [isUploadingDoc, setIsUploadingDoc] = useState(false);
   const [isInitialized, setIsInitialized] = useState(false);
@@ -161,6 +167,56 @@ export default function ApplicationDetailPage() {
   const isDirection = user?.role === 'DIRECTION';
   const isReadOnly = app.status === 'ACCEPTEE' || app.status === 'REFUSEE' || isDirection;
   const structureType = c.structureType || 'PORTEUR_IDEE';
+  const interviewProgramming = p?.interviewProgramming as {
+    status?: 'A_PLANIFIER' | 'PLANIFIE';
+    mode?: 'in_person' | 'video';
+    instructions?: string;
+    requestedAt?: string;
+    requestedBy?: string;
+  } | undefined;
+  const latestApptHeader = (app as any)?.beneficiary?.appointments?.[0];
+  const hasInterviewHeader = Boolean(latestApptHeader);
+  const isProgrammedHeader = !hasInterviewHeader && interviewProgramming?.status === 'A_PLANIFIER';
+
+  const openProgramModal = () => {
+    setProgramMode(interviewProgramming?.mode || (c.interviewPreference === 'VIDEO' ? 'video' : 'in_person'));
+    setProgramNote(interviewProgramming?.instructions || '');
+    setIsProgramModalOpen(true);
+  };
+
+  const handleConfirmProgram = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSubmittingProgram(true);
+    try {
+      const nextStatus = (app.status === 'SOUMISE' || app.status === 'BROUILLON') ? 'EN_COURS_EXAMEN' : app.status;
+      await api(`/applications/${app.id}`, {
+        method: 'PATCH',
+        body: {
+          status: nextStatus,
+          projectData: {
+            ...p,
+            interviewProgramming: {
+              status: 'A_PLANIFIER',
+              mode: programMode,
+              instructions: programNote.trim(),
+              requestedAt: new Date().toISOString(),
+              requestedBy: user ? `${user.firstName} ${user.lastName}`.trim() : 'Coordination IML',
+            },
+          },
+        },
+      });
+      setStatus(nextStatus);
+      await queryClient.invalidateQueries({ queryKey: ['application', id] });
+      await queryClient.invalidateQueries({ queryKey: ['applications'] });
+      await queryClient.invalidateQueries({ queryKey: ['applications-to-schedule'] });
+      setIsProgramModalOpen(false);
+      setProgramSuccessBanner('Dossier transmis à la Planification ! Établissez maintenant la date et le coach dans le module Planification.');
+    } catch (err: any) {
+      alert(err?.message || 'Erreur lors de la transmission à la Planification.');
+    } finally {
+      setIsSubmittingProgram(false);
+    }
+  };
 
   const handleConvert = () => {
     navigate('/beneficiaires/nouveau', { state: { fromApp: app.seqNumber || app.id, applicant: c, project: p } });
@@ -340,10 +396,28 @@ export default function ApplicationDetailPage() {
               <ShieldCheck className="size-4 text-[#23c3b1]" />
               <span>Consultation Direction • Lecture seule</span>
             </div>
+          ) : hasInterviewHeader ? (
+            <Link
+              to="/rendez-vous"
+              className="px-4 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold transition-all shadow-2xs flex items-center gap-2"
+            >
+              <Calendar className="size-4 text-emerald-600" />
+              <span>Voir le rendez-vous</span>
+              <ArrowRight className="size-3.5" />
+            </Link>
+          ) : isProgrammedHeader ? (
+            <Link
+              to="/rendez-vous"
+              className="px-4 py-2.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-[#0f766e] border border-teal-200 text-xs font-bold transition-all shadow-2xs flex items-center gap-2"
+            >
+              <Clock className="size-4 text-[#23c3b1]" />
+              <span>En attente en Planification</span>
+              <ArrowRight className="size-3.5" />
+            </Link>
           ) : (
             <button
               type="button"
-              onClick={() => setIsAppointmentOpen(true)}
+              onClick={openProgramModal}
               className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#23c3b1] to-[#1cb0a0] hover:from-[#1fb3a2] hover:to-[#179c8d] text-white text-xs font-bold transition-all shadow-sm flex items-center gap-2 cursor-pointer hover:shadow-md"
             >
               <Calendar className="size-4" />
@@ -353,14 +427,31 @@ export default function ApplicationDetailPage() {
         </div>
       </div>
 
+      {programSuccessBanner && (
+        <div className="rounded-xl bg-teal-50 border border-teal-200 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-teal-900 shadow-2xs">
+          <div className="flex items-center gap-2 font-semibold">
+            <CheckCircle2 className="size-4 text-[#23c3b1] shrink-0" />
+            <span>{programSuccessBanner}</span>
+          </div>
+          <Link
+            to="/rendez-vous"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#23c3b1] hover:bg-[#1db09f] text-white font-bold shrink-0 transition-colors"
+          >
+            <span>Aller à la Planification</span>
+            <ArrowRight className="size-3.5" />
+          </Link>
+        </div>
+      )}
+
       {/* =========================================================================
           PARCOURS DE SÉLECTION & D'INTÉGRATION (Relié au Parcours d'Incubation)
          ========================================================================= */}
       {(() => {
         const latestAppt = (app as any)?.beneficiary?.appointments?.[0];
         const hasInterview = Boolean(latestAppt);
+        const isProgrammed = !hasInterview && interviewProgramming?.status === 'A_PLANIFIER';
         const hasReport = allReportsCount > 0;
-        const currentStepNum = app.status === 'ACCEPTEE' ? 4 : (hasReport || hasInterview) ? 3 : app.status === 'EN_COURS_EXAMEN' ? 2 : 1;
+        const currentStepNum = app.status === 'ACCEPTEE' ? 4 : (hasReport || hasInterview || isProgrammed) ? 3 : app.status === 'EN_COURS_EXAMEN' ? 2 : 1;
         const programName = (app as any)?.beneficiary?.program?.name || 'Idéation & Structuration';
         const beneficiaryId = app.beneficiaryId || (app as any)?.beneficiary?.id;
 
@@ -472,14 +563,23 @@ export default function ApplicationDetailPage() {
                 <div className="flex-1 min-w-0">
                   <div className="font-bold text-slate-900 flex items-center justify-between gap-1">
                     <span className="truncate">3. Entretien & Avis</span>
-                    {!hasInterview && !isReadOnly && (
+                    {!hasInterview && !isProgrammed && !isReadOnly && (
                       <button
                         type="button"
-                        onClick={() => setIsAppointmentOpen(true)}
+                        onClick={openProgramModal}
                         className="text-[10px] font-bold px-2 py-0.5 rounded bg-teal-600 hover:bg-teal-700 text-white transition-all cursor-pointer shadow-2xs shrink-0"
                       >
                         Programmer
                       </button>
+                    )}
+                    {isProgrammed && !hasInterview && (
+                      <Link
+                        to="/rendez-vous"
+                        className="text-[10px] font-bold px-2 py-0.5 rounded bg-blue-600 hover:bg-blue-700 text-white transition-all shadow-2xs shrink-0"
+                        title="Ouvrir la Planification pour fixer la date et le coach"
+                      >
+                        Programmé
+                      </Link>
                     )}
                     {hasInterview && (
                       <button
@@ -503,8 +603,19 @@ export default function ApplicationDetailPage() {
                   <p className="text-[11px] text-slate-500 mt-0.5 truncate">
                     {latestAppt 
                       ? `${new Date(latestAppt.datetime).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })} à ${new Date(latestAppt.datetime).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` 
+                      : isProgrammed
+                      ? `En attente de planification (${interviewProgramming?.mode === 'video' ? 'Visio' : 'Présentiel'})`
                       : "Entretien à programmer"}
                   </p>
+                  {isProgrammed && !hasInterview && (
+                    <Link
+                      to="/rendez-vous"
+                      className="text-[10px] font-bold text-[#0f766e] hover:underline inline-flex items-center gap-1 mt-0.5"
+                    >
+                      <span>Ouvrir la Planification</span>
+                      <ArrowRight className="size-2.5" />
+                    </Link>
+                  )}
                   <div className="mt-1">
                     {hasReport ? (
                       <span className="text-[10px] font-bold text-emerald-700 bg-emerald-100/80 px-1.5 py-0.5 rounded inline-flex items-center gap-1">
@@ -1275,25 +1386,100 @@ export default function ApplicationDetailPage() {
           3. MODALES COMPLÉMENTAIRES
          ========================================================================= */}
 
-      {/* Modale de Planification de RDV pré-remplie */}
-      <CreateAppointmentWizardModal
-        isOpen={isAppointmentOpen}
-        onClose={() => setIsAppointmentOpen(false)}
-        defaultBeneficiaryId={app?.beneficiaryId || undefined}
-        defaultApplicationId={app?.id}
-        defaultCandidate={{
-          applicationId: app?.id,
-          name: `${c.firstName || ''} ${c.lastName || ''}`.trim() || c.companyName || 'Candidat',
-          email: c.email,
-          phone: c.phone,
-          mode: c.interviewPreference === 'VIDEO' ? 'video' : 'in_person'
-        }}
-        onSuccess={() => {
-          setIsAppointmentOpen(false);
-          setStatus('EN_COURS_EXAMEN');
-          updateMut.mutate({ status: 'EN_COURS_EXAMEN', evaluationNotes: notes ? `${notes}\n[RDV Planifié avec le candidat]` : '[RDV Planifié avec le candidat]' });
-        }}
-      />
+      {/* Modale légère de Programmation : transmet le dossier à l'équipe de Planification */}
+      {isProgramModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full overflow-hidden animate-in zoom-in-95 duration-200">
+            <div className="p-5 border-b border-slate-100 flex items-center justify-between bg-gradient-to-r from-[#23c3b1]/10 via-teal-500/5 to-transparent">
+              <div className="flex items-center gap-2.5">
+                <div className="size-9 rounded-xl bg-[#23c3b1] text-white flex items-center justify-center shadow-sm">
+                  <Send className="size-4.5" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-slate-900 text-sm">Transmettre à la Planification</h3>
+                  <p className="text-[11px] text-slate-500">
+                    {c.companyName || p.title || `${c.firstName || ''} ${c.lastName || ''}`.trim()}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsProgramModalOpen(false)}
+                className="size-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center transition-colors cursor-pointer"
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleConfirmProgram} className="p-5 space-y-4 text-xs">
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200/80 text-slate-600 leading-relaxed">
+                Cette étape place le dossier dans la file <strong className="text-slate-800">« Entretiens à planifier »</strong>. Le rendez-vous (date, heure, salle/lien et coach) sera ensuite établi dans le module <strong className="text-[#0f766e]">Planification</strong>.
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="block font-bold text-slate-700">Modalité souhaitée</label>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setProgramMode('in_person')}
+                    className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2 ${
+                      programMode === 'in_person'
+                        ? 'bg-teal-50 border-[#23c3b1] text-[#0f766e] font-bold ring-1 ring-[#23c3b1]'
+                        : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                    }`}
+                  >
+                    <Building2 className="size-4 shrink-0" />
+                    <span>Présentiel (IML)</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setProgramMode('video')}
+                    className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2 ${
+                      programMode === 'video'
+                        ? 'bg-teal-50 border-[#23c3b1] text-[#0f766e] font-bold ring-1 ring-[#23c3b1]'
+                        : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                    }`}
+                  >
+                    <Video className="size-4 shrink-0" />
+                    <span>Visioconférence</span>
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">
+                  Consigne pour l&apos;agent de planification <span className="text-slate-400 font-normal">(optionnel)</span>
+                </label>
+                <textarea
+                  rows={2}
+                  value={programNote}
+                  onChange={(e) => setProgramNote(e.target.value)}
+                  placeholder="Ex : Prioriser un créneau cette semaine avec un coach finance..."
+                  className="w-full rounded-xl border border-slate-300 p-2.5 text-xs focus:border-[#23c3b1] focus:ring-2 focus:ring-[#23c3b1]/20 resize-y text-slate-800"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setIsProgramModalOpen(false)}
+                  className="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+                >
+                  Annuler
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSubmittingProgram}
+                  className="px-4 py-2 rounded-xl bg-[#23c3b1] hover:bg-[#1db09f] text-white text-xs font-bold shadow-sm transition-all cursor-pointer disabled:opacity-50 inline-flex items-center gap-1.5"
+                >
+                  {isSubmittingProgram && <Loader2 className="size-3.5 animate-spin" />}
+                  <span>Confirmer &amp; Envoyer à la Planification</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* Modale d'ajout rapide d'un compte-rendu / note de suivi */}
       {isAddNoteModalOpen && (
