@@ -34,6 +34,8 @@ import { api } from '../../lib/api';
 import { useAuth } from '../../features/auth/AuthContext';
 import AppBreadcrumb, { BreadcrumbProvider } from './AppBreadcrumb';
 import { ImlSymbol } from '../common/ImlLogo';
+import GlobalCalendarDrawer from './GlobalCalendarDrawer';
+import GlobalReportsDrawer from './GlobalReportsDrawer';
 
 export default function AppLayout() {
   const { user, logout } = useAuth();
@@ -55,8 +57,9 @@ export default function AppLayout() {
     return () => window.removeEventListener('storage', handleStorage);
   }, [qc]);
 
-  // Modale globale du bloc-notes rapide
+  // Modale globale du bloc-notes rapide & tiroirs latéraux droite -> gauche
   const [isGlobalNotesOpen, setIsGlobalNotesOpen] = useState(false);
+  const [activeSideDrawer, setActiveSideDrawer] = useState<'calendar' | 'reports' | null>(null);
 
   // Détection de l'ouverture du tiroir de calendrier pour décaler les boutons flottants
   const [isCalendarDrawerOpen, setIsCalendarDrawerOpen] = useState(false);
@@ -71,6 +74,7 @@ export default function AppLayout() {
 
   useEffect(() => {
     setIsCalendarDrawerOpen(false);
+    setActiveSideDrawer(null);
   }, [location.pathname]);
 
   const [globalNote, setGlobalNote] = useState<string>(() => {
@@ -827,7 +831,9 @@ export default function AppLayout() {
                 <button 
                   type="button"
                   onClick={() => {
-                    if (location.pathname === '/' || location.pathname === '/tableau-de-bord') {
+                    if (effectiveRole === 'AGENT') {
+                      setActiveSideDrawer((prev) => (prev === 'calendar' ? null : 'calendar'));
+                    } else if (location.pathname === '/' || location.pathname === '/tableau-de-bord') {
                       window.dispatchEvent(new CustomEvent('open-calendar-drawer'));
                     } else {
                       navigate('/agendas');
@@ -1436,28 +1442,22 @@ export default function AppLayout() {
         </main>
 
         {/* =========================================================================
-            BOUTONS D'ACTION FLOTTANTS GLOBAUX (1: Mon calendrier, 2: Comptes-rendus)
+            BOUTONS D'ACTION FLOTTANTS GLOBAUX (1: Mon calendrier, 2: Comptes-rendus & RDV)
             Réservés uniquement à l'Agent d'accueil et de planification.
-            Se décalent automatiquement vers la gauche si le calendrier est ouvert.
+            Chaque bouton ouvre un tiroir coulissant de droite vers la gauche.
            ========================================================================= */}
         {effectiveRole === 'AGENT' && (
           <div 
             className={`fixed bottom-6 z-[110] flex flex-col items-center gap-2 transition-all duration-300 ease-in-out ${
-              isCalendarDrawerOpen 
-                ? 'right-[405px] sm:right-[405px] max-sm:right-auto max-sm:left-4 max-sm:bottom-24' 
+              isCalendarDrawerOpen || activeSideDrawer !== null
+                ? 'right-[400px] sm:right-[400px] max-sm:right-auto max-sm:left-4 max-sm:bottom-24' 
                 : 'right-6'
             }`}
           >
-            {/* Bouton 1 : Mon calendrier (avec pastille du nombre d'entretiens planifiés ce mois) */}
+            {/* Bouton 1 : Mon calendrier (tiroir droite -> gauche) */}
             <button
               type="button"
-              onClick={() => {
-                if (location.pathname === '/' || location.pathname === '/tableau-de-bord') {
-                  window.dispatchEvent(new CustomEvent('open-calendar-drawer'));
-                } else {
-                  navigate('/agendas');
-                }
-              }}
+              onClick={() => setActiveSideDrawer((prev) => (prev === 'calendar' ? null : 'calendar'))}
               title={
                 monthAppointmentsCount > 0
                   ? `Mon calendrier (${monthAppointmentsCount} planifié${monthAppointmentsCount > 1 ? 's' : ''} ce mois)`
@@ -1474,12 +1474,12 @@ export default function AppLayout() {
               )}
             </button>
 
-            {/* Bouton 2 : Messagerie / Comptes-rendus */}
+            {/* Bouton 2 : Messagerie / Comptes-rendus envoyés & Messages RDV (tiroir droite -> gauche) */}
             <button
               type="button"
-              onClick={() => navigate('/notes-suivi')}
-              title="Lire les comptes-rendus"
-              aria-label="Lire les comptes-rendus"
+              onClick={() => setActiveSideDrawer((prev) => (prev === 'reports' ? null : 'reports'))}
+              title="Comptes-rendus envoyés & Messages RDV"
+              aria-label="Comptes-rendus envoyés et messages de rendez-vous"
               className="relative size-11 rounded-full bg-[#f06553] hover:bg-[#e05341] text-white flex items-center justify-center shadow-lg shadow-[#f06553]/35 hover:scale-110 active:scale-95 transition-all cursor-pointer border-2 border-white/40"
             >
               <MessageSquare className="size-5 text-white stroke-[2]" />
@@ -1491,6 +1491,21 @@ export default function AppLayout() {
             </button>
           </div>
         )}
+
+        {/* Tiroirs globaux coulissants droite -> gauche (Agent) */}
+        <GlobalCalendarDrawer
+          isOpen={effectiveRole === 'AGENT' && activeSideDrawer === 'calendar'}
+          appointments={agentApptsData || []}
+          onClose={() => setActiveSideDrawer(null)}
+        />
+        <GlobalReportsDrawer
+          isOpen={effectiveRole === 'AGENT' && activeSideDrawer === 'reports'}
+          notes={(recentNotes || []).filter((n: any) => n.author?.id !== user?.id)}
+          unreadNoteIds={unreadNotes.map((n: any) => n.id)}
+          appointments={agentApptsData || []}
+          onMarkNoteRead={markNoteAlertAsRead}
+          onClose={() => setActiveSideDrawer(null)}
+        />
 
 
         {/* Modale globale : Bloc-notes rapide */}
