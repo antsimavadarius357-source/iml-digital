@@ -14,6 +14,7 @@ import {
   Video,
   VideoOff,
   Volume2,
+  VolumeX,
 } from 'lucide-react';
 import { api } from '../../lib/api';
 import { useAuth } from '../auth/AuthContext';
@@ -50,15 +51,108 @@ const FALLBACK_ICE_SERVERS: RTCIceServer[] = [
   },
 ];
 
+const VOICE_AUDIO_CONSTRAINTS: MediaTrackConstraints = {
+  echoCancellation: { ideal: true },
+  noiseSuppression: { ideal: true },
+  autoGainControl: { ideal: true },
+  channelCount: { ideal: 1 },
+  sampleRate: { ideal: 48000 },
+};
+
+const MOBILE_VIDEO_CONSTRAINTS: MediaTrackConstraints = {
+  facingMode: 'user',
+  width: { ideal: 640, max: 960 },
+  height: { ideal: 480, max: 540 },
+  frameRate: { ideal: 24, max: 30 },
+};
+
+function optimizeOpusSdp(sdp?: string): string | undefined {
+  if (!sdp) return sdp;
+  const eol = sdp.includes('\r\n') ? '\r\n' : '\n';
+  const lines = sdp.split(/\r?\n/);
+  const rtpmapIdx = lines.findIndex((l) => /^a=rtpmap:(\d+)\s+opus\/48000/i.test(l));
+  if (rtpmapIdx === -1) return sdp;
+
+  const ptMatch = lines[rtpmapIdx].match(/^a=rtpmap:(\d+)\s+opus\/48000/i);
+  if (!ptMatch) return sdp;
+  const pt = ptMatch[1];
+
+  const desiredParams: Record<string, string> = {
+    useinbandfec: '1',
+    usedtx: '1',
+    stereo: '0',
+    'sprop-stereo': '0',
+    maxaveragebitrate: '32000',
+  };
+
+  const fmtpPrefix = `a=fmtp:${pt} `;
+  const fmtpIdx = lines.findIndex((l) => l.startsWith(fmtpPrefix));
+  if (fmtpIdx !== -1) {
+    const existingRaw = lines[fmtpIdx].slice(fmtpPrefix.length).trim();
+    const parts = existingRaw ? existingRaw.split(';').map((p) => p.trim()).filter(Boolean) : [];
+    const kv = new Map<string, string>();
+    for (const part of parts) {
+      const eq = part.indexOf('=');
+      if (eq !== -1) {
+        kv.set(part.slice(0, eq).trim().toLowerCase(), part.slice(eq + 1).trim());
+      } else {
+        kv.set(part.toLowerCase(), '');
+      }
+    }
+    for (const [k, v] of Object.entries(desiredParams)) {
+      kv.set(k, v);
+    }
+    const serialized = Array.from(kv.entries())
+      .map(([k, v]) => (v === '' ? k : `${k}=${v}`))
+      .join(';');
+    lines[fmtpIdx] = `${fmtpPrefix}${serialized}`;
+  } else {
+    const serialized = Object.entries(desiredParams)
+      .map(([k, v]) => `${k}=${v}`)
+      .join(';');
+    lines.splice(rtpmapIdx + 1, 0, `${fmtpPrefix}${serialized}`);
+  }
+
+  return lines.join(eol);
+}
+
+async function applyVideoBitrateCap(pc: RTCPeerConnection) {
+  try {
+    const videoSender = pc.getSenders().find((s) => s.track?.kind === 'video');
+    if (!videoSender || typeof videoSender.getParameters !== 'function') return;
+    const params = videoSender.getParameters();
+    if (!params.encodings || params.encodings.length === 0) {
+      params.encodings = [{}];
+    }
+    params.encodings[0].maxBitrate = 550_000;
+    await videoSender.setParameters(params);
+  } catch {
+    // Certains navigateurs mobiles ne supportent pas setParameters avant négociation
+  }
+}
+
 function createPeerId(): string {
   const rand = Math.random().toString(36).slice(2, 10);
   const ts = Date.now().toString(36).slice(-5);
   return `p_${ts}_${rand}`;
 }
 
-function RemoteVideoTile({ participant }: { participant: RemoteParticipant }) {
+function RemoteVideoTile({
+  participant,
+  speakerMuted,
+}: {
+  participant: RemoteParticipant;
+  speakerMuted: boolean;
+}) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [needsAudioTap, setNeedsAudioTap] = useState(false);
+
+  useEffect(() => {
+    const el = videoRef.current;
+    if (!el) return;
+    el.muted = speakerMuted;
+    el.volume = 0.85;
+  }, [speakerMuted]);
 
   useEffect(() => {
     const el = videoRef.current;
@@ -67,6 +161,8 @@ function RemoteVideoTile({ participant }: { participant: RemoteParticipant }) {
     if (el.srcObject !== participant.stream) {
       el.srcObject = participant.stream;
     }
+    el.muted = speakerMuted;
+    el.volume = 0.85;
 
     const playAttempt = el.play();
     if (playAttempt && typeof playAttempt.catch === 'function') {
@@ -74,12 +170,13 @@ function RemoteVideoTile({ participant }: { participant: RemoteParticipant }) {
         setNeedsAudioTap(true);
       });
     }
-  }, [participant.stream]);
+  }, [participant.stream, speakerMuted]);
 
   const handleEnableAudio = () => {
     const el = videoRef.current;
     if (!el) return;
-    el.muted = false;
+    el.muted = speakerMuted;
+    el.volume = 0.85;
     el.play()
       .then(() => setNeedsAudioTap(false))
       .catch(() => {});
@@ -170,6 +267,7 @@ export default function VisioRoomPage() {
   const [mediaError, setMediaError] = useState<string | null>(null);
   const [isMicMuted, setIsMicMuted] = useState(false);
   const [isCamOff, setIsCamOff] = useState(false);
+  const [isSpeakerMuted, setIsSpeakerMuted] = useState(false);
   const [facingMode, setFacingMode] = useState<'user' | 'environment'>('user');
   const [copied, setCopied] = useState(false);
   const [statusLabel, setStatusLabel] = useState("Prêt à rejoindre l'entretien");
@@ -178,6 +276,8 @@ export default function VisioRoomPage() {
   const myPeerIdRef = useRef<string>(createPeerId());
   const localStreamRef = useRef<MediaStream | null>(null);
   const localVideoRef = useRef<HTMLVideoElement>(null);
+  const isMicMutedRef = useRef(false);
+  const isCamOffRef = useRef(false);
   const iceServersRef = useRef<RTCIceServer[]>(FALLBACK_ICE_SERVERS);
   const pcsRef = useRef<Map<string, RTCPeerConnection>>(new Map());
   const remoteStreamsRef = useRef<Map<string, MediaStream>>(new Map());
@@ -191,6 +291,14 @@ export default function VisioRoomPage() {
   useEffect(() => {
     displayNameRef.current = displayName;
   }, [displayName]);
+
+  useEffect(() => {
+    isMicMutedRef.current = isMicMuted;
+  }, [isMicMuted]);
+
+  useEffect(() => {
+    isCamOffRef.current = isCamOff;
+  }, [isCamOff]);
 
   useEffect(() => {
     if (initialName && !displayName) {
@@ -230,14 +338,23 @@ export default function VisioRoomPage() {
     setRemotes(list);
   }, []);
 
-  // Attacher le flux local dès que le composant vidéo local est monté
-  useEffect(() => {
+  // Attacher uniquement les pistes vidéo sur l'aperçu local (jamais l'audio micro local)
+  const attachLocalVideoPreview = useCallback(() => {
     const el = localVideoRef.current;
-    if (el && localStreamRef.current && joined) {
-      el.srcObject = localStreamRef.current;
-      el.play().catch(() => {});
+    const stream = localStreamRef.current;
+    if (!el || !stream) return;
+    const videoOnly = new MediaStream(stream.getVideoTracks());
+    el.srcObject = videoOnly;
+    el.muted = true;
+    el.volume = 0;
+    el.play().catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (joined) {
+      attachLocalVideoPreview();
     }
-  }, [joined, isCamOff, facingMode]);
+  }, [joined, isCamOff, facingMode, attachLocalVideoPreview]);
 
   const sendSignal = useCallback(
     async (to: string, type: 'offer' | 'answer' | 'ice' | 'media-state', payload: unknown) => {
@@ -308,6 +425,7 @@ export default function VisioRoomPage() {
         for (const track of localStream.getTracks()) {
           pc.addTrack(track, localStream);
         }
+        applyVideoBitrateCap(pc);
       }
 
       pc.onicecandidate = (event) => {
@@ -317,14 +435,19 @@ export default function VisioRoomPage() {
       };
 
       pc.ontrack = (event) => {
-        let stream = event.streams && event.streams[0] ? event.streams[0] : remoteStreamsRef.current.get(remotePeerId);
+        let stream = remoteStreamsRef.current.get(remotePeerId);
         if (!stream) {
           stream = new MediaStream();
+          remoteStreamsRef.current.set(remotePeerId, stream);
+        }
+        for (const t of stream.getTracks()) {
+          if (t.readyState === 'ended') {
+            stream.removeTrack(t);
+          }
         }
         if (event.track && !stream.getTracks().some((t) => t.id === event.track.id)) {
           stream.addTrack(event.track);
         }
-        remoteStreamsRef.current.set(remotePeerId, stream);
         syncRemotesState();
       };
 
@@ -332,6 +455,7 @@ export default function VisioRoomPage() {
         const state = pc.iceConnectionState;
         if (state === 'connected' || state === 'completed') {
           setStatusLabel('Connecté');
+          applyVideoBitrateCap(pc);
         } else if (state === 'checking') {
           setStatusLabel('Connexion en cours...');
         } else if (state === 'failed') {
@@ -341,7 +465,8 @@ export default function VisioRoomPage() {
               pc.restartIce();
               pc.createOffer({ iceRestart: true, offerToReceiveAudio: true, offerToReceiveVideo: true })
                 .then(async (offer) => {
-                  await pc.setLocalDescription(offer);
+                  const tuned = { type: offer.type, sdp: optimizeOpusSdp(offer.sdp) };
+                  await pc.setLocalDescription(tuned);
                   await sendSignal(remotePeerId, 'offer', pc.localDescription);
                 })
                 .catch(() => {});
@@ -368,7 +493,8 @@ export default function VisioRoomPage() {
             offerToReceiveAudio: true,
             offerToReceiveVideo: true,
           });
-          await pc.setLocalDescription(offer);
+          const tuned = { type: offer.type, sdp: optimizeOpusSdp(offer.sdp) };
+          await pc.setLocalDescription(tuned);
           await sendSignal(remotePeerId, 'offer', pc.localDescription);
         } catch (err) {
           console.error('[VISIO] Erreur création offre:', err);
@@ -387,8 +513,8 @@ export default function VisioRoomPage() {
           const name = msg.payload?.name || 'Participant';
           await connectToPeer(msg.from, name);
           await sendSignal(msg.from, 'media-state', {
-            audioMuted: isMicMuted,
-            videoOff: isCamOff,
+            audioMuted: isMicMutedRef.current,
+            videoOff: isCamOffRef.current,
           });
         } else if (msg.type === 'peer-left') {
           closePeerConnection(msg.from);
@@ -404,7 +530,8 @@ export default function VisioRoomPage() {
             await pc.setRemoteDescription(new RTCSessionDescription(msg.payload));
             await flushIceCandidates(msg.from, pc);
             const answer = await pc.createAnswer();
-            await pc.setLocalDescription(answer);
+            const tuned = { type: answer.type, sdp: optimizeOpusSdp(answer.sdp) };
+            await pc.setLocalDescription(tuned);
             await sendSignal(msg.from, 'answer', pc.localDescription);
           } catch (err) {
             console.error('[VISIO] Erreur traitement offre:', err);
@@ -433,7 +560,7 @@ export default function VisioRoomPage() {
         }
       }
     },
-    [closePeerConnection, connectToPeer, ensurePeerConnection, flushIceCandidates, isCamOff, isMicMuted, sendSignal, syncRemotesState]
+    [closePeerConnection, connectToPeer, ensurePeerConnection, flushIceCandidates, sendSignal, syncRemotesState]
   );
 
   const leaveCall = useCallback(async () => {
@@ -509,37 +636,32 @@ export default function VisioRoomPage() {
       if (!audioOnly) {
         try {
           stream = await navigator.mediaDevices.getUserMedia({
-            video: {
-              facingMode: 'user',
-              width: { ideal: 1280 },
-              height: { ideal: 720 },
-            },
-            audio: {
-              echoCancellation: true,
-              noiseSuppression: true,
-              autoGainControl: true,
-            },
+            video: MOBILE_VIDEO_CONSTRAINTS,
+            audio: VOICE_AUDIO_CONSTRAINTS,
           });
         } catch {
           try {
-            stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+            stream = await navigator.mediaDevices.getUserMedia({
+              video: true,
+              audio: VOICE_AUDIO_CONSTRAINTS,
+            });
           } catch {
             // Repli audio uniquement si caméra bloquée/absente
-            stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            stream = await navigator.mediaDevices.getUserMedia({
+              audio: VOICE_AUDIO_CONSTRAINTS,
+            });
             camDisabled = true;
           }
         }
       } else {
         stream = await navigator.mediaDevices.getUserMedia({
-          audio: {
-            echoCancellation: true,
-            noiseSuppression: true,
-            autoGainControl: true,
-          },
+          audio: VOICE_AUDIO_CONSTRAINTS,
         });
       }
 
       localStreamRef.current = stream;
+      isMicMutedRef.current = false;
+      isCamOffRef.current = camDisabled;
       setIsCamOff(camDisabled);
       setIsMicMuted(false);
 
@@ -637,9 +759,10 @@ export default function VisioRoomPage() {
     for (const track of stream.getAudioTracks()) {
       track.enabled = !nextMuted;
     }
+    isMicMutedRef.current = nextMuted;
     setIsMicMuted(nextMuted);
     for (const peerId of pcsRef.current.keys()) {
-      sendSignal(peerId, 'media-state', { audioMuted: nextMuted, videoOff: isCamOff });
+      sendSignal(peerId, 'media-state', { audioMuted: nextMuted, videoOff: isCamOffRef.current });
     }
   };
 
@@ -652,9 +775,10 @@ export default function VisioRoomPage() {
     for (const track of videoTracks) {
       track.enabled = !nextOff;
     }
+    isCamOffRef.current = nextOff;
     setIsCamOff(nextOff);
     for (const peerId of pcsRef.current.keys()) {
-      sendSignal(peerId, 'media-state', { audioMuted: isMicMuted, videoOff: nextOff });
+      sendSignal(peerId, 'media-state', { audioMuted: isMicMutedRef.current, videoOff: nextOff });
     }
   };
 
@@ -664,7 +788,12 @@ export default function VisioRoomPage() {
     const nextFacing = facingMode === 'user' ? 'environment' : 'user';
     try {
       const newStream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: nextFacing },
+        video: {
+          facingMode: nextFacing,
+          width: { ideal: 640, max: 960 },
+          height: { ideal: 480, max: 540 },
+          frameRate: { ideal: 24, max: 30 },
+        },
         audio: false,
       });
       const newTrack = newStream.getVideoTracks()[0];
@@ -675,18 +804,17 @@ export default function VisioRoomPage() {
         oldTrack.stop();
       }
       stream.addTrack(newTrack);
-      newTrack.enabled = !isCamOff;
+      newTrack.enabled = !isCamOffRef.current;
 
       for (const pc of pcsRef.current.values()) {
         const sender = pc.getSenders().find((s) => s.track?.kind === 'video');
         if (sender) {
           await sender.replaceTrack(newTrack);
         }
+        applyVideoBitrateCap(pc);
       }
 
-      if (localVideoRef.current) {
-        localVideoRef.current.srcObject = stream;
-      }
+      attachLocalVideoPreview();
       setFacingMode(nextFacing);
     } catch {
       // Ignore si appareil mono-caméra
@@ -708,7 +836,8 @@ export default function VisioRoomPage() {
           if (myPeerIdRef.current.localeCompare(peerId) < 0) {
             pc.createOffer({ iceRestart: true, offerToReceiveAudio: true, offerToReceiveVideo: true })
               .then(async (offer) => {
-                await pc.setLocalDescription(offer);
+                const tuned = { type: offer.type, sdp: optimizeOpusSdp(offer.sdp) };
+                await pc.setLocalDescription(tuned);
                 await sendSignal(peerId, 'offer', pc.localDescription);
               })
               .catch(() => {});
@@ -810,6 +939,10 @@ export default function VisioRoomPage() {
               <Mic className="size-3.5" />
               <span>Rejoindre en audio uniquement</span>
             </button>
+
+            <p className="text-[11px] text-slate-400 text-center pt-1">
+              Conseil audio : utilisez des écouteurs ou éloignez les deux appareils pour éviter l&apos;écho.
+            </p>
           </div>
         </div>
       </div>
@@ -892,7 +1025,7 @@ export default function VisioRoomPage() {
             }`}
           >
             {remotes.map((p) => (
-              <RemoteVideoTile key={p.peerId} participant={p} />
+              <RemoteVideoTile key={p.peerId} participant={p} speakerMuted={isSpeakerMuted} />
             ))}
           </div>
         )}
@@ -933,6 +1066,19 @@ export default function VisioRoomPage() {
           title={isMicMuted ? 'Activer le micro' : 'Couper le micro'}
         >
           {isMicMuted ? <MicOff className="size-5" /> : <Mic className="size-5" />}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setIsSpeakerMuted((prev) => !prev)}
+          className={`size-12 rounded-2xl flex items-center justify-center transition-colors cursor-pointer ${
+            isSpeakerMuted
+              ? 'bg-amber-500 hover:bg-amber-400 text-slate-950'
+              : 'bg-slate-800 hover:bg-slate-700 text-white'
+          }`}
+          title={isSpeakerMuted ? 'Réactiver le haut-parleur' : 'Couper le haut-parleur'}
+        >
+          {isSpeakerMuted ? <VolumeX className="size-5" /> : <Volume2 className="size-5" />}
         </button>
 
         <button
