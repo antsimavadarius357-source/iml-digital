@@ -19,6 +19,7 @@ import { healthRouter } from './modules/health/health.routes';
 import { usersRouter } from './modules/users/users.routes';
 import { roomsRouter } from './modules/rooms/rooms.routes';
 import { contactsRouter } from './modules/contacts/contacts.routes';
+import { visioRouter } from './modules/visio/visio.routes';
 
 export function createApp(): express.Express {
   const app = express();
@@ -46,7 +47,15 @@ export function createApp(): express.Express {
   );
   app.use(express.json({ limit: '1mb' }));
   app.use(cookieParser());
-  app.use(rateLimit({ windowMs: 60_000, limit: 300, standardHeaders: true, legacyHeaders: false }));
+  app.use(
+    rateLimit({
+      windowMs: 60_000,
+      limit: 300,
+      standardHeaders: true,
+      legacyHeaders: false,
+      skip: (req) => req.path.startsWith('/api/v1/visio'),
+    })
+  );
 
   // API REST versionnée
   const v1 = express.Router();
@@ -64,6 +73,7 @@ export function createApp(): express.Express {
   v1.use('/settings', settingsRouter);
   v1.use('/rooms', roomsRouter);
   v1.use('/contacts', contactsRouter);
+  v1.use('/visio', visioRouter);
   app.use('/api/v1', v1);
 
   // Route d'accueil informative pour éviter une erreur 404 si l'URL est visitée directement

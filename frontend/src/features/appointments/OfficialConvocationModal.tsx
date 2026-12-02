@@ -475,7 +475,7 @@ export default function OfficialConvocationModal({
                 <span className="font-semibold text-slate-700">Accès / Localisation : </span>
                 {data.sessionType === 'video' ? (
                   <span className="font-mono text-[#f06553] font-semibold break-all">
-                    {data.locationOrUrl || 'https://meet.jit.si/imldigit-session'}
+                    {data.locationOrUrl || 'https://iml-digital.vercel.app/visio/iml-session'}
                   </span>
                 ) : (
                   <span className="text-slate-900 font-medium">
@@ -652,9 +652,9 @@ export default function OfficialConvocationModal({
                           L'entretien se déroulera dans un salon vidéo sécurisé en 1 clic sans installation préalable de logiciel :
                         </div>
                         <div className="p-2.5 rounded-lg bg-white border border-slate-300 font-mono text-[11px] text-slate-800 break-all flex items-center justify-between gap-2">
-                          <span>{data.locationOrUrl || 'https://meet.jit.si/imldigit-session'}</span>
+                          <span>{data.locationOrUrl || 'https://iml-digital.vercel.app/visio/iml-session'}</span>
                           <a
-                            href={data.locationOrUrl || 'https://meet.jit.si/imldigit-session'}
+                            href={data.locationOrUrl || 'https://iml-digital.vercel.app/visio/iml-session'}
                             target="_blank"
                             rel="noreferrer"
                             className="px-2.5 py-1 rounded bg-[#f06553] text-white font-sans text-xs font-semibold hover:bg-[#e05341] transition-colors shrink-0 flex items-center gap-1"

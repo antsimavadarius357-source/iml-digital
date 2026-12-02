@@ -483,7 +483,7 @@ export default function AppointmentsPage() {
 
                       const match = app.location.match(/https?:\/\/[^\s\]]+/);
                       const cleanId = app.id ? app.id.replace(/[^a-zA-Z0-9]/g, '').slice(-8) : 'seance';
-                      const url = match ? match[0] : `https://meet.jit.si/imldigit-seance-${cleanId}`;
+                      const url = match ? match[0] : `https://iml-digital.vercel.app/visio/iml-${cleanId}`;
 
                       return (
                         <a
@@ -860,7 +860,7 @@ export default function AppointmentsPage() {
                   type="text" 
                   value={editLocation} 
                   onChange={(e) => setEditLocation(e.target.value)} 
-                  placeholder="Ex : Visioconférence [https://meet.jit.si/...] ou Siège IML Digit" 
+                  placeholder="Ex : Visioconférence [https://iml-digital.vercel.app/visio/iml-...] ou Siège IML Digit" 
                   className="w-full rounded-md border border-slate-300 p-2 text-xs focus:border-[#23c3b1] outline-none" 
                 />
               </div>

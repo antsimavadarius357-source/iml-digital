@@ -69,11 +69,19 @@ export default function CreateAppointmentWizardModal({
   const [startTime, setStartTime] = useState<string>('09:00');
   const [endTime, setEndTime] = useState<string>('10:00');
 
-  // Visioconférence : lien généré automatiquement (modèle Jitsi Meet chiffré en 1 clic sans compte)
-  const [videoUrl, setVideoUrl] = useState<string>(() => {
+  const generateImlVisioUrl = () => {
     const slug = Math.random().toString(36).substring(2, 9);
-    return `https://meet.jit.si/imldigit-entretien-${slug}`;
-  });
+    const origin =
+      typeof window !== 'undefined' &&
+      window.location?.origin &&
+      !window.location.origin.includes('localhost')
+        ? window.location.origin
+        : 'https://iml-digital.vercel.app';
+    return `${origin}/visio/iml-${slug}`;
+  };
+
+  // Visioconférence : salon intégré IML Digit (compatible iPhone Safari, Android Chrome & PC sans appli)
+  const [videoUrl, setVideoUrl] = useState<string>(() => generateImlVisioUrl());
   const [copiedLink, setCopiedLink] = useState(false);
 
   // Présentiel : Lieu précis
@@ -85,6 +93,7 @@ export default function CreateAppointmentWizardModal({
 
   useEffect(() => {
     if (isOpen) {
+      setVideoUrl(generateImlVisioUrl());
       if (defaultDate) {
         setSessionDate(defaultDate);
       } else {
@@ -540,14 +549,22 @@ export default function CreateAppointmentWizardModal({
                       Lien de visioconférence <span className="text-[#f06553]">*</span>
                     </label>
                     <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setVideoUrl(generateImlVisioUrl())}
+                        className="text-[10.5px] font-bold text-teal-800 bg-teal-100 hover:bg-teal-200 px-2 py-0.5 rounded-md border border-teal-300 transition-colors flex items-center gap-1 cursor-pointer"
+                        title="Générer un nouveau lien de salon vidéo IML Digit"
+                      >
+                        <span>Nouveau lien Visio IML</span>
+                      </button>
                       <a
                         href="https://meet.google.com/new"
                         target="_blank"
                         rel="noreferrer"
-                        className="text-[10.5px] font-bold text-emerald-800 bg-emerald-100 hover:bg-emerald-200 px-2 py-0.5 rounded-md border border-emerald-300 transition-colors flex items-center gap-1 cursor-pointer"
-                        title="Ouvrir Google Meet pour créer un lien"
+                        className="text-[10.5px] font-medium text-slate-600 bg-white hover:bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200 transition-colors flex items-center gap-1 cursor-pointer"
+                        title="Ouvrir Google Meet en option"
                       >
-                        <span>Créer un lien Google Meet</span>
+                        <span>Google Meet</span>
                         <ExternalLink className="size-3" />
                       </a>
                     </div>
@@ -558,7 +575,7 @@ export default function CreateAppointmentWizardModal({
                       type="url"
                       value={videoUrl}
                       onChange={(e) => setVideoUrl(e.target.value)}
-                      placeholder="Collez ici votre lien Google Meet (https://meet.google.com/...) ou Jitsi"
+                      placeholder="https://iml-digital.vercel.app/visio/iml-... (ou lien externe)"
                       className="w-full text-xs p-2.5 rounded-lg border border-slate-200 bg-white focus:outline-none focus:border-[#f06553] focus:ring-1 focus:ring-[#f06553] text-slate-800 font-mono shadow-2xs"
                     />
                     <button
@@ -576,12 +593,12 @@ export default function CreateAppointmentWizardModal({
                     </button>
                   </div>
 
-                  <div className="p-2.5 rounded-lg bg-blue-50/80 border border-blue-200 text-[11px] text-blue-900 leading-snug space-y-1">
-                    <div className="font-bold flex items-center gap-1 text-blue-950">
-                      <span>📱 Conseil pour les téléphones & iPhones :</span>
+                  <div className="p-2.5 rounded-lg bg-teal-50/80 border border-teal-200 text-[11px] text-teal-900 leading-snug space-y-1">
+                    <div className="font-bold flex items-center gap-1 text-teal-950">
+                      <span>Salon Visio intégré IML Digit (iPhone Safari, Android &amp; PC) :</span>
                     </div>
                     <p>
-                      Les iPhones bloquent souvent l'audio/caméra dans les navigateurs sur Jitsi. Pour que le candidat accède directement sans installer d'application, cliquez sur <strong>« Créer un lien Google Meet »</strong> ci-dessus, puis collez l'adresse Google Meet générée.
+                      Le lien généré ci-dessus ouvre directement le salon vidéo intégré IML Digit <strong>sans compte ni application à installer</strong> (contrairement à Jitsi/Google Meet sur iPhone). Sur iPhone depuis Gmail, il suffit d&apos;ouvrir le lien dans <strong>Safari</strong> puis d&apos;autoriser la caméra et le micro.
                     </p>
                   </div>
                 </div>

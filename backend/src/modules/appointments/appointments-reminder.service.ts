@@ -1,7 +1,7 @@
 import cron from 'node-cron';
 import { prisma } from '../../database/prisma';
 import { logger } from '../../utils/logger';
-import { sendAppointmentReminderEmail } from '../email/email.service';
+import { extractVideoUrl, sendAppointmentReminderEmail } from '../email/email.service';
 
 // Cache en mémoire pour éviter d'envoyer deux fois le même rappel le même jour pour un même RDV
 const sentRemindersToday = new Set<string>();
@@ -97,9 +97,9 @@ export async function runDailyAppointmentReminders(force: boolean = false): Prom
     const isVideo = locLower.includes('http') || locLower.includes('meet') || locLower.includes('visio');
     const sessionType: 'video' | 'in_person' = isVideo ? 'video' : 'in_person';
 
-    let videoUrl = isVideo && (appt.location?.startsWith('http') || appt.location?.startsWith('https'))
-      ? appt.location
-      : `https://meet.jit.si/IML-Digit-${appt.id.slice(0, 8)}`;
+    const videoUrl = isVideo
+      ? (extractVideoUrl(appt.location) || `https://iml-digital.vercel.app/visio/iml-${appt.id.slice(0, 8)}`)
+      : undefined;
 
     const projectName = appt.beneficiary?.projects?.[0]?.name;
     const coachFullName = `${appt.user.firstName} ${appt.user.lastName}`.trim();
@@ -230,9 +230,9 @@ export async function sendManualAppointmentReminder(appointmentId: string): Prom
   const isVideo = locLower.includes('http') || locLower.includes('meet') || locLower.includes('visio');
   const sessionType: 'video' | 'in_person' = isVideo ? 'video' : 'in_person';
 
-  let videoUrl = isVideo && (appt.location?.startsWith('http') || appt.location?.startsWith('https'))
-    ? appt.location
-    : `https://meet.jit.si/IML-Digit-${appt.id.slice(0, 8)}`;
+  const videoUrl = isVideo
+    ? (extractVideoUrl(appt.location) || `https://iml-digital.vercel.app/visio/iml-${appt.id.slice(0, 8)}`)
+    : undefined;
 
   const projectName = appt.beneficiary?.projects?.[0]?.name;
   const coachFullName = `${appt.user.firstName} ${appt.user.lastName}`.trim();

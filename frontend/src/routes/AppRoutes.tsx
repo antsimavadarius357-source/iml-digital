@@ -43,6 +43,7 @@ const PublicApplicationPage = lazy(() => import('../features/public/PublicApplic
 const SuiviCandidaturePage = lazy(() => import('../features/public/SuiviCandidaturePage'));
 const PublicCertificatePage = lazy(() => import('../features/public/PublicCertificatePage'));
 const SallePage = lazy(() => import('../features/public/SallePage'));
+const VisioRoomPage = lazy(() => import('../features/visio/VisioRoomPage'));
 
 const PageLoader = () => (
   <div className="min-h-[50vh] flex items-center justify-center">
@@ -112,6 +113,7 @@ export default function AppRoutes() {
           <Route path="/contact" element={<ContactPage />} />
         </Route>
         <Route path="/connexion" element={<LoginPage />} />
+        <Route path="/visio/:roomId" element={<VisioRoomPage />} />
         
         <Route element={<Protected />}>
           <Route path="tableau-de-bord" element={<DashboardPage />} />

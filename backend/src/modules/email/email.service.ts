@@ -552,7 +552,7 @@ export async function sendCoachBriefingEmail(data: CoachBriefingData): Promise<S
           <div class="appt-box">
             <strong>Séance planifiée :</strong> ${data.appointmentDatetime}<br/>
             ${extractedVideo
-              ? `<strong>Lien visio direct :</strong> <a href="${extractedVideo}" style="color:#0f766e; font-weight:700;">${extractedVideo}</a>`
+              ? `<strong>Lien visio direct :</strong> <a href="${extractedVideo}" style="color:#0f766e; font-weight:700;">${extractedVideo}</a><br/><span style="font-size:11.5px; color:#475569;">Compatible iPhone (Safari), Android et ordinateur sans application à installer.</span>`
               : `<strong>Lieu :</strong> ${data.appointmentLocation || 'Siège IML Digit - Espace PME, Libreville'}`
             }
           </div>` : ''}
@@ -812,9 +812,9 @@ export interface AppointmentNotificationData {
 export async function sendAppointmentNotificationEmail(data: AppointmentNotificationData): Promise<SendEmailResult> {
   const isVideo = data.sessionType === 'video' || Boolean(extractVideoUrl(data.locationOrUrl)) || Boolean(data.videoUrl);
   const extractedUrl = data.videoUrl || extractVideoUrl(data.locationOrUrl);
-  const safeRef = (data.referenceCode || 'Session').replace(/[^a-zA-Z0-9-]/g, '');
+  const safeRef = (data.referenceCode || 'Session').replace(/[^a-zA-Z0-9-]/g, '').toLowerCase();
   const effectiveVideoUrl = isVideo
-    ? (extractedUrl || `https://meet.jit.si/IML-Digit-${safeRef}`)
+    ? (extractedUrl || `${getAppBaseUrl()}/visio/iml-${safeRef}`)
     : null;
 
   // Nettoyer l'affichage du lieu présentiel (enlever la note si elle a été concaténée avec " - ")
@@ -908,6 +908,9 @@ export async function sendAppointmentNotificationEmail(data: AppointmentNotifica
               <div style="margin-top:12px; font-size:12.5px; color:#334155; word-break:break-all; background:#ffffff; padding:10px 12px; border-radius:8px; border:1px solid #99f6e4;">
                 <strong>Lien direct à ouvrir sur votre téléphone ou ordinateur :</strong><br/>
                 <a href="${effectiveVideoUrl}" target="_blank" style="color:#0d9488; font-weight:700;">${effectiveVideoUrl}</a>
+                <div style="margin-top:6px; font-size:11.5px; color:#475569; word-break:normal;">
+                  Compatible iPhone (Safari), Android et ordinateur sans application à installer.
+                </div>
               </div>
             </div>
           ` : `
@@ -1054,7 +1057,7 @@ export interface AppointmentReminderData {
  */
 export async function sendAppointmentReminderEmail(data: AppointmentReminderData): Promise<SendEmailResult> {
   const isVideo = data.sessionType === 'video' || Boolean(extractVideoUrl(data.locationOrUrl)) || Boolean(data.videoUrl);
-  const effectiveVideoUrl = data.videoUrl || extractVideoUrl(data.locationOrUrl) || (isVideo ? `https://meet.jit.si/IML-Digit-Session` : null);
+  const effectiveVideoUrl = data.videoUrl || extractVideoUrl(data.locationOrUrl) || (isVideo ? `${getAppBaseUrl()}/visio/iml-session` : null);
 
   let countdownText = `dans ${data.daysRemaining} jours`;
   let countdownBadge = `<span style="background:#e0f2fe; color:#0369a1; font-weight:800; font-size:12px; padding:6px 14px; border-radius:999px;">📅 DANS ${data.daysRemaining} JOURS</span>`;

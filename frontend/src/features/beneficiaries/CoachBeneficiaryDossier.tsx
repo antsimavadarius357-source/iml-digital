@@ -170,7 +170,7 @@ export default function CoachBeneficiaryDossier({
     if (!nextAppointment) return null;
     const match = (nextAppointment.location || '').match(/https?:\/\/[^\s\]]+/);
     const cleanId = nextAppointment.id ? nextAppointment.id.replace(/[^a-zA-Z0-9]/g, '').slice(-8) : 'seance';
-    return match ? match[0] : `https://meet.jit.si/imldigit-seance-${cleanId}`;
+    return match ? match[0] : `https://iml-digital.vercel.app/visio/iml-${cleanId}`;
   }, [nextAppointment]);
 
   // Mutation pour activer la prise en charge
@@ -1050,7 +1050,7 @@ export default function CoachBeneficiaryDossier({
                 const isVisio = locLower.includes('visio') || locLower.includes('meet') || locLower.includes('zoom') || locLower.includes('teams') || (app.location || '').includes('http');
                 const match = (app.location || '').match(/https?:\/\/[^\s\]]+/);
                 const cleanId = app.id ? app.id.replace(/[^a-zA-Z0-9]/g, '').slice(-8) : 'seance';
-                const appVideoUrl = match ? match[0] : `https://meet.jit.si/imldigit-seance-${cleanId}`;
+                const appVideoUrl = match ? match[0] : `https://iml-digital.vercel.app/visio/iml-${cleanId}`;
 
                 return (
                   <div key={app.id} className="p-4.5 hover:bg-slate-50/70 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3">

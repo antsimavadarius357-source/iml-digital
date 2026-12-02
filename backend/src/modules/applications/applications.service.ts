@@ -10,6 +10,14 @@ import {
   sendAppointmentNotificationEmail,
 } from '../email/email.service';
 
+function buildFallbackVisioUrl(apptId: string): string {
+  const raw = (process.env.FRONTEND_URL || process.env.APP_URL || 'https://iml-digital.vercel.app')
+    .trim()
+    .replace(/\/+$/, '');
+  const base = raw.includes('localhost') ? 'https://iml-digital.vercel.app' : raw;
+  return `${base}/visio/iml-${apptId.replace(/[^a-zA-Z0-9]/g, '').slice(-8)}`;
+}
+
 // Helper pour filtrer les candidatures selon le rôle (l'agent ne voit que ce qui lui est assigné s'il n'est pas DIRECTION/ADMIN)
 function scopeWhere(auth: AuthContext): Prisma.ApplicationWhereInput {
   const global = auth.permissions.includes('dashboard:global') || auth.permissions.includes('users:manage');
@@ -396,7 +404,7 @@ export async function trackApplicationPublic(searchQuery: string) {
           duration: appt.duration,
           location: isVisio ? 'Visioconférence en ligne' : loc,
           isVisio,
-          videoUrl: match ? match[0] : (isVisio ? `https://meet.jit.si/imldigit-entretien-${appt.id.replace(/[^a-zA-Z0-9]/g, '').slice(-8)}` : null),
+          videoUrl: match ? match[0] : (isVisio ? buildFallbackVisioUrl(appt.id) : null),
           coachName: appt.user ? `${appt.user.firstName} ${appt.user.lastName}` : 'Coach Référent IML',
           coachEmail: appt.user?.email || null,
         };
@@ -468,7 +476,7 @@ export async function trackApplicationPublic(searchQuery: string) {
         duration: appt.duration,
         location: isVisio ? 'Visioconférence en ligne' : loc,
         isVisio,
-        videoUrl: match ? match[0] : (isVisio ? `https://meet.jit.si/imldigit-entretien-${appt.id.replace(/[^a-zA-Z0-9]/g, '').slice(-8)}` : null),
+        videoUrl: match ? match[0] : (isVisio ? buildFallbackVisioUrl(appt.id) : null),
         coachName: appt.user ? `${appt.user.firstName} ${appt.user.lastName}` : 'Coach Référent IML',
         coachEmail: appt.user?.email || null,
       };
