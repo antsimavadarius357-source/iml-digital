@@ -5,6 +5,7 @@ import { prisma } from '../../database/prisma';
 import { AppError } from '../../middleware/error';
 import { hashToken } from '../../middleware/auth';
 import { permissionsFor } from '../../config/permissions';
+import { generateAndSendOtp, verifyOtp } from './otp.service';
 
 const MAX_FAILED_ATTEMPTS = 5;
 const LOCK_MINUTES = 15;
@@ -36,6 +37,41 @@ export function toPublicUser(user: {
     roleLabel: user.role.label,
     permissions: permissionsFor(user.role.code),
   };
+}
+
+async function issueSession(
+  user: {
+    id: string;
+    email: string;
+    firstName: string;
+    lastName: string;
+    mustChangePassword: boolean;
+    role: { code: string; label: string };
+  },
+  meta: Meta,
+  auditAction: string,
+  clearMustChange = false
+) {
+  const token = randomBytes(32).toString('hex');
+  const expiresAt = new Date(Date.now() + SESSION_DAYS * 86_400_000);
+  await prisma.$transaction([
+    prisma.session.create({
+      data: { tokenHash: hashToken(token), userId: user.id, expiresAt, ipAddress: meta.ip, userAgent: meta.userAgent?.slice(0, 255) },
+    }),
+    prisma.user.update({
+      where: { id: user.id },
+      data: {
+        failedLoginAttempts: 0,
+        lockedUntil: null,
+        lastLoginAt: new Date(),
+        ...(clearMustChange ? { mustChangePassword: false } : {}),
+      },
+    }),
+    prisma.auditLog.create({ data: { userId: user.id, action: auditAction, ipAddress: meta.ip } }),
+  ]);
+
+  const effectiveUser = clearMustChange ? { ...user, mustChangePassword: false } : user;
+  return { token, expiresAt, user: toPublicUser(effectiveUser) };
 }
 
 export async function login(email: string, password: string, meta: Meta) {
@@ -72,20 +108,87 @@ export async function login(email: string, password: string, meta: Meta) {
     throw invalid;
   }
 
-  const token = randomBytes(32).toString('hex');
-  const expiresAt = new Date(Date.now() + SESSION_DAYS * 86_400_000);
-  await prisma.$transaction([
-    prisma.session.create({
-      data: { tokenHash: hashToken(token), userId: user.id, expiresAt, ipAddress: meta.ip, userAgent: meta.userAgent?.slice(0, 255) },
-    }),
-    prisma.user.update({
-      where: { id: user.id },
-      data: { failedLoginAttempts: 0, lockedUntil: null, lastLoginAt: new Date() },
-    }),
-    prisma.auditLog.create({ data: { userId: user.id, action: 'auth.login', ipAddress: meta.ip } }),
-  ]);
+  return issueSession(user, meta, 'auth.login', false);
+}
 
-  return { token, expiresAt, user: toPublicUser(user) };
+export async function requestLoginOtp(email: string) {
+  const normalized = email.trim().toLowerCase();
+  const user = await prisma.user.findUnique({ where: { email: normalized }, include: { role: true } });
+  if (!user || !user.isActive) {
+    throw new AppError(404, 'Aucun compte coach ou équipe actif trouvé avec cette adresse e-mail.', 'COMPTE_INTROUVABLE');
+  }
+  const result = await generateAndSendOtp(user.email);
+  return {
+    success: result.success,
+    simulated: result.simulated,
+    message: result.message || `Code de connexion envoyé à ${user.email}`,
+  };
+}
+
+export async function loginWithOtp(email: string, code: string, meta: Meta) {
+  const normalized = email.trim().toLowerCase();
+  const check = verifyOtp(normalized, code, true);
+  if (!check.valid) {
+    throw new AppError(401, check.error || 'Code de vérification incorrect ou expiré', 'OTP_INVALIDE');
+  }
+
+  const user = await prisma.user.findUnique({ where: { email: normalized }, include: { role: true } });
+  if (!user || !user.isActive) {
+    throw new AppError(404, 'Aucun compte actif associé à cette adresse e-mail.', 'COMPTE_INTROUVABLE');
+  }
+
+  return issueSession(user, meta, 'auth.login_otp', true);
+}
+
+export function getGoogleClientId(): string | null {
+  return (process.env.GOOGLE_CLIENT_ID || process.env.VITE_GOOGLE_CLIENT_ID || '').trim() || null;
+}
+
+export async function loginWithGoogle(credential: string, meta: Meta) {
+  const googleClientId = getGoogleClientId();
+  if (!googleClientId) {
+    throw new AppError(
+      503,
+      "La connexion Google OAuth n'est pas encore activée. Utilisez la connexion par code e-mail.",
+      'GOOGLE_NON_CONFIGURE'
+    );
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8000);
+  let info: any = null;
+  try {
+    const res = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`, {
+      signal: controller.signal,
+    });
+    if (!res.ok) {
+      throw new AppError(401, 'Jeton Google invalide ou expiré.', 'GOOGLE_TOKEN_INVALIDE');
+    }
+    info = await res.json();
+  } catch (err: any) {
+    if (err instanceof AppError) throw err;
+    throw new AppError(502, 'Impossible de vérifier le compte Google pour le moment.', 'GOOGLE_ERREUR');
+  } finally {
+    clearTimeout(timer);
+  }
+
+  const verified = info?.email_verified === 'true' || info?.email_verified === true;
+  const notExpired = !info?.exp || Number(info.exp) * 1000 > Date.now();
+  if (!info?.email || info.aud !== googleClientId || !verified || !notExpired) {
+    throw new AppError(401, 'Jeton Google non autorisé ou adresse e-mail non vérifiée.', 'GOOGLE_TOKEN_INVALIDE');
+  }
+
+  const normalized = String(info.email).trim().toLowerCase();
+  const user = await prisma.user.findUnique({ where: { email: normalized }, include: { role: true } });
+  if (!user || !user.isActive) {
+    throw new AppError(
+      403,
+      `Aucun compte autorisé trouvé pour ${info.email}. Demandez à la coordination IML Digit de créer votre accès.`,
+      'COMPTE_INTROUVABLE'
+    );
+  }
+
+  return issueSession(user, meta, 'auth.login_google', true);
 }
 
 export async function logout(sessionId: string, userId: string, ip?: string): Promise<void> {

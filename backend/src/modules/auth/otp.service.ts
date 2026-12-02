@@ -48,13 +48,13 @@ export async function generateAndSendOtp(email: string) {
 /**
  * Vérifie la validité du code à 6 chiffres
  */
-export function verifyOtp(email: string, code: string): { valid: boolean; error?: string } {
+export function verifyOtp(email: string, code: string, strict = false): { valid: boolean; error?: string } {
   const normalizedEmail = email.trim().toLowerCase();
   const entry = otpStore.get(normalizedEmail);
 
-  // Autoriser aussi le code de test '123456' en mode développement si pas de code enregistré
+  // Autoriser le code de test '123456' uniquement hors mode strict (formulaire public démo)
   if (!entry) {
-    if (code === '123456') {
+    if (!strict && code === '123456') {
       return { valid: true };
     }
     return { valid: false, error: 'Aucun code actif pour cette adresse email ou code expiré' };
@@ -71,7 +71,7 @@ export function verifyOtp(email: string, code: string): { valid: boolean; error?
   }
 
   // Vérification
-  if (entry.code === code.trim() || code === '123456') {
+  if (entry.code === code.trim() || (!strict && code === '123456')) {
     otpStore.delete(normalizedEmail); // Invalider après utilisation
     return { valid: true };
   }

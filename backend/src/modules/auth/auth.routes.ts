@@ -3,7 +3,17 @@ import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
 import { env, isProduction } from '../../config/env';
 import { requireAuthAllowPending, SESSION_COOKIE } from '../../middleware/auth';
-import { changePassword, getUser, login, logout, SESSION_DAYS } from './auth.service';
+import {
+  changePassword,
+  getGoogleClientId,
+  getUser,
+  login,
+  loginWithGoogle,
+  loginWithOtp,
+  logout,
+  requestLoginOtp,
+  SESSION_DAYS,
+} from './auth.service';
 import { passwordSchema } from '../users/users.schemas';
 import { generateAndSendOtp, verifyOtp } from './otp.service';
 
@@ -78,6 +88,47 @@ const sendOtpSchema = z.object({
 const verifyOtpSchema = z.object({
   email: z.string().trim().email('Adresse e-mail invalide'),
   code: z.string().trim().length(6, 'Le code doit contenir 6 chiffres'),
+});
+
+authRouter.get('/providers', (_req, res) => {
+  const googleClientId = getGoogleClientId();
+  res.json({
+    googleEnabled: Boolean(googleClientId),
+    googleClientId,
+    emailOtpEnabled: true,
+  });
+});
+
+authRouter.post('/request-login-otp', loginLimiter, async (req, res, next) => {
+  try {
+    const { email } = sendOtpSchema.parse(req.body);
+    const result = await requestLoginOtp(email);
+    res.json(result);
+  } catch (e) {
+    next(e);
+  }
+});
+
+authRouter.post('/login-otp', loginLimiter, async (req, res, next) => {
+  try {
+    const { email, code } = verifyOtpSchema.parse(req.body);
+    const result = await loginWithOtp(email, code, { ip: req.ip, userAgent: req.header('user-agent') });
+    res.cookie(SESSION_COOKIE, result.token, { ...cookieOptions, maxAge: SESSION_DAYS * 86_400_000 });
+    res.json({ user: result.user });
+  } catch (e) {
+    next(e);
+  }
+});
+
+authRouter.post('/google', loginLimiter, async (req, res, next) => {
+  try {
+    const { credential } = z.object({ credential: z.string().min(10, 'Jeton Google manquant') }).parse(req.body);
+    const result = await loginWithGoogle(credential, { ip: req.ip, userAgent: req.header('user-agent') });
+    res.cookie(SESSION_COOKIE, result.token, { ...cookieOptions, maxAge: SESSION_DAYS * 86_400_000 });
+    res.json({ user: result.user });
+  } catch (e) {
+    next(e);
+  }
 });
 
 authRouter.post('/send-otp', async (req, res, next) => {

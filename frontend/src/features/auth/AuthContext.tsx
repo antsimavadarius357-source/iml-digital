@@ -17,6 +17,8 @@ interface AuthState {
   user: User | null;
   isLoading: boolean;
   login: (email: string, password: string) => Promise<User>;
+  loginWithOtp: (email: string, code: string) => Promise<User>;
+  loginWithGoogle: (credential: string) => Promise<User>;
   logout: () => Promise<void>;
   can: (permission: string) => boolean;
 }
@@ -67,6 +69,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
   });
 
+  const otpLoginMutation = useMutation({
+    mutationFn: (v: { email: string; code: string }) => api<{ user: User }>('/auth/login-otp', { method: 'POST', body: v }),
+    onSuccess: (data) => {
+      if (typeof window !== 'undefined') localStorage.setItem('iml_logged_in', 'true');
+      qc.setQueryData(['me'], data.user);
+    },
+  });
+
+  const googleLoginMutation = useMutation({
+    mutationFn: (credential: string) => api<{ user: User }>('/auth/google', { method: 'POST', body: { credential } }),
+    onSuccess: (data) => {
+      if (typeof window !== 'undefined') localStorage.setItem('iml_logged_in', 'true');
+      qc.setQueryData(['me'], data.user);
+    },
+  });
+
   const logoutMutation = useMutation({
     mutationFn: () => api<void>('/auth/logout', { method: 'POST' }),
     onSettled: () => {
@@ -83,6 +101,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     isLoading: me.isLoading,
     login: async (email, password) => {
       const res = await loginMutation.mutateAsync({ email, password });
+      return res.user;
+    },
+    loginWithOtp: async (email, code) => {
+      const res = await otpLoginMutation.mutateAsync({ email, code });
+      return res.user;
+    },
+    loginWithGoogle: async (credential) => {
+      const res = await googleLoginMutation.mutateAsync(credential);
       return res.user;
     },
     logout: async () => void (await logoutMutation.mutateAsync()),
