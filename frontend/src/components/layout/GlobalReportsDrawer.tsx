@@ -19,6 +19,8 @@ interface GlobalReportsDrawerProps {
   notes: any[];
   unreadNoteIds: string[];
   appointments: any[];
+  readAppointmentIds?: string[];
+  onMarkAppointmentRead?: (apptId: string) => void;
   onMarkNoteRead: (noteId: string) => void;
   onClose: () => void;
 }
@@ -28,6 +30,8 @@ export default function GlobalReportsDrawer({
   notes,
   unreadNoteIds,
   appointments,
+  readAppointmentIds = [],
+  onMarkAppointmentRead,
   onMarkNoteRead,
   onClose,
 }: GlobalReportsDrawerProps) {
@@ -218,14 +222,18 @@ export default function GlobalReportsDrawer({
               const companyName = appt.beneficiary?.projects?.[0]?.name;
               const coachName = `${appt.user?.firstName || ''} ${appt.user?.lastName || ''}`.trim() || 'Coach IML';
               const isVideo = /visio|meet|zoom|teams|http/i.test(appt.location || '');
+              const isApptUnread = !readAppointmentIds.includes(appt.id);
 
               return (
                 <div
                   key={appt.id}
-                  className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-2 shadow-2xs"
+                  className={`rounded-xl border bg-white p-3.5 space-y-2 shadow-2xs ${
+                    isApptUnread ? 'border-[#23c3b1]/60 ring-1 ring-[#23c3b1]/15' : 'border-slate-200'
+                  }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#178578]">
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#178578]">
+                      {isApptUnread && <span className="size-1.5 rounded-full bg-[#f06553] shrink-0" />}
                       <Clock className="size-3" />
                       {dateLabel} {timeLabel ? `• ${timeLabel}` : ''} ({appt.duration || 60} min)
                     </span>
@@ -263,6 +271,7 @@ export default function GlobalReportsDrawer({
                     <button
                       type="button"
                       onClick={() => {
+                        onMarkAppointmentRead?.(appt.id);
                         onClose();
                         if (appt.beneficiary?.id) {
                           navigate(`/beneficiaires/${appt.beneficiary.id}`);

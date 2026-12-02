@@ -271,6 +271,30 @@ export default function AppLayout() {
     });
   };
 
+  const [readCalendarApptIds, setReadCalendarApptIds] = useState<string[]>(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        return JSON.parse(localStorage.getItem('iml_read_calendar_appointments') || '[]');
+      } catch {
+        return [];
+      }
+    }
+    return [];
+  });
+
+  const markCalendarApptAsRead = (apptId: string) => {
+    setReadCalendarApptIds((prev) => {
+      if (prev.includes(apptId)) return prev;
+      const next = [...prev, apptId];
+      if (typeof window !== 'undefined') {
+        try {
+          localStorage.setItem('iml_read_calendar_appointments', JSON.stringify(next));
+        } catch {}
+      }
+      return next;
+    });
+  };
+
   // Récupérer les nouvelles réservations de salle pour notifier l'équipe et la direction
   const { data: pendingRoomBookingsRes } = useQuery({
     queryKey: ['pending-room-bookings-alert'],
@@ -545,8 +569,8 @@ export default function AppLayout() {
   });
 
   const nowDate = new Date();
-  const monthAppointmentsCount = (agentApptsData || []).filter((a: any) => {
-    if (!a?.datetime) return false;
+  const unreadMonthAppointmentsCount = (agentApptsData || []).filter((a: any) => {
+    if (!a?.datetime || readCalendarApptIds.includes(a.id)) return false;
     const d = new Date(a.datetime);
     return d.getFullYear() === nowDate.getFullYear() && d.getMonth() === nowDate.getMonth();
   }).length;
@@ -1459,17 +1483,17 @@ export default function AppLayout() {
               type="button"
               onClick={() => setActiveSideDrawer((prev) => (prev === 'calendar' ? null : 'calendar'))}
               title={
-                monthAppointmentsCount > 0
-                  ? `Mon calendrier (${monthAppointmentsCount} planifié${monthAppointmentsCount > 1 ? 's' : ''} ce mois)`
+                unreadMonthAppointmentsCount > 0
+                  ? `Mon calendrier (${unreadMonthAppointmentsCount} non consulté${unreadMonthAppointmentsCount > 1 ? 's' : ''} ce mois)`
                   : 'Mon calendrier'
               }
               aria-label="Mon calendrier"
               className="relative size-11 rounded-full bg-[#23c3b1] hover:bg-[#1ba898] text-white flex items-center justify-center shadow-lg shadow-[#23c3b1]/35 hover:scale-110 active:scale-95 transition-all cursor-pointer border-2 border-white/40"
             >
               <Calendar className="size-5 text-white stroke-[2]" />
-              {monthAppointmentsCount > 0 && (
+              {unreadMonthAppointmentsCount > 0 && (
                 <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#f06553] text-white text-[10px] font-black flex items-center justify-center shadow-sm border-2 border-white leading-none">
-                  {monthAppointmentsCount > 99 ? '99+' : monthAppointmentsCount}
+                  {unreadMonthAppointmentsCount > 99 ? '99+' : unreadMonthAppointmentsCount}
                 </span>
               )}
             </button>
@@ -1496,6 +1520,8 @@ export default function AppLayout() {
         <GlobalCalendarDrawer
           isOpen={effectiveRole === 'AGENT' && activeSideDrawer === 'calendar'}
           appointments={agentApptsData || []}
+          readAppointmentIds={readCalendarApptIds}
+          onMarkAppointmentRead={markCalendarApptAsRead}
           onClose={() => setActiveSideDrawer(null)}
         />
         <GlobalReportsDrawer
@@ -1503,6 +1529,8 @@ export default function AppLayout() {
           notes={(recentNotes || []).filter((n: any) => n.author?.id !== user?.id)}
           unreadNoteIds={unreadNotes.map((n: any) => n.id)}
           appointments={agentApptsData || []}
+          readAppointmentIds={readCalendarApptIds}
+          onMarkAppointmentRead={markCalendarApptAsRead}
           onMarkNoteRead={markNoteAlertAsRead}
           onClose={() => setActiveSideDrawer(null)}
         />

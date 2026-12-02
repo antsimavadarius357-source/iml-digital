@@ -16,12 +16,16 @@ import {
 interface GlobalCalendarDrawerProps {
   isOpen: boolean;
   appointments: any[];
+  readAppointmentIds: string[];
+  onMarkAppointmentRead: (apptId: string) => void;
   onClose: () => void;
 }
 
 export default function GlobalCalendarDrawer({
   isOpen,
   appointments,
+  readAppointmentIds,
+  onMarkAppointmentRead,
   onClose,
 }: GlobalCalendarDrawerProps) {
   const navigate = useNavigate();
@@ -132,12 +136,14 @@ export default function GlobalCalendarDrawer({
     const companyName = appt.beneficiary?.projects?.[0]?.name;
     const coachName = `${appt.user?.firstName || ''} ${appt.user?.lastName || ''}`.trim() || 'Coach IML';
     const isVideo = /visio|meet|zoom|teams|http/i.test(appt.location || '');
+    const isUnread = !readAppointmentIds.includes(appt.id);
 
     return (
       <button
         key={appt.id}
         type="button"
         onClick={() => {
+          onMarkAppointmentRead(appt.id);
           onClose();
           if (appt.beneficiary?.id) {
             navigate(`/beneficiaires/${appt.beneficiary.id}`);
@@ -145,10 +151,15 @@ export default function GlobalCalendarDrawer({
             navigate('/agendas');
           }
         }}
-        className="w-full text-left p-3 rounded-xl border border-slate-200 hover:border-[#23c3b1] bg-white hover:bg-teal-50/20 transition-all space-y-1.5 cursor-pointer shadow-2xs"
+        className={`w-full text-left p-3 rounded-xl border transition-all space-y-1.5 cursor-pointer shadow-2xs ${
+          isUnread
+            ? 'border-[#23c3b1]/60 bg-teal-50/15 hover:bg-teal-50/35'
+            : 'border-slate-200 bg-white hover:border-[#23c3b1] hover:bg-teal-50/20'
+        }`}
       >
         <div className="flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#178578]">
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#178578]">
+            {isUnread && <span className="size-1.5 rounded-full bg-[#f06553] shrink-0" />}
             <Clock className="size-3" />
             {dateLabel} • {timeLabel} ({appt.duration || 60} min)
           </span>
