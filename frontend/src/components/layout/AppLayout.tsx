@@ -24,7 +24,8 @@ import {
   Video,
   MapPin,
   BarChart3,
-  Building2
+  Building2,
+  AlertCircle
 } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -437,9 +438,14 @@ export default function AppLayout() {
   const [receiptToast, setReceiptToast] = useState<{
     appointmentId?: string;
     coachName: string;
+    coachEmail?: string;
+    coachEmailStatus?: 'delivered' | 'simulated' | 'failed';
+    coachErrorMessage?: string;
     recipientName: string;
     recipientEmail?: string;
     recipientPhone?: string;
+    beneficiaryEmailStatus?: 'delivered' | 'simulated' | 'failed';
+    beneficiaryErrorMessage?: string;
     datetime: string;
     durationMinutes: number;
     sessionType: 'video' | 'in_person';
@@ -458,9 +464,10 @@ export default function AppLayout() {
       if (e?.detail) {
         setReceiptToast(e.detail);
         if (timer) clearTimeout(timer);
+        const duration = e.detail.status && e.detail.status !== 'delivered' ? 20000 : 12000;
         timer = setTimeout(() => {
           setReceiptToast(null);
-        }, 12000);
+        }, duration);
       }
     };
 
@@ -1528,55 +1535,119 @@ export default function AppLayout() {
 
         {/* PETITE NOTIFICATION D'ACCUSÉ DE RÉCEPTION POUR L'AGENT DE PLANIFICATION (JAMAIS POUR LE COACH) */}
         {!isCoach && receiptToast && typeof document !== 'undefined' && createPortal(
-          <div 
-            className="fixed top-5 right-5 z-[9999] max-w-sm w-[92vw] sm:w-[410px] bg-white rounded-2xl shadow-2xl p-4 space-y-3 animate-in slide-in-from-top-4 fade-in duration-300 text-slate-800 border-2 border-emerald-500 ring-4 ring-emerald-100"
-          >
-            <div className="flex items-start justify-between gap-2">
-              <div className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
-                <CheckCircle2 className="size-3.5 text-emerald-600" />
-                <span>Accusé de réception</span>
-              </div>
-              <button
-                type="button"
-                onClick={() => setReceiptToast(null)}
-                className="size-6 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-700 flex items-center justify-center transition-colors cursor-pointer"
-                title="Fermer"
+          (() => {
+            const toastStatus = receiptToast.status || 'delivered';
+            const isFailed = toastStatus === 'failed';
+            const isSimulated = toastStatus === 'simulated';
+            const benOk = receiptToast.beneficiaryEmailStatus
+              ? receiptToast.beneficiaryEmailStatus === 'delivered'
+              : !isFailed && !isSimulated;
+            const coachOk = receiptToast.coachEmailStatus
+              ? receiptToast.coachEmailStatus === 'delivered'
+              : !isFailed && !isSimulated;
+
+            return (
+              <div
+                className={`fixed top-5 right-5 z-[9999] max-w-sm w-[92vw] sm:w-[420px] bg-white rounded-2xl shadow-2xl p-4 space-y-3 animate-in slide-in-from-top-4 fade-in duration-300 text-slate-800 border-2 ring-4 ${
+                  isFailed
+                    ? 'border-rose-500 ring-rose-100'
+                    : isSimulated
+                    ? 'border-amber-500 ring-amber-100'
+                    : 'border-emerald-500 ring-emerald-100'
+                }`}
               >
-                <X className="size-4" />
-              </button>
-            </div>
+                <div className="flex items-start justify-between gap-2">
+                  <div
+                    className={`flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
+                      isFailed
+                        ? 'bg-rose-100 text-rose-800 border-rose-300'
+                        : isSimulated
+                        ? 'bg-amber-100 text-amber-800 border-amber-300'
+                        : 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                    }`}
+                  >
+                    {isFailed || isSimulated ? (
+                      <AlertCircle className={`size-3.5 ${isFailed ? 'text-rose-600' : 'text-amber-600'}`} />
+                    ) : (
+                      <CheckCircle2 className="size-3.5 text-emerald-600" />
+                    )}
+                    <span>
+                      {isFailed
+                        ? "Échec d'envoi e-mail"
+                        : isSimulated
+                        ? 'Mode simulation SMTP'
+                        : 'Accusé de réception'}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setReceiptToast(null)}
+                    className="size-6 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-700 flex items-center justify-center transition-colors cursor-pointer"
+                    title="Fermer"
+                  >
+                    <X className="size-4" />
+                  </button>
+                </div>
 
-            <div>
-              <div className="text-xs sm:text-[13px] font-bold text-slate-900 leading-snug">
-                Le message est bien parti : ils ont bien reçu !
-              </div>
-              <p className="text-[11px] text-slate-500 mt-0.5">
-                Le coach et le bénéficiaire ont tous deux bien reçu leur convocation.
-              </p>
-            </div>
+                <div>
+                  <div className="text-xs sm:text-[13px] font-bold text-slate-900 leading-snug">
+                    {isFailed
+                      ? "Rendez-vous enregistré, mais échec d'envoi e-mail"
+                      : isSimulated
+                      ? 'Rendez-vous enregistré — E-mails non expédiés'
+                      : 'E-mails envoyés au coach et au bénéficiaire !'}
+                  </div>
+                  <p className="text-[11px] text-slate-500 mt-0.5">
+                    {isFailed
+                      ? 'Vérifiez la configuration SMTP sur Render ou l’adresse e-mail ci-dessous.'
+                      : isSimulated
+                      ? 'Configurez SMTP_USER et SMTP_PASS (mot de passe d’application Google) sur Render.'
+                      : 'Le coach et le bénéficiaire ont tous deux reçu leur convocation par e-mail.'}
+                  </p>
+                </div>
 
-            <div className="p-2.5 rounded-xl border text-xs space-y-1.5 bg-emerald-50/70 border-emerald-200/80">
-              {/* Statut Coach */}
-              <div className="flex items-start gap-1.5">
-                <span className="text-emerald-600 font-bold text-xs mt-0.5">✓</span>
-                <div className="text-slate-800">
-                  <span className="font-semibold text-slate-900">Coach ({receiptToast.coachName}) :</span>{' '}
-                  <span className="text-slate-600">Reçu dans son planning de la plateforme</span>
+                <div
+                  className={`p-2.5 rounded-xl border text-xs space-y-1.5 ${
+                    isFailed
+                      ? 'bg-rose-50/70 border-rose-200/80'
+                      : isSimulated
+                      ? 'bg-amber-50/70 border-amber-200/80'
+                      : 'bg-emerald-50/70 border-emerald-200/80'
+                  }`}
+                >
+                  {/* Statut Coach */}
+                  <div className="flex items-start gap-1.5">
+                    <span className={`${coachOk ? 'text-emerald-600' : isSimulated ? 'text-amber-600' : 'text-rose-600'} font-bold text-xs mt-0.5`}>
+                      {coachOk ? '✓' : isSimulated ? '!' : '✗'}
+                    </span>
+                    <div className="text-slate-800 min-w-0">
+                      <span className="font-semibold text-slate-900">Coach ({receiptToast.coachName}) :</span>{' '}
+                      <span className={coachOk ? 'text-emerald-700 font-medium' : 'text-rose-700 font-medium break-words'}>
+                        {coachOk
+                          ? `E-mail envoyé ${receiptToast.coachEmail ? `(${receiptToast.coachEmail})` : ''} + Agenda`
+                          : receiptToast.coachErrorMessage || 'E-mail non envoyé (Agenda plateforme OK)'}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Statut Bénéficiaire */}
+                  <div className="flex items-start gap-1.5">
+                    <span className={`${benOk ? 'text-emerald-600' : isSimulated ? 'text-amber-600' : 'text-rose-600'} font-bold text-xs mt-0.5`}>
+                      {benOk ? '✓' : isSimulated ? '!' : '✗'}
+                    </span>
+                    <div className="text-slate-800 min-w-0">
+                      <span className="font-semibold text-slate-900">Bénéficiaire ({receiptToast.recipientName}) :</span>{' '}
+                      <span className={benOk ? 'text-emerald-700 font-medium' : 'text-rose-700 font-medium break-words'}>
+                        {benOk
+                          ? `E-mail envoyé ${receiptToast.recipientEmail ? `(${receiptToast.recipientEmail})` : ''}`
+                          : receiptToast.beneficiaryErrorMessage || receiptToast.errorMessage || 'E-mail non envoyé'}
+                      </span>
+                    </div>
+                  </div>
                 </div>
               </div>
-
-              {/* Statut Bénéficiaire */}
-              <div className="flex items-start gap-1.5">
-                <span className="text-emerald-600 font-bold text-xs mt-0.5">✓</span>
-                <div className="text-slate-800">
-                  <span className="font-semibold text-slate-900">Bénéficiaire ({receiptToast.recipientName}) :</span>{' '}
-                  <span className="text-emerald-700 font-medium truncate">
-                    Reçu par e-mail {receiptToast.recipientEmail ? `(${receiptToast.recipientEmail})` : ''}
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>,
+            );
+          })(),
           document.body
         )}
       </div>

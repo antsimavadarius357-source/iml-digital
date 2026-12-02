@@ -29,7 +29,8 @@ import {
   Printer,
   ShieldCheck,
   Plus,
-  Eye
+  Eye,
+  AlertCircle
 } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { api } from '../../lib/api';
@@ -95,6 +96,8 @@ export default function BeneficiaryDetailPage() {
   const [selectedReportSession, setSelectedReportSession] = useState<any | null>(null);
   const [reportNotesInput, setReportNotesInput] = useState<string>('');
   const [isSavingReportNote, setIsSavingReportNote] = useState<boolean>(false);
+  const [resendingSessionId, setResendingSessionId] = useState<string | null>(null);
+  const [resendEmailFeedback, setResendEmailFeedback] = useState<{ type: 'success' | 'warning' | 'error'; text: string } | null>(null);
 
   // État de prise de rendez-vous par le bénéficiaire (persistant)
   const [bookingEnabled, setBookingEnabled] = useState<boolean>(() => {
@@ -126,6 +129,36 @@ export default function BeneficiaryDetailPage() {
   const showToast = (msg: string) => {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(null), 3000);
+  };
+
+  const handleResendAppointmentEmails = async (appointmentId: string) => {
+    setResendingSessionId(appointmentId);
+    setResendEmailFeedback(null);
+    try {
+      const res = await api<{ success: boolean; simulated?: boolean; message?: string }>(
+        `/appointments/${appointmentId}/resend-convocation`,
+        { method: 'POST' }
+      );
+      if (res.simulated) {
+        const msg = res.message || 'Mode simulation SMTP : configurez SMTP_USER et SMTP_PASS sur Render.';
+        setResendEmailFeedback({ type: 'warning', text: msg });
+        showToast('⚠️ Mode simulation SMTP');
+      } else if (res.success) {
+        const msg = res.message || 'E-mails envoyés avec succès au bénéficiaire et au coach.';
+        setResendEmailFeedback({ type: 'success', text: msg });
+        showToast('✓ E-mails renvoyés (Bénéficiaire + Coach)');
+      } else {
+        const msg = res.message || "Échec de l'envoi des e-mails.";
+        setResendEmailFeedback({ type: 'error', text: msg });
+        showToast('⚠️ Échec envoi e-mails');
+      }
+    } catch (err: any) {
+      const msg = err?.message || 'Erreur lors du renvoi des e-mails.';
+      setResendEmailFeedback({ type: 'error', text: msg });
+      showToast(`⚠️ ${msg}`);
+    } finally {
+      setResendingSessionId(null);
+    }
   };
 
   const queryClient = useQueryClient();
@@ -917,6 +950,35 @@ export default function BeneficiaryDetailPage() {
                 </div>
               </div>
 
+              {resendEmailFeedback && (
+                <div
+                  className={`rounded-xl border px-3.5 py-2.5 text-xs flex items-start justify-between gap-2 ${
+                    resendEmailFeedback.type === 'success'
+                      ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                      : resendEmailFeedback.type === 'warning'
+                      ? 'bg-amber-50 border-amber-200 text-amber-900'
+                      : 'bg-rose-50 border-rose-200 text-rose-800'
+                  }`}
+                >
+                  <div className="flex items-start gap-2 min-w-0">
+                    {resendEmailFeedback.type === 'success' ? (
+                      <CheckCircle2 className="size-4 text-emerald-600 shrink-0 mt-0.5" />
+                    ) : (
+                      <AlertCircle className={`size-4 shrink-0 mt-0.5 ${resendEmailFeedback.type === 'warning' ? 'text-amber-600' : 'text-rose-600'}`} />
+                    )}
+                    <span className="font-medium break-words">{resendEmailFeedback.text}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setResendEmailFeedback(null)}
+                    className="p-0.5 rounded hover:bg-black/5 shrink-0 cursor-pointer"
+                    title="Fermer"
+                  >
+                    <X className="size-3.5" />
+                  </button>
+                </div>
+              )}
+
               <div className="border border-slate-200 rounded-xl overflow-hidden bg-white shadow-2xs">
                 {allExpertSessions.length === 0 ? (
                   <div className="py-12 px-6 text-center max-w-md mx-auto space-y-3">
@@ -1034,6 +1096,22 @@ export default function BeneficiaryDetailPage() {
                               {/* 7. Actions */}
                               <td className="py-2.5 px-3 text-right whitespace-nowrap">
                                 <div className="flex items-center justify-end gap-2">
+                                  {session.rawAppointment?.id && (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleResendAppointmentEmails(session.rawAppointment.id)}
+                                      disabled={resendingSessionId === session.rawAppointment.id}
+                                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs shadow-2xs transition-all cursor-pointer disabled:opacity-60"
+                                      title="Renvoyer les e-mails de convocation au bénéficiaire et au coach"
+                                    >
+                                      {resendingSessionId === session.rawAppointment.id ? (
+                                        <Loader2 className="size-3.5 animate-spin text-teal-600" />
+                                      ) : (
+                                        <Mail className="size-3.5 text-teal-600" />
+                                      )}
+                                      <span>{resendingSessionId === session.rawAppointment.id ? 'Envoi...' : 'Renvoyer e-mails'}</span>
+                                    </button>
+                                  )}
                                   <button
                                     type="button"
                                     onClick={() => setSelectedReportSession(session)}
@@ -1612,6 +1690,11 @@ export default function BeneficiaryDetailPage() {
           setIsAppointmentModalOpen(false);
         }}
         defaultBeneficiaryId={b.id}
+        defaultCandidate={{
+          name: `${b.firstName || ''} ${b.lastName || ''}`.trim(),
+          email: b.email || undefined,
+          phone: b.phone || undefined,
+        }}
       />
 
 

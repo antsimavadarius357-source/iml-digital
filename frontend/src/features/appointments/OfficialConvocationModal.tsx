@@ -81,12 +81,12 @@ export default function OfficialConvocationModal({
       if (res.simulated) {
         setResendStatusMsg({
           type: 'info',
-          text: "Serveur en mode simulation : aucun serveur SMTP n'est configuré sur Render. Utilisez le bouton 'Gmail (1 clic)' ou 'WhatsApp' ci-dessus pour envoyer la convocation immédiatement."
+          text: res.message || "Serveur en mode simulation : aucun serveur SMTP n'est configuré sur Render. Utilisez le bouton 'Gmail (1 clic)' ou 'WhatsApp' ci-dessus pour envoyer la convocation immédiatement."
         });
       } else if (res.success) {
         setResendStatusMsg({
           type: 'success',
-          text: `✓ E-mail officiel de convocation transmis avec succès à ${data.recipientEmail || 'bénéficiaire'}`
+          text: res.message || `✓ E-mails officiels transmis au bénéficiaire (${data.recipientEmail || 'bénéficiaire'}) et au coach.`
         });
       } else {
         setResendStatusMsg({

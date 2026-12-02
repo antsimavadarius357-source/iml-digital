@@ -114,47 +114,81 @@ async function deliverMail(opts: {
   const sender = getSender(fromLabel);
 
   // 1. Tentative prioritaire via le Relais HTTPS Vercel (port 443 jamais bloqué par Render)
-  try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 14000);
-    const relayRes = await fetch(VERCEL_RELAY_URL, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-iml-relay-secret': VERCEL_RELAY_SECRET,
-      },
-      body: JSON.stringify({
-        smtpUser: user,
-        smtpPass: pass,
-        smtpHost: process.env.SMTP_HOST || 'smtp.gmail.com',
-        smtpPort: 465,
-        fromLabel,
-        from: sender,
-        to: opts.to,
-        subject: opts.subject,
-        text: opts.text,
-        html: opts.html,
-      }),
-      signal: controller.signal,
-    });
-    clearTimeout(timer);
+  let lastRelayError = '';
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 15000);
+      const relayRes = await fetch(VERCEL_RELAY_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-iml-relay-secret': VERCEL_RELAY_SECRET,
+        },
+        body: JSON.stringify({
+          smtpUser: user,
+          smtpPass: pass,
+          smtpHost: process.env.SMTP_HOST || 'smtp.gmail.com',
+          smtpPort: 465,
+          fromLabel,
+          from: sender,
+          to: opts.to,
+          subject: opts.subject,
+          text: opts.text,
+          html: opts.html,
+        }),
+        signal: controller.signal,
+      });
+      clearTimeout(timer);
 
-    if (relayRes.ok) {
-      const json: any = await relayRes.json().catch(() => ({}));
-      if (json && json.success) {
+      const rawText = await relayRes.text().catch(() => '');
+      let parsed: any = null;
+      try {
+        parsed = rawText ? JSON.parse(rawText) : null;
+      } catch {
+        parsed = null;
+      }
+      const relayMsg = parsed?.message || parsed?.error || rawText || `HTTP ${relayRes.status}`;
+
+      if (relayRes.ok && parsed && parsed.success) {
         console.log(`[EMAIL RELAIS HTTPS VERCEL OK] Expédié avec succès à ${opts.to} (${opts.subject})`);
         return {
           success: true,
           simulated: false,
-          message: json.message || `E-mail expédié avec succès à ${opts.to}`,
+          message: parsed.message || `E-mail expédié avec succès à ${opts.to}`,
         };
       }
-    } else {
-      const errText = await relayRes.text().catch(() => '');
-      console.warn(`[EMAIL RELAIS HTTPS AVERTISSEMENT] HTTP ${relayRes.status}: ${errText}`);
+
+      lastRelayError = relayMsg;
+      console.warn(`[EMAIL RELAIS HTTPS AVERTISSEMENT] Tentative ${attempt}/2 HTTP ${relayRes.status}: ${relayMsg}`);
+
+      // Ne jamais masquer une vraie erreur client/SMTP (ex: 535 BadCredentials, 550, Identifiants manquants) derrière un timeout SMTP direct
+      const isExplicitSmtpOrClientError =
+        (relayRes.status >= 400 && relayRes.status < 500 && relayRes.status !== 429) ||
+        /SMTP Error|Identifiants SMTP|535|550|Invalid|BadCredentials/i.test(relayMsg);
+
+      if (isExplicitSmtpOrClientError) {
+        return {
+          success: false,
+          simulated: false,
+          message: relayMsg,
+        };
+      }
+
+      const isTransientStatus = relayRes.status === 429 || relayRes.status === 502 || relayRes.status === 503 || relayRes.status === 504;
+      if (isTransientStatus && attempt === 1) {
+        await new Promise((r) => setTimeout(r, 1200));
+        continue;
+      }
+      break;
+    } catch (relayErr: any) {
+      lastRelayError = relayErr?.message || 'Erreur réseau vers le relais HTTPS Vercel';
+      console.warn(`[EMAIL RELAIS HTTPS FALLBACK] Tentative ${attempt}/2:`, lastRelayError);
+      if (attempt === 1) {
+        await new Promise((r) => setTimeout(r, 1200));
+        continue;
+      }
     }
-  } catch (relayErr: any) {
-    console.warn(`[EMAIL RELAIS HTTPS FALLBACK] Passage au SMTP direct:`, relayErr?.message);
   }
 
   // 2. Secours : connexion SMTP directe (utile en développement local)
@@ -163,7 +197,7 @@ async function deliverMail(opts: {
     return {
       success: false,
       simulated: true,
-      message: 'Transporteur SMTP indisponible',
+      message: lastRelayError || 'Transporteur SMTP indisponible',
     };
   }
 
@@ -183,10 +217,11 @@ async function deliverMail(opts: {
     };
   } catch (err: any) {
     console.error(`[ERREUR ENVOI EMAIL] Échec à ${opts.to}:`, err?.message);
+    const directMsg = err?.message || "Erreur lors de l'envoi de l'e-mail";
     return {
       success: false,
       simulated: false,
-      message: err?.message || "Erreur lors de l'envoi de l'e-mail",
+      message: lastRelayError ? `Relais HTTPS: ${lastRelayError} | SMTP direct: ${directMsg}` : directMsg,
     };
   }
 }

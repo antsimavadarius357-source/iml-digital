@@ -158,7 +158,7 @@ export default function CreateAppointmentWizardModal({
 
   // Initialisation par défaut si un ID de bénéficiaire est passé
   useEffect(() => {
-    if (defaultBeneficiaryId && beneficiaries.length > 0) {
+    if (isOpen && defaultBeneficiaryId && beneficiaries.length > 0) {
       const found = beneficiaries.find((b: any) => b.id === defaultBeneficiaryId);
       if (found) {
         if (!selectedRecipients.some(r => r.id === found.id)) {
@@ -182,7 +182,7 @@ export default function CreateAppointmentWizardModal({
         }
       }
     }
-  }, [defaultBeneficiaryId, beneficiaries]);
+  }, [isOpen, defaultBeneficiaryId, beneficiaries]);
 
   // Filtrage des bénéficiaires
   const filteredBeneficiaries = beneficiaries.filter((b: any) => {
@@ -296,6 +296,7 @@ export default function CreateAppointmentWizardModal({
       const apptObj = data?.res?.appointment || data?.res;
       const receiptObj = apptObj?.receipt || data?.res?.receipt;
       const receiptBen = receiptObj?.beneficiaries?.[0];
+      const receiptCoach = receiptObj?.coach;
 
       const email = (ben?.email || receiptBen?.email || '').trim().toLowerCase();
       const phone = ben?.phone || receiptBen?.phone || defaultCandidate?.phone;
@@ -314,15 +315,41 @@ export default function CreateAppointmentWizardModal({
 
       const hasTypo = Boolean(email && (email.includes('@glail.') || email.includes('@gmai.') || email.includes('@gamil.')));
 
-      let finalStatus: 'delivered' | 'simulated' | 'failed' = 'delivered';
-      let errorMsg: string | undefined = undefined;
+      const benStatus: 'delivered' | 'simulated' | 'failed' = hasTypo
+        ? 'failed'
+        : receiptBen?.emailDelivered === true
+        ? 'delivered'
+        : receiptBen?.emailSimulated === true
+        ? 'simulated'
+        : receiptBen
+        ? 'failed'
+        : 'delivered';
 
-      if (hasTypo) {
-        finalStatus = 'failed';
-        errorMsg = `Faute de frappe détectée : "${email}". Pour recevoir les e-mails, corrigez l'adresse en "@gmail.com".`;
-      } else {
-        finalStatus = 'delivered';
-      }
+      const coachStatus: 'delivered' | 'simulated' | 'failed' =
+        receiptCoach?.emailDelivered === true
+          ? 'delivered'
+          : receiptCoach?.emailSimulated === true
+          ? 'simulated'
+          : receiptCoach && receiptCoach.emailDelivered === false
+          ? 'failed'
+          : 'delivered';
+
+      const finalStatus: 'delivered' | 'simulated' | 'failed' =
+        benStatus === 'failed' || coachStatus === 'failed'
+          ? 'failed'
+          : benStatus === 'simulated' || coachStatus === 'simulated'
+          ? 'simulated'
+          : 'delivered';
+
+      const benErr = hasTypo
+        ? `Faute de frappe détectée : "${email}". Pour recevoir les e-mails, corrigez l'adresse en "@gmail.com".`
+        : (receiptBen?.deliveryError || undefined);
+      const coachErr = receiptCoach?.deliveryError || undefined;
+
+      const errorMsg =
+        [benErr ? `Bénéficiaire : ${benErr}` : null, coachErr ? `Coach : ${coachErr}` : null]
+          .filter(Boolean)
+          .join(' — ') || undefined;
 
       // Émettre l'accusé de réception pour la notification instantanée de l'agent
       if (typeof window !== 'undefined') {
@@ -333,6 +360,11 @@ export default function CreateAppointmentWizardModal({
             recipientEmail: email || undefined,
             recipientPhone: phone || undefined,
             coachName: coachDisplayName,
+            coachEmail: receiptCoach?.email || coachObj?.email || undefined,
+            coachEmailStatus: coachStatus,
+            coachErrorMessage: coachErr,
+            beneficiaryEmailStatus: benStatus,
+            beneficiaryErrorMessage: benErr,
             datetime: data?.combinedDateTime,
             durationMinutes: data?.durationMinutes || 60,
             sessionType,

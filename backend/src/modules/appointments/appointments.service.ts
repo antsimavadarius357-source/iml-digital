@@ -195,6 +195,12 @@ export async function createAppointment(data: z.infer<typeof createAppointmentSc
   // Créer un enregistrement de rendez-vous pour chaque bénéficiaire concerné
   const createdAppointments = [];
   const deliveryStatusByBenId = new Map<string, { isDelivered: boolean; isSimulated: boolean; deliveryError: string | null }>();
+  let coachDelivery: { isDelivered: boolean; isSimulated: boolean; deliveryError: string | null } = {
+    isDelivered: false,
+    isSimulated: false,
+    deliveryError: null,
+  };
+
   for (const bId of targetBeneficiaryIds) {
     // 1. Affecter formellement le coach au bénéficiaire pour lui donner accès au dossier et aux documents
     await prisma.assignment.upsert({
@@ -254,7 +260,7 @@ export async function createAppointment(data: z.infer<typeof createAppointmentSc
     const companyName = appt.beneficiary?.projects?.[0]?.name || undefined;
     const applicationStatus = appt.beneficiary?.application?.status || appt.beneficiary?.status || 'EN_COURS_EXAMEN';
 
-    // 3. Envoi de l'e-mail de convocation officiel complet au bénéficiaire (Admission + Documents + RDV + Lien Vidéo ou Lieu Sur Place)
+    // 3. Envoi parallèle synchrone des deux e-mails (bénéficiaire + coach désigné)
     const isSmtpReady = isSmtpConfigured();
     let recipientEmail = (data.candidateEmail || appt.beneficiary?.email || '').trim();
     if (recipientEmail.toLowerCase().endsWith('@glail.com')) {
@@ -265,64 +271,103 @@ export async function createAppointment(data: z.infer<typeof createAppointmentSc
       }).catch(() => {});
     }
 
+    let coachEmail = (coachUser?.email || '').trim();
+    if (coachEmail.toLowerCase().endsWith('@glail.com')) {
+      coachEmail = coachEmail.replace(/@glail\.com$/i, '@gmail.com');
+    }
+
     const hasValidEmail = Boolean(recipientEmail && recipientEmail.includes('@') && !recipientEmail.endsWith('.local'));
-    let isDelivered = isSmtpReady && hasValidEmail;
+    const hasValidCoachEmail = Boolean(coachEmail && coachEmail.includes('@') && !coachEmail.endsWith('.local'));
+
+    let isDelivered = false;
     let isSimulated = !isSmtpReady && hasValidEmail;
-    let deliveryError: string | null = !hasValidEmail 
-      ? 'Adresse e-mail manquante ou non valide' 
-      : isSimulated 
-      ? 'Serveur en mode simulation : aucun compte SMTP / Gmail configuré sur Render.' 
+    let deliveryError: string | null = !hasValidEmail
+      ? 'Adresse e-mail manquante ou non valide'
+      : isSimulated
+      ? 'Serveur en mode simulation : aucun compte SMTP / Gmail configuré sur Render.'
       : null;
 
-    if (hasValidEmail) {
-      console.log(`[ENVOI CONVOCATION COMPLÈTE] Déclenchement de l'envoi à ${recipientEmail} (Réf: ${referenceCode})`);
-      try {
-        const mailRes = await sendAppointmentNotificationEmail({
-          recipientEmail,
-          recipientName: `${appt.beneficiary?.firstName || ''} ${appt.beneficiary?.lastName || ''}`.trim() || data.candidateName || 'Bénéficiaire',
-          coachName: coachFullName,
-          coachEmail: coachUser?.email || undefined,
-          datetime: formattedDate,
-          durationMinutes: data.duration,
-          sessionType,
-          locationOrUrl: data.location || 'Siège IML Digit - Espace PME, Libreville',
-          notes: data.notes,
-          referenceCode,
-          companyName,
-          applicationStatus,
-          documents: benDocs,
+    const beneficiaryDisplayName = `${appt.beneficiary?.firstName || ''} ${appt.beneficiary?.lastName || ''}`.trim() || data.candidateName || 'Bénéficiaire';
+
+    const benMailPromise = hasValidEmail
+      ? (() => {
+          console.log(`[ENVOI CONVOCATION COMPLÈTE] Déclenchement de l'envoi à ${recipientEmail} (Réf: ${referenceCode})`);
+          return sendAppointmentNotificationEmail({
+            recipientEmail,
+            recipientName: beneficiaryDisplayName,
+            coachName: coachFullName,
+            coachEmail: coachEmail || undefined,
+            datetime: formattedDate,
+            durationMinutes: data.duration,
+            sessionType,
+            locationOrUrl: data.location || 'Siège IML Digit - Espace PME, Libreville',
+            notes: data.notes,
+            referenceCode,
+            companyName,
+            applicationStatus,
+            documents: benDocs,
+          }).catch((err: any) => ({
+            success: false,
+            simulated: false,
+            message: err?.message || 'Erreur lors de la remise e-mail au bénéficiaire',
+          }));
+        })()
+      : Promise.resolve({
+          success: false,
+          simulated: false,
+          message: 'Adresse e-mail du bénéficiaire manquante ou non valide',
         });
-        console.log(`[ENVOI CONVOCATION RÉSULTAT] ${recipientEmail}:`, mailRes);
-        isDelivered = Boolean(mailRes.success && !mailRes.simulated);
-        isSimulated = Boolean(mailRes.simulated);
-        if (!mailRes.success) {
-          deliveryError = mailRes.message || 'Échec lors de la remise SMTP';
-        }
-      } catch (err: any) {
-        console.error(`[AVERTISSEMENT] Échec envoi email au bénéficiaire ${recipientEmail}:`, err);
-        isDelivered = false;
-        deliveryError = err?.message || 'Erreur lors de la remise e-mail';
-      }
+
+    const coachMailPromise = hasValidCoachEmail
+      ? (() => {
+          console.log(`[ENVOI BRIEFING COACH] Déclenchement de l'envoi à ${coachEmail} (Bénéficiaire: ${beneficiaryDisplayName})`);
+          return sendCoachBriefingEmail({
+            coachEmail,
+            coachName: coachFullName,
+            companyName,
+            beneficiaryName: beneficiaryDisplayName,
+            appointmentDatetime: formattedDate,
+            appointmentLocation: data.location || (isVideo ? 'Visioconférence' : 'Immeuble Espace PME, Quartier Awendjé, Libreville'),
+            beneficiaryPhone: appt.beneficiary?.phone || undefined,
+            beneficiaryEmail: hasValidEmail ? recipientEmail : undefined,
+            agentName: schedulingAgentName,
+            agentEmail: schedulingUser?.email || undefined,
+            objectives: data.notes || "Entretien d'accompagnement et diagnostic initial",
+          }).catch((err: any) => ({
+            success: false,
+            simulated: false,
+            message: err?.message || 'Erreur lors de la remise e-mail au coach',
+          }));
+        })()
+      : Promise.resolve({
+          success: false,
+          simulated: false,
+          message: 'Adresse e-mail du coach manquante ou invalide (.local)',
+        });
+
+    const [mailRes, coachMailRes] = await Promise.all([benMailPromise, coachMailPromise]);
+
+    if (hasValidEmail) {
+      console.log(`[ENVOI CONVOCATION RÉSULTAT] ${recipientEmail}:`, mailRes);
+      isDelivered = Boolean(mailRes.success && !mailRes.simulated);
+      isSimulated = Boolean(mailRes.simulated);
+      deliveryError = !mailRes.success
+        ? (mailRes.message || 'Échec lors de la remise SMTP')
+        : isSimulated
+        ? (mailRes.message || 'Serveur en mode simulation SMTP')
+        : null;
     }
+
+    console.log(`[ENVOI BRIEFING COACH RÉSULTAT] ${coachEmail || '(aucun)'}:`, coachMailRes);
+    coachDelivery = {
+      isDelivered: Boolean(coachMailRes.success && !coachMailRes.simulated),
+      isSimulated: Boolean(coachMailRes.simulated),
+      deliveryError: coachMailRes.success
+        ? (coachMailRes.simulated ? (coachMailRes.message || 'Mode simulation SMTP') : null)
+        : (coachMailRes.message || 'Échec lors de la remise SMTP'),
+    };
 
     deliveryStatusByBenId.set(appt.beneficiary.id, { isDelivered, isSimulated, deliveryError });
-
-    // 4. Envoi automatique de l'ordre de mission / notification par e-mail au coach désigné
-    if (coachUser?.email && coachUser.email.includes('@') && !coachUser.email.endsWith('.local')) {
-      sendCoachBriefingEmail({
-        coachEmail: coachUser.email,
-        coachName: coachFullName,
-        companyName,
-        beneficiaryName: `${appt.beneficiary?.firstName || ''} ${appt.beneficiary?.lastName || ''}`.trim() || 'Porteur de projet',
-        appointmentDatetime: formattedDate,
-        appointmentLocation: data.location || (isVideo ? 'Visioconférence' : 'Immeuble Espace PME, Quartier Awendjé, Libreville'),
-        beneficiaryPhone: appt.beneficiary?.phone || undefined,
-        beneficiaryEmail: recipientEmail || undefined,
-        agentName: schedulingAgentName,
-        agentEmail: schedulingUser?.email || undefined,
-        objectives: data.notes || "Entretien d'accompagnement et diagnostic initial",
-      }).catch((err) => console.error(`[AVERTISSEMENT] Échec envoi email au coach ${coachUser?.email}:`, err));
-    }
   }
 
   // Retourner le premier rendez-vous créé avec l'accusé de réception certifié (double délivrance synchrone)
@@ -344,6 +389,9 @@ export async function createAppointment(data: z.infer<typeof createAppointmentSc
         email: coachUser?.email,
         channel: 'Plateforme IML Digit (Espace Coach & Agenda)',
         platformDelivered: true,
+        emailDelivered: coachDelivery.isDelivered,
+        emailSimulated: coachDelivery.isSimulated,
+        deliveryError: coachDelivery.deliveryError,
         deliveredAt: nowIso,
       },
       beneficiaries: createdAppointments.map(a => {
