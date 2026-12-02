@@ -10,6 +10,7 @@ import LandingPage from '../features/public/LandingPage';
 const AppLayout = lazy(() => import('../components/layout/AppLayout'));
 const ChangePasswordPage = lazy(() => import('../features/auth/ChangePasswordPage'));
 const LoginPage = lazy(() => import('../features/auth/LoginPage'));
+const CoachLoginPage = lazy(() => import('../features/auth/CoachLoginPage'));
 const DashboardPage = lazy(() => import('../features/dashboard/DashboardPage'));
 const DirectorDashboardPage = lazy(() => import('../features/director/DirectorDashboardPage'));
 const BeneficiariesPage = lazy(() => import('../features/beneficiaries/BeneficiariesPage'));
@@ -113,6 +114,7 @@ export default function AppRoutes() {
           <Route path="/contact" element={<ContactPage />} />
         </Route>
         <Route path="/connexion" element={<LoginPage />} />
+        <Route path="/connexion-coach" element={<CoachLoginPage />} />
         <Route path="/visio/:roomId" element={<VisioRoomPage />} />
         
         <Route element={<Protected />}>

@@ -82,14 +82,6 @@ async function issueSession(
 
 export async function login(email: string, password: string, meta: Meta) {
   const normalized = email.trim().toLowerCase();
-  if (env.NODE_ENV !== 'test' && !isInternalNoInboxEmail(normalized)) {
-    throw new AppError(
-      403,
-      'La connexion par mot de passe est désactivée. Connectez-vous par code e-mail.',
-      'OTP_REQUIS'
-    );
-  }
-
   const user = await prisma.user.findUnique({ where: { email: normalized }, include: { role: true } });
   const invalid = new AppError(401, 'Identifiants incorrects', 'IDENTIFIANTS');
 
@@ -97,6 +89,13 @@ export async function login(email: string, password: string, meta: Meta) {
     await argon2.verify(await dummyHash, password).catch(() => false);
     await prisma.auditLog.create({ data: { action: 'auth.login_failed', ipAddress: meta.ip } });
     throw invalid;
+  }
+  if (env.NODE_ENV !== 'test' && user.role.code === 'COACH') {
+    throw new AppError(
+      403,
+      'Les coachs se connectent uniquement par code e-mail sur la page Espace Coach (/connexion-coach).',
+      'COACH_OTP_REQUIS'
+    );
   }
   if (user.lockedUntil && user.lockedUntil > new Date()) {
     throw new AppError(429, 'Compte temporairement verrouillé. Réessayez plus tard.', 'VERROUILLE');
@@ -145,15 +144,15 @@ export async function requestLoginOtp(email: string, meta?: Meta) {
       'ACCES_REFUSE'
     );
   }
+  if (user.role.code !== 'COACH') {
+    throw new AppError(
+      403,
+      'Cet espace est réservé aux coachs. Agents et Direction, connectez-vous depuis la page /connexion.',
+      'ROLE_NON_COACH'
+    );
+  }
   if (user.lockedUntil && user.lockedUntil > new Date()) {
     throw new AppError(429, 'Compte temporairement verrouillé. Réessayez plus tard.', 'VERROUILLE');
-  }
-  if (isInternalNoInboxEmail(user.email)) {
-    throw new AppError(
-      400,
-      'Ce compte interne (@imldigit.com) ne possède pas de boîte e-mail. Utilisez votre mot de passe interne ou créez un compte avec votre adresse Gmail.',
-      'COMPTE_INTERNE_MOT_DE_PASSE'
-    );
   }
 
   const result = await generateAndSendOtp(user.email);
@@ -184,6 +183,13 @@ export async function loginWithOtp(email: string, code: string, meta: Meta) {
       403,
       "Accès refusé : cette adresse e-mail n'est pas enregistrée sur la plateforme IML Digit.",
       'ACCES_REFUSE'
+    );
+  }
+  if (user.role.code !== 'COACH') {
+    throw new AppError(
+      403,
+      'Cet espace est réservé aux coachs. Agents et Direction, connectez-vous depuis la page /connexion.',
+      'ROLE_NON_COACH'
     );
   }
   if (user.lockedUntil && user.lockedUntil > new Date()) {

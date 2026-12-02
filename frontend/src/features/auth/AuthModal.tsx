@@ -190,10 +190,10 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
                 Accès sécurisé par code e-mail
               </span>
               <h2 className="text-2xl sm:text-[1.75rem] font-black text-slate-900 tracking-tight">
-                Connexion IML Digit
+                Connexion Espace Coach
               </h2>
               <p className="text-xs sm:text-sm text-slate-500 mt-1.5 leading-relaxed">
-                Réservé uniquement aux comptes enregistrés sur la plateforme (Coachs &amp; Équipe IML).
+                Réservé uniquement aux coachs enregistrés sur la plateforme.
               </p>
             </div>
 
@@ -239,6 +239,19 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
                   </>
                 )}
               </button>
+
+              <div className="pt-2 text-center">
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    navigate('/connexion');
+                  }}
+                  className="text-xs text-slate-500 hover:text-[#f06553] font-medium underline cursor-pointer"
+                >
+                  Agent ou Direction ? Connexion avec mot de passe →
+                </button>
+              </div>
             </form>
           </motion.div>
         ) : (

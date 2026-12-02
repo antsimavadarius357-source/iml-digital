@@ -1,42 +1,43 @@
 import { useState, useEffect, useCallback } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
-import { Eye, EyeOff, Lock, Loader2, ArrowLeft, Mail, CheckCircle2, ShieldCheck } from 'lucide-react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
+import { Eye, EyeOff, Lock, Loader2, ArrowLeft } from 'lucide-react';
 import { useAuth, type User } from './AuthContext';
 import Iml3DShowcaseAnimation from './Iml3DShowcaseAnimation';
-import { api } from '../../lib/api';
 
-function isInternalNoInboxEmail(email: string): boolean {
-  return /@(imldigit\.com|[^@]+\.local)$/i.test(email.trim());
-}
+const schema = z.object({
+  email: z.string().trim().email('Adresse e-mail invalide'),
+  password: z.string().min(1, 'Mot de passe requis'),
+});
+type FormValues = z.infer<typeof schema>;
 
 export default function LoginPage() {
-  const { login, loginWithOtp } = useAuth();
+  const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const prefilledEmail = (location.state as any)?.email || '';
 
   const [error, setError] = useState<string | null>(null);
-  const [infoMsg, setInfoMsg] = useState<string | null>(null);
+  const [showPassword, setShowPassword] = useState(false);
 
-  // État connexion principale par code e-mail à 6 chiffres
-  const [otpEmail, setOtpEmail] = useState<string>(prefilledEmail || '');
-  const [otpCode, setOtpCode] = useState<string>('');
-  const [otpStep, setOtpStep] = useState<'email' | 'code'>('email');
-  const [isSendingOtp, setIsSendingOtp] = useState(false);
-  const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
-
-  // Protection anti-blocage réservée uniquement aux comptes internes @imldigit.com (sans boîte e-mail réelle)
-  const [internalPassword, setInternalPassword] = useState<string>('');
-  const [showInternalPassword, setShowInternalPassword] = useState(false);
-  const [isInternalLoggingIn, setIsInternalLoggingIn] = useState(false);
-
-  const isInternalAccount = isInternalNoInboxEmail(otpEmail);
+  const {
+    register,
+    handleSubmit,
+    getValues,
+    setValue,
+    formState: { errors, isSubmitting },
+  } = useForm<FormValues>({
+    resolver: zodResolver(schema),
+    defaultValues: { email: prefilledEmail || '', password: '' },
+  });
 
   useEffect(() => {
     if (prefilledEmail) {
-      setOtpEmail(prefilledEmail);
+      setValue('email', prefilledEmail);
     }
-  }, [prefilledEmail]);
+  }, [prefilledEmail, setValue]);
 
   const redirectByRole = useCallback(
     (loggedUser: User) => {
@@ -51,78 +52,24 @@ export default function LoginPage() {
     [navigate]
   );
 
-  const handleRequestOtp = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const target = otpEmail.trim().toLowerCase();
-    if (!target || !target.includes('@')) {
-      setError('Veuillez saisir une adresse e-mail valide.');
-      return;
-    }
+  const onSubmit = async (v: FormValues) => {
     setError(null);
-    setInfoMsg(null);
-    setIsSendingOtp(true);
     try {
-      const res = await api<{ success: boolean; simulated?: boolean; message?: string }>('/auth/request-login-otp', {
-        method: 'POST',
-        body: { email: target },
-      });
-      setOtpStep('code');
-      setOtpCode('');
-      setInfoMsg(
-        res?.simulated
-          ? "Mode simulation SMTP actif sur le serveur : l'e-mail n'a pas pu être expédié."
-          : `Un code à 6 chiffres vient d'être envoyé à ${target}. Consultez votre boîte de réception.`
-      );
-    } catch (err: any) {
-      setError(err?.message || "Impossible d'envoyer le code à cette adresse e-mail.");
-    } finally {
-      setIsSendingOtp(false);
-    }
-  };
-
-  const handleVerifyOtpLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const cleanCode = otpCode.replace(/\D/g, '').trim();
-    if (cleanCode.length !== 6) {
-      setError('Entrez le code à 6 chiffres reçu par e-mail.');
-      return;
-    }
-    setError(null);
-    setIsVerifyingOtp(true);
-    try {
-      const loggedUser = await loginWithOtp(otpEmail.trim().toLowerCase(), cleanCode);
+      const loggedUser = await login(v.email, v.password);
       redirectByRole(loggedUser);
-    } catch (err: any) {
-      setError(err?.message || 'Code incorrect ou expiré.');
-    } finally {
-      setIsVerifyingOtp(false);
-    }
-  };
-
-  const handleInternalLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const target = otpEmail.trim().toLowerCase();
-    if (!internalPassword) {
-      setError('Saisissez le mot de passe du compte interne.');
-      return;
-    }
-    setError(null);
-    setInfoMsg(null);
-    setIsInternalLoggingIn(true);
-    try {
-      const loggedUser = await login(target, internalPassword);
-      redirectByRole(loggedUser);
-    } catch (err: any) {
-      setError(err?.message || 'Identifiant ou mot de passe interne incorrect.');
-    } finally {
-      setIsInternalLoggingIn(false);
+    } catch (e: any) {
+      if (e?.code === 'COACH_OTP_REQUIS' || /connexion-coach/i.test(e?.message || '')) {
+        navigate(`/connexion-coach?email=${encodeURIComponent(v.email.trim().toLowerCase())}`);
+        return;
+      }
+      setError(e instanceof Error ? e.message : 'Identifiant ou mot de passe incorrect');
     }
   };
 
   return (
     <div className="min-h-screen w-full flex flex-col font-sans relative selection:bg-[#f06553] selection:text-white bg-[#1e2a38] overflow-y-auto lg:overflow-hidden lg:h-screen">
       <main className="flex-1 grid lg:grid-cols-12 min-h-screen lg:h-screen overflow-y-auto lg:overflow-hidden">
-        {/* GAUCHE : Formulaire de connexion sombre (Code e-mail uniquement) */}
+        {/* GAUCHE : Formulaire de connexion Agent & Direction */}
         <section className="lg:col-span-5 bg-[#1a2533] text-white px-6 sm:px-12 py-6 flex flex-col justify-between relative z-10 overflow-y-auto h-full">
           {/* Bouton Retour sur le site */}
           <div className="w-full flex items-center justify-start pb-2">
@@ -136,27 +83,15 @@ export default function LoginPage() {
             </button>
           </div>
 
-          <div className="max-w-[360px] w-full mx-auto space-y-4 my-auto py-2">
-            {/* Titre épuré */}
-            <div className="text-center space-y-2">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-teal-500/15 border border-teal-400/30 text-[#23c3b1] text-[11px] font-semibold">
-                <ShieldCheck className="size-3.5 shrink-0" />
-                <span>Accès réservé aux comptes enregistrés</span>
-              </div>
+          <div className="max-w-[340px] w-full mx-auto space-y-5 my-auto py-2">
+            <div className="text-center space-y-1.5">
               <h1 className="text-2xl font-bold text-white tracking-tight">
-                Espace Pro &amp; Coachs
+                Espace Agents &amp; Direction
               </h1>
               <p className="text-xs text-slate-300 leading-snug max-w-xs mx-auto">
-                Connexion sécurisée par code unique à 6 chiffres envoyé par e-mail. Seules les adresses enregistrées sur la plateforme sont autorisées.
+                Connectez-vous avec votre adresse e-mail et votre mot de passe IML Digit.
               </p>
             </div>
-
-            {infoMsg && (
-              <div className="p-2.5 bg-teal-500/15 border border-teal-400/30 text-teal-100 text-xs rounded-lg flex items-start gap-2 leading-relaxed">
-                <CheckCircle2 className="size-4 text-[#23c3b1] shrink-0 mt-0.5" />
-                <span>{infoMsg}</span>
-              </div>
-            )}
 
             {error && (
               <div className="p-2.5 bg-red-500/15 border border-red-500/30 text-red-200 text-xs rounded-lg text-center leading-relaxed">
@@ -164,159 +99,80 @@ export default function LoginPage() {
               </div>
             )}
 
-            {otpStep === 'email' ? (
-              <form
-                onSubmit={isInternalAccount ? handleInternalLogin : handleRequestOtp}
-                className="space-y-3.5"
-              >
-                <div>
-                  <label className="block text-xs font-medium text-slate-200 mb-1">
-                    Adresse e-mail enregistrée <span className="text-[#23c3b1]">*</span>
-                  </label>
-                  <div className="relative">
-                    <input
-                      type="email"
-                      required
-                      autoComplete="email"
-                      value={otpEmail}
-                      onChange={(e) => {
-                        setOtpEmail(e.target.value);
-                        setError(null);
-                      }}
-                      placeholder="ex: votre.nom@gmail.com"
-                      className="w-full px-3.5 py-2.5 pr-10 rounded-lg bg-white text-slate-900 placeholder-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-[#23c3b1] transition-all shadow-inner"
-                    />
-                    <Mail className="size-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                  </div>
-                </div>
-
-                {isInternalAccount ? (
-                  <>
-                    <div className="p-2.5 rounded-lg bg-amber-500/15 border border-amber-400/30 text-amber-100 text-[11px] leading-relaxed">
-                      Compte interne <span className="font-semibold">@imldigit.com</span> (sans boîte de réception) : saisissez votre mot de passe interne pour accéder à votre espace.
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-medium text-slate-200 mb-1">
-                        Mot de passe interne <span className="text-[#f06553]">*</span>
-                      </label>
-                      <div className="relative">
-                        <input
-                          type={showInternalPassword ? 'text' : 'password'}
-                          required
-                          autoComplete="current-password"
-                          value={internalPassword}
-                          onChange={(e) => setInternalPassword(e.target.value)}
-                          placeholder="Mot de passe du compte interne"
-                          className="w-full px-3.5 py-2.5 pr-20 rounded-lg bg-white text-slate-900 placeholder-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-[#f06553] transition-all shadow-inner"
-                        />
-                        <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() => setShowInternalPassword(!showInternalPassword)}
-                            className="text-[#f06553] hover:opacity-80 transition-opacity cursor-pointer p-0.5"
-                            tabIndex={-1}
-                            aria-label="Afficher ou masquer le mot de passe"
-                          >
-                            {showInternalPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-                          </button>
-                          <Lock className="size-4 text-slate-400" />
-                        </div>
-                      </div>
-                    </div>
-
-                    <button
-                      type="submit"
-                      disabled={isInternalLoggingIn}
-                      className="w-full py-2.5 px-6 bg-[#f06553] hover:bg-[#e05341] text-white font-bold rounded-full shadow-lg shadow-[#f06553]/30 transition-all text-sm flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
-                    >
-                      {isInternalLoggingIn ? (
-                        <Loader2 className="size-4 animate-spin" />
-                      ) : (
-                        <span>Accéder à mon espace</span>
-                      )}
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <p className="text-[11px] text-slate-400 leading-relaxed">
-                      Si votre e-mail est autorisé par la coordination IML Digit, vous recevrez immédiatement un code de connexion à 6 chiffres.
-                    </p>
-
-                    <button
-                      type="submit"
-                      disabled={isSendingOtp}
-                      className="w-full py-2.5 px-6 bg-[#23c3b1] hover:bg-[#1fb3a2] text-slate-950 font-bold rounded-full shadow-lg transition-all text-sm flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
-                    >
-                      {isSendingOtp ? (
-                        <>
-                          <Loader2 className="size-4 animate-spin" />
-                          <span>Vérification et envoi...</span>
-                        </>
-                      ) : (
-                        <span>Recevoir mon code à 6 chiffres</span>
-                      )}
-                    </button>
-                  </>
+            <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+              <div>
+                <label className="block text-xs font-medium text-slate-200 mb-1">
+                  Adresse e-mail <span className="text-[#f06553]">*</span>
+                </label>
+                <input
+                  type="email"
+                  autoComplete="username"
+                  placeholder="agent@imldigit.com"
+                  {...register('email')}
+                  className="w-full px-3.5 py-2.5 rounded-lg bg-white text-slate-900 placeholder-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-[#f06553] transition-all shadow-inner"
+                />
+                {errors.email && (
+                  <p className="mt-1 text-xs text-[#f87d6d]">{errors.email.message}</p>
                 )}
-              </form>
-            ) : (
-              <form onSubmit={handleVerifyOtpLogin} className="space-y-3.5">
-                <div>
-                  <div className="flex items-center justify-between mb-1">
-                    <label className="block text-xs font-medium text-slate-200">
-                      Code à 6 chiffres <span className="text-[#23c3b1]">*</span>
-                    </label>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-slate-200 mb-1">
+                  Mot de passe <span className="text-[#f06553]">*</span>
+                </label>
+                <div className="relative">
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete="current-password"
+                    placeholder="Mot de passe"
+                    {...register('password')}
+                    className="w-full px-3.5 py-2.5 pr-20 rounded-lg bg-white text-slate-900 placeholder-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-[#f06553] transition-all shadow-inner"
+                  />
+                  <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-2">
                     <button
                       type="button"
-                      onClick={() => {
-                        setOtpStep('email');
-                        setError(null);
-                        setInfoMsg(null);
-                      }}
-                      className="text-[11px] text-slate-400 hover:text-white cursor-pointer"
+                      onClick={() => setShowPassword(!showPassword)}
+                      className="text-[#f06553] hover:opacity-80 transition-opacity cursor-pointer p-0.5"
+                      tabIndex={-1}
+                      aria-label="Afficher ou masquer le mot de passe"
                     >
-                      Changer d&apos;e-mail
+                      {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                     </button>
+                    <Lock className="size-4 text-slate-400" />
                   </div>
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    autoComplete="one-time-code"
-                    autoFocus
-                    maxLength={6}
-                    required
-                    value={otpCode}
-                    onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                    placeholder="000000"
-                    className="w-full px-3.5 py-2.5 rounded-lg bg-white text-slate-900 placeholder-slate-400 text-center font-mono text-lg font-bold tracking-[0.4em] focus:outline-none focus:ring-2 focus:ring-[#23c3b1] transition-all shadow-inner"
-                  />
                 </div>
+                {errors.password && (
+                  <p className="mt-1 text-xs text-[#f87d6d]">{errors.password.message}</p>
+                )}
+              </div>
 
+              <div className="flex justify-center pt-1">
                 <button
                   type="submit"
-                  disabled={isVerifyingOtp}
-                  className="w-full py-2.5 px-6 bg-[#23c3b1] hover:bg-[#1fb3a2] text-slate-950 font-bold rounded-full shadow-lg transition-all text-sm flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
+                  disabled={isSubmitting}
+                  className="w-full py-2.5 px-6 bg-[#f06553] hover:bg-[#e05341] text-white font-bold rounded-full shadow-lg shadow-[#f06553]/30 transition-all text-sm flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
                 >
-                  {isVerifyingOtp ? (
+                  {isSubmitting ? (
                     <Loader2 className="size-4 animate-spin" />
                   ) : (
-                    <span>Valider et me connecter</span>
+                    <span>Accéder à mon espace</span>
                   )}
                 </button>
+              </div>
+            </form>
 
-                <div className="text-center">
-                  <button
-                    type="button"
-                    disabled={isSendingOtp}
-                    onClick={handleRequestOtp}
-                    className="text-[11px] text-slate-300 hover:text-white underline cursor-pointer disabled:opacity-50"
-                  >
-                    {isSendingOtp ? 'Renvoi en cours...' : 'Renvoyer un nouveau code'}
-                  </button>
-                </div>
-              </form>
-            )}
+            <div className="pt-2 border-t border-slate-700/70 text-center">
+              <Link
+                to={
+                  getValues('email')?.trim()
+                    ? `/connexion-coach?email=${encodeURIComponent(getValues('email').trim())}`
+                    : '/connexion-coach'
+                }
+                className="text-xs text-[#23c3b1] hover:underline font-medium"
+              >
+                Vous êtes Coach ? Accéder à l&apos;Espace Coach (code e-mail) →
+              </Link>
+            </div>
           </div>
 
           {/* Équilibreur d'alignement vertical */}

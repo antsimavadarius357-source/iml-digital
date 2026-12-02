@@ -1206,7 +1206,7 @@ export default function CoachesPage() {
                       type="button"
                       onClick={() => {
                         navigator.clipboard?.writeText(
-                          `Bonjour,\nVoici vos accès IML Digit :\nConnexion : ${window.location.origin}/connexion\nE-mail : ${coachToSendAccess.email}\nMot de passe temporaire : ${accessFallbackPassword}`
+                          `Bonjour,\nVoici votre lien d'accès à votre espace Coach IML Digit :\n${window.location.origin}/connexion-coach?email=${encodeURIComponent(coachToSendAccess.email)}\n\nConnectez-vous simplement avec votre adresse e-mail (${coachToSendAccess.email}) et le code à 6 chiffres envoyé dans votre boîte de réception.`
                         );
                         setToastMessage('✓ Identifiants copiés dans le presse-papier');
                       }}
