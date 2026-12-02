@@ -1,5 +1,6 @@
 import argon2 from 'argon2';
 import { randomBytes } from 'node:crypto';
+import { env } from '../../config/env';
 import { hashPassword } from '../users/users.schemas';
 import { prisma } from '../../database/prisma';
 import { AppError } from '../../middleware/error';
@@ -10,6 +11,11 @@ import { generateAndSendOtp, verifyOtp } from './otp.service';
 const MAX_FAILED_ATTEMPTS = 5;
 const LOCK_MINUTES = 15;
 export const SESSION_DAYS = 7;
+
+export function isInternalNoInboxEmail(email: string): boolean {
+  const normalized = email.trim().toLowerCase();
+  return normalized.endsWith('@imldigit.com') || normalized.endsWith('.local');
+}
 
 // Hash factice : on vérifie toujours un mot de passe, même si l'e-mail n'existe pas (anti-énumération).
 const dummyHash = argon2.hash('mot-de-passe-factice', { type: argon2.argon2id });
@@ -75,7 +81,16 @@ async function issueSession(
 }
 
 export async function login(email: string, password: string, meta: Meta) {
-  const user = await prisma.user.findUnique({ where: { email: email.toLowerCase() }, include: { role: true } });
+  const normalized = email.trim().toLowerCase();
+  if (env.NODE_ENV !== 'test' && !isInternalNoInboxEmail(normalized)) {
+    throw new AppError(
+      403,
+      'La connexion par mot de passe est désactivée. Connectez-vous par code e-mail.',
+      'OTP_REQUIS'
+    );
+  }
+
+  const user = await prisma.user.findUnique({ where: { email: normalized }, include: { role: true } });
   const invalid = new AppError(401, 'Identifiants incorrects', 'IDENTIFIANTS');
 
   if (!user) {
@@ -111,13 +126,40 @@ export async function login(email: string, password: string, meta: Meta) {
   return issueSession(user, meta, 'auth.login', false);
 }
 
-export async function requestLoginOtp(email: string) {
+export async function requestLoginOtp(email: string, meta?: Meta) {
   const normalized = email.trim().toLowerCase();
   const user = await prisma.user.findUnique({ where: { email: normalized }, include: { role: true } });
   if (!user || !user.isActive) {
-    throw new AppError(404, 'Aucun compte coach ou équipe actif trouvé avec cette adresse e-mail.', 'COMPTE_INTROUVABLE');
+    await prisma.auditLog
+      .create({
+        data: {
+          action: 'auth.otp_denied',
+          ipAddress: meta?.ip,
+          metadata: { email: normalized },
+        },
+      })
+      .catch(() => {});
+    throw new AppError(
+      403,
+      "Accès refusé : cette adresse e-mail n'est pas enregistrée sur la plateforme IML Digit. Contactez la coordination.",
+      'ACCES_REFUSE'
+    );
   }
+  if (user.lockedUntil && user.lockedUntil > new Date()) {
+    throw new AppError(429, 'Compte temporairement verrouillé. Réessayez plus tard.', 'VERROUILLE');
+  }
+  if (isInternalNoInboxEmail(user.email)) {
+    throw new AppError(
+      400,
+      'Ce compte interne (@imldigit.com) ne possède pas de boîte e-mail. Utilisez votre mot de passe interne ou créez un compte avec votre adresse Gmail.',
+      'COMPTE_INTERNE_MOT_DE_PASSE'
+    );
+  }
+
   const result = await generateAndSendOtp(user.email);
+  if (!result.success && !result.simulated) {
+    throw new AppError(502, result.message || "Impossible d'envoyer le code par e-mail pour le moment.", 'EMAIL_ECHEC');
+  }
   return {
     success: result.success,
     simulated: result.simulated,
@@ -127,68 +169,45 @@ export async function requestLoginOtp(email: string) {
 
 export async function loginWithOtp(email: string, code: string, meta: Meta) {
   const normalized = email.trim().toLowerCase();
-  const check = verifyOtp(normalized, code, true);
-  if (!check.valid) {
-    throw new AppError(401, check.error || 'Code de vérification incorrect ou expiré', 'OTP_INVALIDE');
-  }
-
   const user = await prisma.user.findUnique({ where: { email: normalized }, include: { role: true } });
   if (!user || !user.isActive) {
-    throw new AppError(404, 'Aucun compte actif associé à cette adresse e-mail.', 'COMPTE_INTROUVABLE');
+    await prisma.auditLog
+      .create({
+        data: {
+          action: 'auth.login_otp_denied',
+          ipAddress: meta.ip,
+          metadata: { email: normalized },
+        },
+      })
+      .catch(() => {});
+    throw new AppError(
+      403,
+      "Accès refusé : cette adresse e-mail n'est pas enregistrée sur la plateforme IML Digit.",
+      'ACCES_REFUSE'
+    );
+  }
+  if (user.lockedUntil && user.lockedUntil > new Date()) {
+    throw new AppError(429, 'Compte temporairement verrouillé. Réessayez plus tard.', 'VERROUILLE');
+  }
+
+  const check = verifyOtp(normalized, code, true);
+  if (!check.valid) {
+    const attempts = user.failedLoginAttempts + 1;
+    const lock = attempts >= MAX_FAILED_ATTEMPTS;
+    await prisma.user.update({
+      where: { id: user.id },
+      data: {
+        failedLoginAttempts: lock ? 0 : attempts,
+        lockedUntil: lock ? new Date(Date.now() + LOCK_MINUTES * 60_000) : null,
+      },
+    });
+    await prisma.auditLog.create({
+      data: { userId: user.id, action: lock ? 'auth.locked' : 'auth.login_otp_failed', ipAddress: meta.ip },
+    });
+    throw new AppError(401, check.error || 'Code de vérification incorrect ou expiré.', 'OTP_INVALIDE');
   }
 
   return issueSession(user, meta, 'auth.login_otp', true);
-}
-
-export function getGoogleClientId(): string | null {
-  return (process.env.GOOGLE_CLIENT_ID || process.env.VITE_GOOGLE_CLIENT_ID || '').trim() || null;
-}
-
-export async function loginWithGoogle(credential: string, meta: Meta) {
-  const googleClientId = getGoogleClientId();
-  if (!googleClientId) {
-    throw new AppError(
-      503,
-      "La connexion Google OAuth n'est pas encore activée. Utilisez la connexion par code e-mail.",
-      'GOOGLE_NON_CONFIGURE'
-    );
-  }
-
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 8000);
-  let info: any = null;
-  try {
-    const res = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`, {
-      signal: controller.signal,
-    });
-    if (!res.ok) {
-      throw new AppError(401, 'Jeton Google invalide ou expiré.', 'GOOGLE_TOKEN_INVALIDE');
-    }
-    info = await res.json();
-  } catch (err: any) {
-    if (err instanceof AppError) throw err;
-    throw new AppError(502, 'Impossible de vérifier le compte Google pour le moment.', 'GOOGLE_ERREUR');
-  } finally {
-    clearTimeout(timer);
-  }
-
-  const verified = info?.email_verified === 'true' || info?.email_verified === true;
-  const notExpired = !info?.exp || Number(info.exp) * 1000 > Date.now();
-  if (!info?.email || info.aud !== googleClientId || !verified || !notExpired) {
-    throw new AppError(401, 'Jeton Google non autorisé ou adresse e-mail non vérifiée.', 'GOOGLE_TOKEN_INVALIDE');
-  }
-
-  const normalized = String(info.email).trim().toLowerCase();
-  const user = await prisma.user.findUnique({ where: { email: normalized }, include: { role: true } });
-  if (!user || !user.isActive) {
-    throw new AppError(
-      403,
-      `Aucun compte autorisé trouvé pour ${info.email}. Demandez à la coordination IML Digit de créer votre accès.`,
-      'COMPTE_INTROUVABLE'
-    );
-  }
-
-  return issueSession(user, meta, 'auth.login_google', true);
 }
 
 export async function logout(sessionId: string, userId: string, ip?: string): Promise<void> {

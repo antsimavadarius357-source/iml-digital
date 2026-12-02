@@ -18,7 +18,6 @@ interface AuthState {
   isLoading: boolean;
   login: (email: string, password: string) => Promise<User>;
   loginWithOtp: (email: string, code: string) => Promise<User>;
-  loginWithGoogle: (credential: string) => Promise<User>;
   logout: () => Promise<void>;
   can: (permission: string) => boolean;
 }
@@ -77,14 +76,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
   });
 
-  const googleLoginMutation = useMutation({
-    mutationFn: (credential: string) => api<{ user: User }>('/auth/google', { method: 'POST', body: { credential } }),
-    onSuccess: (data) => {
-      if (typeof window !== 'undefined') localStorage.setItem('iml_logged_in', 'true');
-      qc.setQueryData(['me'], data.user);
-    },
-  });
-
   const logoutMutation = useMutation({
     mutationFn: () => api<void>('/auth/logout', { method: 'POST' }),
     onSettled: () => {
@@ -105,10 +96,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     loginWithOtp: async (email, code) => {
       const res = await otpLoginMutation.mutateAsync({ email, code });
-      return res.user;
-    },
-    loginWithGoogle: async (credential) => {
-      const res = await googleLoginMutation.mutateAsync(credential);
       return res.user;
     },
     logout: async () => void (await logoutMutation.mutateAsync()),

@@ -485,12 +485,12 @@ export interface UserAccessEmailData {
 
 /**
  * Envoie un e-mail officiel d'activation ou de réinitialisation d'accès
- * avec l'identifiant (adresse e-mail) et le mot de passe temporaire unique.
+ * avec l'identifiant (adresse e-mail) et le mode de connexion par code à 6 chiffres.
  */
 export async function sendUserAccessEmail(data: UserAccessEmailData): Promise<SendEmailResult> {
   const roleDisplay = data.roleLabel || 'Coach';
   const subject = data.isReset
-    ? 'Nouveaux accès à votre espace IML Digit'
+    ? 'Accès mis à jour sur votre espace IML Digit'
     : `Accès à votre espace ${roleDisplay} IML Digit`;
 
   if (!isSmtpConfigured()) {
@@ -504,32 +504,27 @@ export async function sendUserAccessEmail(data: UserAccessEmailData): Promise<Se
 
   const loginUrl = `${getAppBaseUrl()}/connexion`;
   const fullName = `${data.firstName} ${data.lastName}`.trim();
-  const safePassword = data.temporaryPassword
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
 
   const htmlContent = wrapCleanEmailHtml(`
     <p>Bonjour <strong>${fullName}</strong>,</p>
     <p>
       ${data.isReset
-        ? 'La coordination IML Digit vient de réinitialiser votre mot de passe temporaire afin de vous permettre d\'accéder à votre espace.'
-        : `Votre compte ${roleDisplay} sur la plateforme IML Digit vient d'être préparé par la coordination de l'Incubateur Multisectoriel de Libreville.`
+        ? `Vos accès à la plateforme IML Digit (${roleDisplay}) viennent d'être actualisés par la coordination.`
+        : `Votre compte ${roleDisplay} sur la plateforme IML Digit vient d'être enregistré par la coordination de l'Incubateur Multisectoriel de Libreville.`
       }
     </p>
     <ul style="padding-left: 18px; margin: 14px 0;">
-      <li><strong>Adresse e-mail (identifiant) :</strong> ${data.email}</li>
-      <li><strong>Mot de passe provisoire :</strong> <code>${safePassword}</code></li>
+      <li><strong>Adresse e-mail autorisée :</strong> ${data.email}</li>
+      <li><strong>Mode de connexion :</strong> Code unique à 6 chiffres envoyé directement sur votre boîte e-mail (aucun mot de passe à retenir)</li>
     </ul>
-    <p>Ce mot de passe est provisoire : dès votre première connexion, il vous sera demandé de choisir votre propre mot de passe personnel (minimum 12 caractères).</p>
-    <p>Connexion à la plateforme : <a href="${loginUrl}">${loginUrl}</a></p>
+    <p>Pour accéder à votre espace : ouvrez <a href="${loginUrl}">${loginUrl}</a>, saisissez votre adresse e-mail <strong>${data.email}</strong> puis validez avec le code à 6 chiffres reçu dans votre boîte de réception.</p>
   `);
 
   return deliverMail({
     fromLabel: 'IML Digit',
     to: data.email,
     subject,
-    text: `Bonjour ${fullName},\n\n${data.isReset ? 'Vos accès IML Digit ont été réinitialisés.' : `Votre espace ${roleDisplay} IML Digit a été créé.`}\n\nIdentifiant (e-mail) : ${data.email}\nMot de passe temporaire : ${data.temporaryPassword}\n\nPour des raisons de sécurité, vous devrez choisir votre mot de passe personnel dès votre première connexion.\nConnexion : ${loginUrl}\n\nL'équipe IML Digit`,
+    text: `Bonjour ${fullName},\n\n${data.isReset ? `Vos accès IML Digit (${roleDisplay}) ont été mis à jour.` : `Votre compte ${roleDisplay} sur la plateforme IML Digit vient d'être enregistré.`}\n\nAdresse e-mail autorisée : ${data.email}\nConnexion sécurisée par code unique à 6 chiffres envoyé par e-mail (aucun mot de passe à retenir).\n\nPour vous connecter : ${loginUrl}\n\nL'équipe IML Digit`,
     html: htmlContent,
   });
 }

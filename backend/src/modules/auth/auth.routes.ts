@@ -5,17 +5,14 @@ import { env, isProduction } from '../../config/env';
 import { requireAuthAllowPending, SESSION_COOKIE } from '../../middleware/auth';
 import {
   changePassword,
-  getGoogleClientId,
   getUser,
   login,
-  loginWithGoogle,
   loginWithOtp,
   logout,
   requestLoginOtp,
   SESSION_DAYS,
 } from './auth.service';
 import { passwordSchema } from '../users/users.schemas';
-import { generateAndSendOtp, verifyOtp } from './otp.service';
 
 export const authRouter = Router();
 
@@ -90,19 +87,10 @@ const verifyOtpSchema = z.object({
   code: z.string().trim().length(6, 'Le code doit contenir 6 chiffres'),
 });
 
-authRouter.get('/providers', (_req, res) => {
-  const googleClientId = getGoogleClientId();
-  res.json({
-    googleEnabled: Boolean(googleClientId),
-    googleClientId,
-    emailOtpEnabled: true,
-  });
-});
-
 authRouter.post('/request-login-otp', loginLimiter, async (req, res, next) => {
   try {
     const { email } = sendOtpSchema.parse(req.body);
-    const result = await requestLoginOtp(email);
+    const result = await requestLoginOtp(email, { ip: req.ip, userAgent: req.header('user-agent') });
     res.json(result);
   } catch (e) {
     next(e);
@@ -115,40 +103,6 @@ authRouter.post('/login-otp', loginLimiter, async (req, res, next) => {
     const result = await loginWithOtp(email, code, { ip: req.ip, userAgent: req.header('user-agent') });
     res.cookie(SESSION_COOKIE, result.token, { ...cookieOptions, maxAge: SESSION_DAYS * 86_400_000 });
     res.json({ user: result.user });
-  } catch (e) {
-    next(e);
-  }
-});
-
-authRouter.post('/google', loginLimiter, async (req, res, next) => {
-  try {
-    const { credential } = z.object({ credential: z.string().min(10, 'Jeton Google manquant') }).parse(req.body);
-    const result = await loginWithGoogle(credential, { ip: req.ip, userAgent: req.header('user-agent') });
-    res.cookie(SESSION_COOKIE, result.token, { ...cookieOptions, maxAge: SESSION_DAYS * 86_400_000 });
-    res.json({ user: result.user });
-  } catch (e) {
-    next(e);
-  }
-});
-
-authRouter.post('/send-otp', async (req, res, next) => {
-  try {
-    const { email } = sendOtpSchema.parse(req.body);
-    const result = await generateAndSendOtp(email);
-    res.json(result);
-  } catch (e) {
-    next(e);
-  }
-});
-
-authRouter.post('/verify-otp', async (req, res, next) => {
-  try {
-    const { email, code } = verifyOtpSchema.parse(req.body);
-    const result = verifyOtp(email, code);
-    if (!result.valid) {
-      return res.status(400).json({ error: { message: result.error || 'Code invalide' } });
-    }
-    res.json({ success: true, verified: true });
   } catch (e) {
     next(e);
   }
