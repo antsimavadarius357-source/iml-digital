@@ -458,6 +458,7 @@ export default function AppLayout() {
     const handleAppointmentScheduled = (e: any) => {
       // Côté coach : AUCUN accusé de réception
       if (isCoach) return;
+      qc.invalidateQueries({ queryKey: ['agent-calendar-count'] });
       if (e?.detail) {
         setReceiptToast(e.detail);
         if (timer) clearTimeout(timer);
@@ -530,6 +531,21 @@ export default function AppLayout() {
 
   // Détermination du rôle effectif strictement basé sur le compte e-mail authentifié
   const effectiveRole = user?.role || (urlVue === 'coach' ? 'COACH' : urlVue === 'agent' ? 'AGENT' : 'DIRECTION');
+
+  // Compteur des rendez-vous / programmes planifiés ce mois-ci pour la pastille sur l'icône Calendrier
+  const { data: agentApptsData } = useQuery({
+    queryKey: ['agent-calendar-count'],
+    queryFn: () => api<{ items: any[] }>('/appointments').then((r) => r.items || []).catch(() => []),
+    refetchInterval: 15_000,
+    enabled: effectiveRole === 'AGENT',
+  });
+
+  const nowDate = new Date();
+  const monthAppointmentsCount = (agentApptsData || []).filter((a: any) => {
+    if (!a?.datetime) return false;
+    const d = new Date(a.datetime);
+    return d.getFullYear() === nowDate.getFullYear() && d.getMonth() === nowDate.getMonth();
+  }).length;
 
   const isDirection = !!(
     effectiveRole === 'DIRECTION' ||
@@ -1432,7 +1448,7 @@ export default function AppLayout() {
                 : 'right-6'
             }`}
           >
-            {/* Bouton 1 : Mon calendrier */}
+            {/* Bouton 1 : Mon calendrier (avec pastille du nombre d'entretiens planifiés ce mois) */}
             <button
               type="button"
               onClick={() => {
@@ -1442,11 +1458,20 @@ export default function AppLayout() {
                   navigate('/agendas');
                 }
               }}
-              title="Mon calendrier"
+              title={
+                monthAppointmentsCount > 0
+                  ? `Mon calendrier (${monthAppointmentsCount} planifié${monthAppointmentsCount > 1 ? 's' : ''} ce mois)`
+                  : 'Mon calendrier'
+              }
               aria-label="Mon calendrier"
-              className="size-11 rounded-full bg-[#23c3b1] hover:bg-[#1ba898] text-white flex items-center justify-center shadow-lg shadow-[#23c3b1]/35 hover:scale-110 active:scale-95 transition-all cursor-pointer border-2 border-white/40"
+              className="relative size-11 rounded-full bg-[#23c3b1] hover:bg-[#1ba898] text-white flex items-center justify-center shadow-lg shadow-[#23c3b1]/35 hover:scale-110 active:scale-95 transition-all cursor-pointer border-2 border-white/40"
             >
               <Calendar className="size-5 text-white stroke-[2]" />
+              {monthAppointmentsCount > 0 && (
+                <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#f06553] text-white text-[10px] font-black flex items-center justify-center shadow-sm border-2 border-white leading-none">
+                  {monthAppointmentsCount > 99 ? '99+' : monthAppointmentsCount}
+                </span>
+              )}
             </button>
 
             {/* Bouton 2 : Messagerie / Comptes-rendus */}

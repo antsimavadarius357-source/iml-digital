@@ -613,33 +613,35 @@ export default function DashboardPage() {
           </p>
         </div>
 
-        {/* Bouton d'accès Mon calendrier (Ouvre le calendrier interactif) */}
-        <button
-          type="button"
-          onClick={() => setIsCalendarDrawerOpen(true)}
-          className="bg-white rounded-xl border border-slate-200/90 hover:border-[#23c3b1] px-3.5 py-2 shadow-2xs hover:shadow-md transition-all flex items-center gap-2.5 text-left cursor-pointer group select-none shrink-0"
-          title="Cliquez pour ouvrir Mon calendrier"
-        >
-          <div className="size-9 rounded-lg bg-[#23c3b1] group-hover:bg-[#1ba898] text-white flex items-center justify-center shrink-0 shadow-xs group-hover:scale-105 transition-all">
-            <Calendar className="size-4.5 stroke-[1.75]" />
-          </div>
-          <div className="min-w-0">
-            <div className="text-xs font-bold text-slate-800 group-hover:text-[#178578] transition-colors flex items-center gap-1.5">
-              <span>Mon calendrier</span>
-              {monthEventsCount > 0 && (
-                <span className="px-1.5 py-0.5 rounded-full text-[9px] font-black bg-[#f06553] text-white leading-none">
-                  {monthEventsCount}
-                </span>
-              )}
+        {/* Bouton d'accès Mon calendrier (affiché uniquement côté Coach ; l'Agent dispose du bouton flottant dédié) */}
+        {activeVue === 'coach' && (
+          <button
+            type="button"
+            onClick={() => setIsCalendarDrawerOpen(true)}
+            className="bg-white rounded-xl border border-slate-200/90 hover:border-[#23c3b1] px-3.5 py-2 shadow-2xs hover:shadow-md transition-all flex items-center gap-2.5 text-left cursor-pointer group select-none shrink-0"
+            title="Cliquez pour ouvrir Mon calendrier"
+          >
+            <div className="size-9 rounded-lg bg-[#23c3b1] group-hover:bg-[#1ba898] text-white flex items-center justify-center shrink-0 shadow-xs group-hover:scale-105 transition-all">
+              <Calendar className="size-4.5 stroke-[1.75]" />
             </div>
-            <div className="text-[10px] text-slate-400 truncate mt-0.5 font-medium">
-              {selectedWeekday} {selectedDate.getDate()} {monthTitle}
+            <div className="min-w-0">
+              <div className="text-xs font-bold text-slate-800 group-hover:text-[#178578] transition-colors flex items-center gap-1.5">
+                <span>Mon calendrier</span>
+                {monthEventsCount > 0 && (
+                  <span className="px-1.5 py-0.5 rounded-full text-[9px] font-black bg-[#f06553] text-white leading-none">
+                    {monthEventsCount}
+                  </span>
+                )}
+              </div>
+              <div className="text-[10px] text-slate-400 truncate mt-0.5 font-medium">
+                {selectedWeekday} {selectedDate.getDate()} {monthTitle}
+              </div>
             </div>
-          </div>
-          <div className="size-6 rounded-full bg-slate-100 group-hover:bg-[#23c3b1] text-slate-400 group-hover:text-white flex items-center justify-center transition-colors shrink-0 ml-1">
-            <ChevronRight className="size-3.5" />
-          </div>
-        </button>
+            <div className="size-6 rounded-full bg-slate-100 group-hover:bg-[#23c3b1] text-slate-400 group-hover:text-white flex items-center justify-center transition-colors shrink-0 ml-1">
+              <ChevronRight className="size-3.5" />
+            </div>
+          </button>
+        )}
       </div>
 
       {/* =========================================================================
