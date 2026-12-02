@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { useNavigate, useLocation, Link } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { Eye, EyeOff, Lock, Loader2, ArrowLeft } from 'lucide-react';
 import { useAuth, type User } from './AuthContext';
 import Iml3DShowcaseAnimation from './Iml3DShowcaseAnimation';
@@ -25,7 +25,6 @@ export default function LoginPage() {
   const {
     register,
     handleSubmit,
-    getValues,
     setValue,
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({
@@ -160,19 +159,6 @@ export default function LoginPage() {
                 </button>
               </div>
             </form>
-
-            <div className="pt-2 border-t border-slate-700/70 text-center">
-              <Link
-                to={
-                  getValues('email')?.trim()
-                    ? `/connexion-coach?email=${encodeURIComponent(getValues('email').trim())}`
-                    : '/connexion-coach'
-                }
-                className="text-xs text-[#23c3b1] hover:underline font-medium"
-              >
-                Vous êtes Coach ? Accéder à l&apos;Espace Coach (code e-mail) →
-              </Link>
-            </div>
           </div>
 
           {/* Équilibreur d'alignement vertical */}
