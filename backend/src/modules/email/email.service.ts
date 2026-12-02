@@ -4,6 +4,12 @@ export interface SendEmailResult {
   success: boolean;
   simulated?: boolean;
   message?: string;
+  messageId?: string;
+  accepted?: string[];
+  rejected?: string[];
+  smtpResponse?: string;
+  smtpHost?: string;
+  from?: string;
 }
 
 const VERCEL_RELAY_URL = process.env.EMAIL_RELAY_URL || 'https://iml-digital.vercel.app/api/send-email';
@@ -77,9 +83,13 @@ export function getSmtpInfo() {
   const rawPass = process.env.SMTP_PASS || process.env.GMAIL_PASS || '';
   const isConfigured = Boolean(user && rawPass.trim());
   const maskedUser = user ? user.replace(/^(.)(.*)(@.*)$/, (_, a, _b, c) => `${a}***${c}`) : null;
+  const host = (process.env.SMTP_HOST || '').trim() || (user.toLowerCase().endsWith('@gmail.com') ? 'smtp.gmail.com' : 'non défini');
+  const port = Number(process.env.SMTP_PORT) || 465;
   return {
     isConfigured,
     mode: isConfigured ? 'real' : 'simulation',
+    host,
+    port,
     user: maskedUser,
     from: user ? `"IML Digit" <${user}>` : (process.env.SMTP_FROM || 'IML Digit <no-reply@imldigit.com>'),
     relay: VERCEL_RELAY_URL,
@@ -93,6 +103,7 @@ export function getSmtpInfo() {
  */
 async function deliverMail(opts: {
   fromLabel?: string;
+  replyTo?: string;
   to: string;
   subject: string;
   text: string;
@@ -112,6 +123,9 @@ async function deliverMail(opts: {
 
   const fromLabel = opts.fromLabel || 'IML Digit';
   const sender = getSender(fromLabel);
+  const rawHost = (process.env.SMTP_HOST || '').trim() || 'smtp.gmail.com';
+  const isGmail = rawHost.toLowerCase().includes('gmail.com') || user.toLowerCase().endsWith('@gmail.com');
+  const relayPort = isGmail ? 465 : (Number(process.env.SMTP_PORT) || 465);
 
   // 1. Tentative prioritaire via le Relais HTTPS Vercel (port 443 jamais bloqué par Render)
   let lastRelayError = '';
@@ -128,9 +142,10 @@ async function deliverMail(opts: {
         body: JSON.stringify({
           smtpUser: user,
           smtpPass: pass,
-          smtpHost: process.env.SMTP_HOST || 'smtp.gmail.com',
-          smtpPort: 465,
+          smtpHost: rawHost,
+          smtpPort: relayPort,
           fromLabel,
+          replyTo: opts.replyTo || user,
           from: sender,
           to: opts.to,
           subject: opts.subject,
@@ -155,6 +170,12 @@ async function deliverMail(opts: {
         return {
           success: true,
           simulated: false,
+          messageId: parsed.messageId,
+          accepted: parsed.accepted,
+          rejected: parsed.rejected,
+          smtpResponse: parsed.smtpResponse,
+          smtpHost: parsed.smtpHost,
+          from: parsed.from,
           message: parsed.message || `E-mail expédié avec succès à ${opts.to}`,
         };
       }
@@ -165,12 +186,17 @@ async function deliverMail(opts: {
       // Ne jamais masquer une vraie erreur client/SMTP (ex: 535 BadCredentials, 550, Identifiants manquants) derrière un timeout SMTP direct
       const isExplicitSmtpOrClientError =
         (relayRes.status >= 400 && relayRes.status < 500 && relayRes.status !== 429) ||
-        /SMTP Error|Identifiants SMTP|535|550|Invalid|BadCredentials/i.test(relayMsg);
+        /SMTP Error|Identifiants SMTP|Destinataire refusé|535|550|Invalid|BadCredentials/i.test(relayMsg);
 
       if (isExplicitSmtpOrClientError) {
         return {
           success: false,
           simulated: false,
+          accepted: parsed?.accepted,
+          rejected: parsed?.rejected,
+          smtpResponse: parsed?.smtpResponse,
+          smtpHost: parsed?.smtpHost,
+          from: parsed?.from,
           message: relayMsg,
         };
       }
@@ -202,8 +228,9 @@ async function deliverMail(opts: {
   }
 
   try {
-    await transporter.sendMail({
+    const info = await transporter.sendMail({
       from: sender,
+      replyTo: opts.replyTo || user,
       to: opts.to,
       subject: opts.subject,
       text: opts.text,
@@ -213,6 +240,12 @@ async function deliverMail(opts: {
     return {
       success: true,
       simulated: false,
+      messageId: info.messageId,
+      accepted: Array.isArray(info.accepted) ? info.accepted.map(String) : undefined,
+      rejected: Array.isArray(info.rejected) ? info.rejected.map(String) : undefined,
+      smtpResponse: info.response,
+      smtpHost: rawHost,
+      from: user,
       message: `E-mail expédié avec succès à ${opts.to}`,
     };
   } catch (err: any) {
@@ -585,6 +618,85 @@ export async function sendUserAccessEmail(data: UserAccessEmailData): Promise<Se
   });
 }
 
+export async function sendBeneficiaryWelcomeEmail(data: {
+  recipientEmail: string;
+  recipientName: string;
+  projectName?: string;
+  referenceCode?: string;
+}): Promise<SendEmailResult> {
+  const refBadge = data.referenceCode ? ` (${data.referenceCode})` : '';
+  const subject = `Bienvenue chez IML Digit${refBadge} - Confirmation de votre dossier bénéficiaire`;
+
+  if (!isSmtpConfigured()) {
+    console.log(`[SIMULATION EMAIL BIENVENUE BÉNÉFICIAIRE] Destinataire: ${data.recipientEmail} | Sujet: ${subject}`);
+    return {
+      success: true,
+      simulated: true,
+      message: 'SMTP non configuré : e-mail de bienvenue simulé.',
+    };
+  }
+
+  const appBase = getAppBaseUrl();
+  const trackUrl = `${appBase}/suivi?code=${encodeURIComponent(data.referenceCode || data.recipientEmail)}`;
+
+  const htmlContent = `
+    <!DOCTYPE html>
+    <html lang="fr">
+      <head>
+        <meta charset="utf-8" />
+        <title>${subject}</title>
+        <style>
+          body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f8fafc; margin: 0; padding: 24px; color: #1e293b; }
+          .container { max-width: 580px; margin: 0 auto; background: #ffffff; border-radius: 16px; padding: 32px; border: 1px solid #e2e8f0; box-shadow: 0 10px 25px rgba(0,0,0,0.05); }
+          .header { border-bottom: 2px solid #f1f5f9; padding-bottom: 18px; margin-bottom: 22px; }
+          .logo { font-size: 22px; font-weight: 900; color: #0f172a; }
+          .badge { background: #e6fffa; color: #178578; font-weight: 700; font-size: 11px; padding: 4px 10px; border-radius: 9999px; float: right; }
+          .card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 18px; margin: 18px 0; font-size: 13.5px; }
+          .row { margin-bottom: 8px; }
+          .row:last-child { margin-bottom: 0; }
+          .btn { display: inline-block; background-color: #23c3b1; color: #ffffff !important; font-weight: 700; font-size: 14px; padding: 12px 24px; border-radius: 10px; text-decoration: none; }
+          .footer { font-size: 12px; color: #94a3b8; text-align: center; margin-top: 26px; border-top: 1px solid #f1f5f9; padding-top: 16px; }
+        </style>
+      </head>
+      <body>
+        <div class="container">
+          <div class="header">
+            <span class="badge">DOSSIER ENREGISTRÉ</span>
+            <div class="logo">iml digit<span style="color:#23c3b1;">.</span></div>
+          </div>
+          <h2 style="margin-top:0; color:#0f172a; font-size:20px;">Bienvenue dans l'accompagnement IML Digit</h2>
+          <p style="font-size:14px; color:#334155; line-height:1.6;">
+            Bonjour <strong>${data.recipientName}</strong>,<br/>
+            Votre dossier bénéficiaire vient d'être créé par la coordination de l'Incubateur Multisectoriel de Libreville (IML Digit).
+          </p>
+          <div class="card">
+            ${data.referenceCode ? `<div class="row"><strong>N° de dossier :</strong> ${data.referenceCode}</div>` : ''}
+            ${data.projectName ? `<div class="row"><strong>Projet / Structure :</strong> ${data.projectName}</div>` : ''}
+            <div class="row"><strong>E-mail de suivi :</strong> ${data.recipientEmail}</div>
+          </div>
+          <p style="font-size:13.5px; color:#475569; line-height:1.6;">
+            Vous recevrez prochainement vos convocations d'entretien et le suivi de votre accompagnement directement à cette adresse.
+          </p>
+          <div style="text-align:center; margin: 24px 0;">
+            <a href="${trackUrl}" target="_blank" class="btn">Suivre mon dossier en ligne</a>
+          </div>
+          <div class="footer">
+            Incubateur Multisectoriel de Libreville • Immeuble Espace PME, Libreville, Gabon
+          </div>
+        </div>
+      </body>
+    </html>
+  `;
+
+  return deliverMail({
+    fromLabel: 'IML Digit Coordination',
+    to: data.recipientEmail,
+    subject,
+    text: `Bonjour ${data.recipientName},\n\nVotre dossier bénéficiaire IML Digit est enregistré${data.referenceCode ? ` (Réf: ${data.referenceCode})` : ''}.${data.projectName ? `\nProjet : ${data.projectName}` : ''}\n\nSuivi en ligne : ${trackUrl}\n\nL'équipe IML Digit`,
+    html: htmlContent,
+  });
+}
+
 export interface AppointmentNotificationData {
   recipientEmail: string;
   recipientName: string;
@@ -625,8 +737,8 @@ export async function sendAppointmentNotificationEmail(data: AppointmentNotifica
 
   const refBadge = data.referenceCode ? ` (${data.referenceCode})` : '';
   const subject = isVideo
-    ? `🎥 [Convocation & Lien Vidéo] Entretien IML Digit${refBadge} - ${data.datetime}`
-    : `📍 [Convocation Sur Place] Entretien IML Digit${refBadge} - ${data.datetime}`;
+    ? `Convocation IML Digit${refBadge} - Entretien vidéo (${data.datetime})`
+    : `Convocation IML Digit${refBadge} - Entretien sur place (${data.datetime})`;
 
   if (!isSmtpConfigured()) {
     console.log(`[SIMULATION EMAIL CONVOCATION COMPLÈTE] Destinataire: ${data.recipientEmail} | Format: ${isVideo ? 'VISIO' : 'SUR PLACE'} | Lien/Lieu: ${effectiveVideoUrl || cleanInPersonLocation}`);

@@ -181,14 +181,16 @@ export async function createApplication(data: z.infer<typeof createApplicationSc
   if (email && email.includes('@') && !email.endsWith('.local')) {
     const referenceCode = `IML-2026-${String(app.seqNumber).padStart(4, '0')}`;
     const rawDocs = Array.isArray(project?.documents) ? project.documents : [];
-    sendApplicationSubmittedEmail({
+    await sendApplicationSubmittedEmail({
       recipientEmail: email,
       recipientName: `${applicant?.firstName || ''} ${applicant?.lastName || ''}`.trim() || 'Porteur de projet',
       companyName: applicant?.companyName?.trim() || project?.title?.trim() || 'Nouveau projet',
       referenceCode,
       interviewPreference: applicant?.interviewPreference || 'PRESENTIEL',
       documents: rawDocs.map((d: any) => ({ title: d?.originalName || 'Document justificatif', category: d?.category || 'PROJET' })),
-    }).catch((err) => console.error('[EMAIL SOUMISSION CANDIDATURE ERROR]', err));
+    })
+      .then((r) => console.log('[EMAIL SOUMISSION CANDIDATURE]', email, r))
+      .catch((err) => console.error('[EMAIL SOUMISSION CANDIDATURE ERROR]', err));
   }
 
   return app;
@@ -250,7 +252,7 @@ export async function updateApplication(id: string, data: z.infer<typeof updateA
       }
 
       // Envoi de l'e-mail officiel de décision complet (avec documents et RDV éventuel)
-      sendApplicationDecisionEmail({
+      await sendApplicationDecisionEmail({
         recipientEmail,
         recipientName,
         companyName,
@@ -261,7 +263,9 @@ export async function updateApplication(id: string, data: z.infer<typeof updateA
         appointmentDatetime: apptDatetime,
         appointmentLocation: apptLocation,
         documents: docs,
-      }).catch(err => console.error('[EMAIL DECISION ERROR]', err));
+      })
+        .then((r) => console.log('[EMAIL DECISION CANDIDATURE]', recipientEmail, r))
+        .catch(err => console.error('[EMAIL DECISION ERROR]', err));
     }
 
     // Si ACCEPTEE, activer également le dossier bénéficiaire s'il existe

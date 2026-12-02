@@ -262,7 +262,9 @@ export async function createAppointment(data: z.infer<typeof createAppointmentSc
 
     // 3. Envoi parallèle synchrone des deux e-mails (bénéficiaire + coach désigné)
     const isSmtpReady = isSmtpConfigured();
-    let recipientEmail = (data.candidateEmail || appt.beneficiary?.email || '').trim();
+    const dbBenEmail = (appt.beneficiary?.email || '').trim();
+    const hasDbBenEmail = Boolean(dbBenEmail && dbBenEmail.includes('@') && !dbBenEmail.endsWith('.local'));
+    let recipientEmail = hasDbBenEmail ? dbBenEmail : (data.candidateEmail || dbBenEmail).trim();
     if (recipientEmail.toLowerCase().endsWith('@glail.com')) {
       recipientEmail = recipientEmail.replace(/@glail\.com$/i, '@gmail.com');
       prisma.beneficiary.update({

@@ -6,7 +6,7 @@ import type { AuthContext } from '../../middleware/auth';
 import type {
   createBeneficiarySchema, listBeneficiariesSchema, updateBeneficiarySchema, updateProjectSchema,
 } from './beneficiaries.schemas';
-import { sendCoachBriefingEmail } from '../email/email.service';
+import { sendBeneficiaryWelcomeEmail, sendCoachBriefingEmail } from '../email/email.service';
 
 type Auth = Pick<AuthContext, 'userId' | 'role'>;
 
@@ -193,7 +193,30 @@ export async function createBeneficiary(input: z.infer<typeof createBeneficiaryS
   await prisma.auditLog.create({
     data: { userId: auth.userId, action: 'beneficiary.create', entityType: 'Beneficiary', entityId: created.id, ipAddress: ip },
   });
-  return withNumber(created);
+
+  const withNum = withNumber(created);
+  let emailSent = false;
+  let emailMessage: string | undefined;
+
+  if (created.email && created.email.includes('@') && !created.email.endsWith('.local')) {
+    try {
+      const mailRes = await sendBeneficiaryWelcomeEmail({
+        recipientEmail: created.email,
+        recipientName: `${created.firstName} ${created.lastName}`.trim(),
+        projectName: input.project?.name,
+        referenceCode: withNum.fileNumber,
+      });
+      emailSent = Boolean(mailRes.success && !mailRes.simulated);
+      emailMessage = mailRes.message;
+      console.log(`[EMAIL BIENVENUE BÉNÉFICIAIRE] ${created.email}:`, mailRes);
+    } catch (err: any) {
+      emailSent = false;
+      emailMessage = err?.message || "Échec de l'envoi de l'e-mail de bienvenue.";
+      console.error(`[EMAIL BIENVENUE BÉNÉFICIAIRE ERROR] ${created.email}:`, err);
+    }
+  }
+
+  return { ...withNum, emailSent, emailMessage };
 }
 
 export async function getBeneficiary(id: string, auth: Auth) {
