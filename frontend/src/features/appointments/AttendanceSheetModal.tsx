@@ -179,7 +179,7 @@ export default function AttendanceSheetModal({
                 Pôle d'Incubation & d'Accompagnement Opérationnel
               </p>
               <p className="text-[11px] text-slate-500">
-                Espace PME • Libreville, Gabon • imlGabon2@gmail.com
+                Espace PME • Libreville, Gabon • imlgabon2@gmail.com
               </p>
             </div>
 

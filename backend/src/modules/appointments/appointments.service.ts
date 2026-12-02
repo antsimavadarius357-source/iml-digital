@@ -4,7 +4,7 @@ import type { AuthContext } from '../../middleware/auth';
 import type { z } from 'zod';
 import type { createAppointmentSchema, updateAppointmentSchema, createSessionSchema, listAppointmentsSchema } from './appointments.schemas';
 import { AppError } from '../../middleware/error';
-import { sendAppointmentNotificationEmail, sendCoachBriefingEmail, isSmtpConfigured, type SendEmailResult } from '../email/email.service';
+import { sendAppointmentNotificationEmail, sendCoachBriefingEmail, isSmtpConfigured, resolvePlanningAgentEmail, type SendEmailResult } from '../email/email.service';
 
 function scopeWhere(auth: AuthContext): Prisma.AppointmentWhereInput {
   const global = auth.permissions.includes('dashboard:global') || auth.permissions.includes('users:manage');
@@ -290,6 +290,7 @@ export async function createAppointment(data: z.infer<typeof createAppointmentSc
       : null;
 
     const beneficiaryDisplayName = `${appt.beneficiary?.firstName || ''} ${appt.beneficiary?.lastName || ''}`.trim() || data.candidateName || 'Bénéficiaire';
+    const planningAgentEmail = resolvePlanningAgentEmail(schedulingUser?.email);
 
     const benMailPromise = hasValidEmail
       ? (() => {
@@ -299,6 +300,7 @@ export async function createAppointment(data: z.infer<typeof createAppointmentSc
             recipientName: beneficiaryDisplayName,
             coachName: coachFullName,
             coachEmail: coachEmail || undefined,
+            agentEmail: planningAgentEmail,
             datetime: formattedDate,
             durationMinutes: data.duration,
             sessionType,
@@ -333,7 +335,7 @@ export async function createAppointment(data: z.infer<typeof createAppointmentSc
             beneficiaryPhone: appt.beneficiary?.phone || undefined,
             beneficiaryEmail: hasValidEmail ? recipientEmail : undefined,
             agentName: schedulingAgentName,
-            agentEmail: schedulingUser?.email || undefined,
+            agentEmail: planningAgentEmail,
             objectives: data.notes || "Entretien d'accompagnement et diagnostic initial",
           }).catch((err: any) => ({
             success: false,

@@ -6,7 +6,7 @@ import type { AuthContext } from '../../middleware/auth';
 import type {
   createBeneficiarySchema, listBeneficiariesSchema, updateBeneficiarySchema, updateProjectSchema,
 } from './beneficiaries.schemas';
-import { sendBeneficiaryWelcomeEmail, sendCoachBriefingEmail } from '../email/email.service';
+import { resolvePlanningAgentEmail, sendBeneficiaryWelcomeEmail, sendCoachBriefingEmail } from '../email/email.service';
 
 type Auth = Pick<AuthContext, 'userId' | 'role'>;
 
@@ -406,7 +406,7 @@ export async function notifyCoach(
 
   const agentUser = await prisma.user.findUnique({ where: { id: auth.userId } });
   const agentName = agentUser ? `${agentUser.firstName} ${agentUser.lastName}` : 'Coordination IML Digit';
-  const agentEmail = agentUser?.email;
+  const agentEmail = resolvePlanningAgentEmail(agentUser?.email);
 
   const project = b.projects?.[0];
   const nextAppt = await prisma.appointment.findFirst({

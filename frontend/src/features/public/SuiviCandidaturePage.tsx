@@ -792,7 +792,7 @@ export default function SuiviCandidaturePage() {
                 </span>
                 <span className="flex items-center gap-1">
                   <Mail className="size-3.5 text-slate-400" />
-                  <span>imlGabon2@gmail.com</span>
+                  <span>imlgabon2@gmail.com</span>
                 </span>
               </div>
               <button

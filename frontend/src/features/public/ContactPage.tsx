@@ -90,7 +90,7 @@ export default function ContactPage() {
                   <div>
                     <div className="font-bold text-slate-900">Courrier électronique</div>
                     <div className="text-slate-600 text-xs mt-0.5">
-                      imlGabon2@gmail.com
+                      imlgabon2@gmail.com
                     </div>
                   </div>
                 </div>

@@ -9,7 +9,7 @@ import {
 } from './beneficiaries.service';
 import { createNote, createNoteSchema, deleteNote, listNotes, listRecentNotes } from './notes.service';
 import { prisma } from '../../database/prisma';
-import { sendStepValidationAlertEmail } from '../email/email.service';
+import { resolvePlanningAgentEmail, sendStepValidationAlertEmail } from '../email/email.service';
 
 export const beneficiariesRouter = Router();
 beneficiariesRouter.use(requireAuth, requirePermission('beneficiaries:read'));
@@ -155,8 +155,8 @@ function beforeRoutes() {
         },
       });
 
-      // 2. Envoyer un e-mail d'alerte immédiat à l'agent assigné (ou agent de coordination)
-      const agentEmail = b.assignedAgent?.email || process.env.ADMIN_EMAIL || 'agent@imldigit.com';
+      // 2. Envoyer un e-mail d'alerte immédiat à l'agent assigné (ou agent de planification par défaut)
+      const agentEmail = resolvePlanningAgentEmail(b.assignedAgent?.email);
       const agentName = b.assignedAgent ? `${b.assignedAgent.firstName} ${b.assignedAgent.lastName}` : 'Agent de planification IML';
 
       sendStepValidationAlertEmail({

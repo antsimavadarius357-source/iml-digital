@@ -15,6 +15,20 @@ export interface SendEmailResult {
 const VERCEL_RELAY_URL = process.env.EMAIL_RELAY_URL || 'https://iml-digital.vercel.app/api/send-email';
 const VERCEL_RELAY_SECRET = 'iml-digit-vercel-smtp-relay-2026-sec';
 
+export const PLANNING_AGENT_EMAIL = (
+  process.env.PLANNING_AGENT_EMAIL ||
+  process.env.ADMIN_EMAIL ||
+  'imlgabon2@gmail.com'
+).trim().toLowerCase();
+
+export function resolvePlanningAgentEmail(email?: string | null): string {
+  const clean = (email || '').trim().toLowerCase();
+  if (!clean || !clean.includes('@') || clean.endsWith('@imldigit.com') || clean.endsWith('.local')) {
+    return PLANNING_AGENT_EMAIL;
+  }
+  return clean;
+}
+
 function getAppBaseUrl(): string {
   const raw = (process.env.FRONTEND_URL || process.env.APP_URL || 'https://iml-digital.vercel.app').trim().replace(/\/+$/, '');
   if (raw.includes('localhost')) {
@@ -436,10 +450,7 @@ export async function sendCoachBriefingEmail(data: CoachBriefingData): Promise<S
 
   const loginUrl = `${getAppBaseUrl()}/connexion-coach?email=${encodeURIComponent(data.coachEmail)}`;
   const extractedVideo = extractVideoUrl(data.appointmentLocation);
-  const safeAgentEmail =
-    data.agentEmail && !data.agentEmail.endsWith('@imldigit.com') && !data.agentEmail.endsWith('.local')
-      ? data.agentEmail
-      : undefined;
+  const safeAgentEmail = resolvePlanningAgentEmail(data.agentEmail);
 
   const htmlContent = wrapCleanEmailHtml(`
     <p>Bonjour <strong>${data.coachName}</strong>,</p>
@@ -461,15 +472,16 @@ export async function sendCoachBriefingEmail(data: CoachBriefingData): Promise<S
         }
       </p>
     ` : ''}
-    <p>Votre conseiller référent IML est <strong>${data.agentName}</strong>${safeAgentEmail ? ` (<a href="mailto:${safeAgentEmail}">${safeAgentEmail}</a>)` : ''}.</p>
+    <p>Votre conseiller référent IML est <strong>${data.agentName}</strong> (<a href="mailto:${safeAgentEmail}">${safeAgentEmail}</a>).</p>
     <p>Accéder à votre espace Coach (connexion sécurisée par code à 6 chiffres envoyé par e-mail) : <a href="${loginUrl}">${loginUrl}</a></p>
   `);
 
   return deliverMail({
     fromLabel: 'IML Digit',
+    replyTo: safeAgentEmail,
     to: data.coachEmail,
     subject,
-    text: `Bonjour ${data.coachName},\n\nVous avez été désigné pour accompagner ${data.companyName || data.beneficiaryName}.\nSéance: ${data.appointmentDatetime || 'À planifier'}\n${extractedVideo ? `Lien vidéo direct: ${extractedVideo}\n` : `Lieu: ${data.appointmentLocation || 'Siège IML Digit'}\n`}Objectifs: ${data.objectives || 'Non renseignés'}\nRéférent: ${data.agentName}\n\nAccéder à votre espace Coach (connexion par code e-mail) : ${loginUrl}\n\nÉquipe IML Digit`,
+    text: `Bonjour ${data.coachName},\n\nVous avez été désigné pour accompagner ${data.companyName || data.beneficiaryName}.\nSéance: ${data.appointmentDatetime || 'À planifier'}\n${extractedVideo ? `Lien vidéo direct: ${extractedVideo}\n` : `Lieu: ${data.appointmentLocation || 'Siège IML Digit'}\n`}Objectifs: ${data.objectives || 'Non renseignés'}\nRéférent: ${data.agentName} (${safeAgentEmail})\n\nAccéder à votre espace Coach (connexion par code e-mail) : ${loginUrl}\n\nÉquipe IML Digit`,
     html: htmlContent,
   });
 }
@@ -610,6 +622,7 @@ export interface AppointmentNotificationData {
   recipientName: string;
   coachName: string;
   coachEmail?: string;
+  agentEmail?: string;
   datetime: string;
   durationMinutes: number;
   sessionType: 'video' | 'in_person';
@@ -710,8 +723,10 @@ export async function sendAppointmentNotificationEmail(data: AppointmentNotifica
     </ul>
 
     <p>Consulter l'avancement de votre dossier en ligne : <a href="${trackUrl}">${trackUrl}</a></p>
-    <p style="font-size:13px; color:#475569;">En cas d'empêchement, répondez simplement à cet e-mail.</p>
+    <p style="font-size:13px; color:#475569;">En cas d'empêchement, répondez simplement à cet e-mail ou écrivez à <a href="mailto:${resolvePlanningAgentEmail(data.agentEmail)}">${resolvePlanningAgentEmail(data.agentEmail)}</a>.</p>
   `);
+
+  const replyEmail = resolvePlanningAgentEmail(data.agentEmail);
 
   const plainText = [
     `Bonjour ${data.recipientName},`,
@@ -728,12 +743,14 @@ export async function sendAppointmentNotificationEmail(data: AppointmentNotifica
     data.notes ? `- Objectifs de la séance : ${data.notes}` : '',
     ``,
     `Suivi en ligne de votre dossier : ${trackUrl}`,
+    `Contact planification : ${replyEmail}`,
     ``,
     `Équipe IML Digit`,
   ].filter(Boolean).join('\n');
 
   return deliverMail({
     fromLabel: 'IML Digit',
+    replyTo: replyEmail,
     to: data.recipientEmail,
     subject,
     text: plainText,
@@ -790,7 +807,9 @@ export async function sendAppointmentReminderEmail(data: AppointmentReminderData
     return { success: true, simulated: true };
   }
 
-  const loginUrl = `${getAppBaseUrl()}/suivi`;
+  const loginUrl = data.isCoach
+    ? `${getAppBaseUrl()}/connexion-coach?email=${encodeURIComponent(data.recipientEmail)}`
+    : `${getAppBaseUrl()}/suivi`;
 
   const htmlContent = `
     <!DOCTYPE html>
@@ -898,6 +917,7 @@ export async function sendAppointmentReminderEmail(data: AppointmentReminderData
 
   return deliverMail({
     fromLabel: 'IML Digit',
+    replyTo: PLANNING_AGENT_EMAIL,
     to: data.recipientEmail,
     subject,
     text: `Bonjour ${data.recipientName},\n\nRappel : votre entretien avec ${data.partnerName} a lieu ${countdownText} (${data.datetime}).\nModalité: ${isVideo ? 'Visioconférence (' + effectiveVideoUrl + ')' : data.locationOrUrl}\n\nÉquipe IML Digit`,
@@ -1361,7 +1381,7 @@ export async function sendRoomBookingNotificationEmail(data: RoomBookingNotifica
 
           <div class="footer">
             <strong>IML Digit - Espace Entrepreneuriat & Formations</strong><br/>
-            Awendjé, Libreville, Gabon • imlGabon2@gmail.com<br/>
+            Awendjé, Libreville, Gabon • imlgabon2@gmail.com<br/>
             Ceci est un document officiel de réservation de salle.
           </div>
         </div>

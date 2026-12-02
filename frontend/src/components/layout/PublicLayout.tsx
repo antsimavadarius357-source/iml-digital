@@ -348,8 +348,8 @@ export default function PublicLayout() {
                 </li>
                 <li className="flex items-center gap-2">
                   <Mail className="size-3.5 text-[#FF5B37] shrink-0" />
-                  <a href="mailto:imlGabon2@gmail.com" className="hover:text-white transition-colors">
-                    imlGabon2@gmail.com
+                  <a href="mailto:imlgabon2@gmail.com" className="hover:text-white transition-colors">
+                    imlgabon2@gmail.com
                   </a>
                 </li>
                 <li className="flex items-center gap-2">

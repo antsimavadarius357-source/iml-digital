@@ -649,7 +649,7 @@ Les visites sont organisées du lundi au vendredi de 09h00 à 16h00 sur rendez-v
     answer: `📞 Contacts directs IML Digit :
 
 • Téléphone / WhatsApp : +241 066 64 84 88
-• E-mail : imlGabon2@gmail.com
+• E-mail : imlgabon2@gmail.com
 • Adresse : Immeuble Espace PME, Quartier Awendjé, Libreville
 • Page Contact : Formulaire accessible sur /contact
 

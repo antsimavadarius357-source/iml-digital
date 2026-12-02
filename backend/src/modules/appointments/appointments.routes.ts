@@ -4,7 +4,7 @@ import { createAppointmentSchema, idParam, listAppointmentsSchema, updateAppoint
 import { createAppointment, listAppointments, updateAppointment, submitSession, deleteAppointment } from './appointments.service';
 import { runDailyAppointmentReminders, sendManualAppointmentReminder } from './appointments-reminder.service';
 import { prisma } from '../../database/prisma';
-import { sendAppointmentNotificationEmail, sendCoachBriefingEmail } from '../email/email.service';
+import { resolvePlanningAgentEmail, sendAppointmentNotificationEmail, sendCoachBriefingEmail } from '../email/email.service';
 
 export const appointmentsRouter = Router();
 
@@ -89,6 +89,7 @@ appointmentsRouter.post('/:id/resend-convocation', async (req, res, next) => {
     const agentName = schedulingUser
       ? `${schedulingUser.firstName} ${schedulingUser.lastName}`.trim()
       : 'Agent IML Digit';
+    const planningAgentEmail = resolvePlanningAgentEmail(schedulingUser?.email);
 
     const benMailPromise = hasValidBenEmail
       ? sendAppointmentNotificationEmail({
@@ -96,6 +97,7 @@ appointmentsRouter.post('/:id/resend-convocation', async (req, res, next) => {
           recipientName: beneficiaryName,
           coachName,
           coachEmail: hasValidCoachEmail ? coachEmail : undefined,
+          agentEmail: planningAgentEmail,
           datetime: formattedDate,
           durationMinutes: appt.duration,
           sessionType: isVideo ? 'video' : 'in_person',
@@ -126,7 +128,7 @@ appointmentsRouter.post('/:id/resend-convocation', async (req, res, next) => {
           beneficiaryPhone: appt.beneficiary.phone || undefined,
           beneficiaryEmail: hasValidBenEmail ? targetEmail : undefined,
           agentName,
-          agentEmail: schedulingUser?.email || undefined,
+          agentEmail: planningAgentEmail,
           objectives: "Entretien d'accompagnement et suivi personnalisé",
         }).catch((err: any) => ({
           success: false,
