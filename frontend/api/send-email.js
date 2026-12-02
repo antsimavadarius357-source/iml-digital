@@ -51,7 +51,8 @@ export default async function handler(req, res) {
   const resolvedPort = isGmail ? 465 : (Number(smtpPort || process.env.SMTP_PORT) || 465);
 
   const cleanFromLabel = String(fromLabel || 'IML Digit').replace(/[\r\n"]/g, '').trim() || 'IML Digit';
-  const cleanReplyTo = extractAddress(replyTo || user) || user;
+  const cleanReplyTo = extractAddress(replyTo || '');
+  const includeReplyTo = cleanReplyTo && cleanReplyTo.toLowerCase() !== user.toLowerCase();
 
   const transporter = nodemailer.createTransport(
     isGmail
@@ -76,7 +77,7 @@ export default async function handler(req, res) {
   try {
     const info = await transporter.sendMail({
       from: { name: cleanFromLabel, address: user },
-      replyTo: cleanReplyTo,
+      ...(includeReplyTo ? { replyTo: cleanReplyTo } : {}),
       to: cleanTo,
       subject: cleanSubject,
       text: text || cleanSubject,

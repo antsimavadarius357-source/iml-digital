@@ -342,6 +342,10 @@ async function deliverMail(opts: {
   }
 }
 
+function wrapCleanEmailHtml(bodyHtml: string): string {
+  return `<div style="font-family: Arial, Helvetica, sans-serif; font-size: 14px; line-height: 1.65; color: #1e293b; max-width: 600px;">${bodyHtml}<p style="margin-top: 24px; color: #475569;">Cordialement,<br/><strong>Coordination IML Digit</strong><br/>Incubateur Multisectoriel de Libreville</p></div>`;
+}
+
 export async function sendTestEmail(toEmail: string): Promise<SendEmailResult> {
   if (!isSmtpConfigured()) {
     return {
@@ -355,29 +359,12 @@ export async function sendTestEmail(toEmail: string): Promise<SendEmailResult> {
     fromLabel: 'IML Digit',
     to: toEmail,
     subject: 'Test de messagerie IML Digit',
-    text: `Bonjour,\n\nLa messagerie de la plateforme IML Digit est bien configurée.\nLes convocations, validations de documents et décisions d'admission sont expédiées automatiquement aux bénéficiaires et aux coachs.\n\nÉquipe IML Digit`,
-    html: `
-      <div style="font-family:sans-serif; max-width:540px; margin:0 auto; padding:28px; border:1px solid #e2e8f0; border-radius:16px; background:#ffffff;">
-        <h2 style="color:#23c3b1; margin-top:0;">iml digit<span style="color:#0f172a;">.</span></h2>
-        <h3 style="color:#0f172a;">Messagerie IML Digit opérationnelle</h3>
-        <p style="color:#475569; font-size:14px; line-height:1.6;">
-          Bonjour,<br/><br/>
-          La messagerie de la plateforme IML Digit est bien configurée.
-          Vos bénéficiaires et coachs recevront automatiquement :
-        </p>
-        <ul style="color:#334155; font-size:13.5px; line-height:1.7;">
-          <li><strong>Leur convocation d'entretien</strong> avec le lien vidéo ou le lieu sur place</li>
-          <li><strong>Le statut de leurs documents</strong> et pièces justificatives</li>
-          <li><strong>Leur suivi d'admission</strong> et numéro de dossier</li>
-        </ul>
-        <div style="background:#f0fdf4; border:1px solid #bbf7d0; color:#166534; padding:12px 16px; border-radius:10px; font-weight:600; font-size:13px; margin:20px 0;">
-          Envoi de test vérifié avec succès.
-        </div>
-        <p style="font-size:12px; color:#94a3b8; text-align:center; border-top:1px solid #f1f5f9; padding-top:14px;">
-          Plateforme IML Digit • République Gabonaise
-        </p>
-      </div>
-    `,
+    text: `Bonjour,\n\nLa messagerie de la plateforme IML Digit est bien configurée.\nLes convocations, validations de documents et décisions d'admission sont expédiées automatiquement aux bénéficiaires et aux coachs.\n\nCordialement,\nCoordination IML Digit`,
+    html: wrapCleanEmailHtml(`
+      <p>Bonjour,</p>
+      <p>La messagerie de la plateforme IML Digit est bien configurée.</p>
+      <p>Les convocations d'entretien, validations de documents et suivis de dossier seront désormais transmis automatiquement aux bénéficiaires et aux coachs.</p>
+    `),
   });
 }
 
@@ -484,101 +471,29 @@ export async function sendCoachBriefingEmail(data: CoachBriefingData): Promise<S
       ? data.agentEmail
       : undefined;
 
-  const htmlContent = `
-    <!DOCTYPE html>
-    <html>
-      <head>
-        <meta charset="utf-8" />
-        <title>${subject}</title>
-        <style>
-          body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f8fafc; margin: 0; padding: 24px; color: #1e293b; }
-          .container { max-width: 580px; margin: 0 auto; background: #ffffff; border-radius: 16px; padding: 32px; border: 1px solid #e2e8f0; box-shadow: 0 10px 25px rgba(0,0,0,0.05); }
-          .header { border-bottom: 2px solid #f1f5f9; padding-bottom: 20px; margin-bottom: 24px; }
-          .logo { font-size: 22px; font-weight: 900; color: #0f172a; }
-          .badge { background: #e6fffa; color: #178578; font-weight: 700; font-size: 11px; padding: 4px 10px; border-radius: 9999px; float: right; }
-          h1 { font-size: 20px; font-weight: 800; color: #0f172a; margin-top: 0; }
-          .card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 18px; margin: 20px 0; }
-          .row { margin-bottom: 10px; font-size: 13px; }
-          .label { color: #64748b; font-weight: 500; display: inline-block; width: 160px; }
-          .value { color: #0f172a; font-weight: 600; }
-          .objectives-box { background: #fffbeb; border-left: 4px solid #f59e0b; padding: 14px; border-radius: 6px; font-size: 13px; color: #92400e; margin: 18px 0; }
-          .appt-box { background: #f0fdf4; border: 1px solid #bbf7d0; padding: 14px; border-radius: 10px; font-size: 13px; color: #166534; margin: 18px 0; }
-          .footer { font-size: 12px; color: #94a3b8; text-align: center; margin-top: 28px; border-top: 1px solid #f1f5f9; padding-top: 18px; }
-        </style>
-      </head>
-      <body>
-        <div class="container">
-          <div class="header">
-            <span class="badge">MISSION EXPERT</span>
-            <div class="logo">iml digit<span style="color:#23c3b1;">.</span></div>
-          </div>
-          <h1>Ordre de mission d'accompagnement</h1>
-          <p>Bonjour <strong>${data.coachName}</strong>,</p>
-          <p>Vous avez été désigné(e) par la coordination IML Digit pour accompagner le projet suivant :</p>
-          
-          <div class="card">
-            <div class="row">
-              <span class="label">Structure / Entreprise :</span>
-              <span class="value">${data.companyName || data.beneficiaryName}</span>
-            </div>
-            <div class="row">
-              <span class="label">Porteur de projet :</span>
-              <span class="value">${data.beneficiaryName}</span>
-            </div>
-            ${data.sectorName ? `
-            <div class="row">
-              <span class="label">Secteur d'activité :</span>
-              <span class="value">${data.sectorName}</span>
-            </div>` : ''}
-            ${data.projectStage ? `
-            <div class="row">
-              <span class="label">Stade d'avancement :</span>
-              <span class="value">${data.projectStage}</span>
-            </div>` : ''}
-            ${data.beneficiaryPhone || data.beneficiaryEmail ? `
-            <div class="row">
-              <span class="label">Contact bénéficiaire :</span>
-              <span class="value">${data.beneficiaryPhone || ''} ${data.beneficiaryEmail ? `• ${data.beneficiaryEmail}` : ''}</span>
-            </div>` : ''}
-          </div>
-
-          ${data.objectives ? `
-          <div class="objectives-box">
-            <strong>Objectifs & Besoins prioritaires :</strong><br/>
-            ${data.objectives}
-          </div>` : ''}
-
-          ${data.appointmentDatetime ? `
-          <div class="appt-box">
-            <strong>Séance planifiée :</strong> ${data.appointmentDatetime}<br/>
-            ${extractedVideo
-              ? `<strong>Lien visio direct :</strong> <a href="${extractedVideo}" style="color:#0f766e; font-weight:700;">${extractedVideo}</a><br/><span style="font-size:11.5px; color:#475569;">Compatible iPhone (Safari), Android et ordinateur sans application à installer.</span>`
-              : `<strong>Lieu :</strong> ${data.appointmentLocation || 'Siège IML Digit - Espace PME, Libreville'}`
-            }
-          </div>` : ''}
-
-          <p style="font-size:13px; color:#475569;">
-            Votre conseiller référent IML est <strong>${data.agentName}</strong>${safeAgentEmail ? ` (<a href="mailto:${safeAgentEmail}">${safeAgentEmail}</a>)` : ''}.
-          </p>
-
-          <div style="text-align: center; margin: 26px 0;">
-            ${extractedVideo ? `
-              <a href="${extractedVideo}" style="display:inline-block; background-color:#f06553; color:#ffffff !important; font-weight:700; font-size:14px; padding:12px 24px; border-radius:10px; text-decoration:none; margin-right:8px; margin-bottom:8px;">
-                Rejoindre la visioconférence
-              </a>
-            ` : ''}
-            <a href="${loginUrl}" style="display:inline-block; background-color:#23c3b1; color:#ffffff !important; font-weight:700; font-size:14px; padding:12px 24px; border-radius:10px; text-decoration:none;">
-              Accéder à mon espace Coach
-            </a>
-          </div>
-
-          <div class="footer">
-            Plateforme IML Digit • Coordination de l'incubation et de l'accompagnement d'entreprises.
-          </div>
-        </div>
-      </body>
-    </html>
-  `;
+  const htmlContent = wrapCleanEmailHtml(`
+    <p>Bonjour <strong>${data.coachName}</strong>,</p>
+    <p>Vous avez été désigné(e) par la coordination IML Digit pour accompagner le projet suivant :</p>
+    <ul style="padding-left: 18px; margin: 14px 0;">
+      <li><strong>Structure / Entreprise :</strong> ${data.companyName || data.beneficiaryName}</li>
+      <li><strong>Porteur de projet :</strong> ${data.beneficiaryName}</li>
+      ${data.sectorName ? `<li><strong>Secteur d'activité :</strong> ${data.sectorName}</li>` : ''}
+      ${data.projectStage ? `<li><strong>Stade d'avancement :</strong> ${data.projectStage}</li>` : ''}
+      ${data.beneficiaryPhone || data.beneficiaryEmail ? `<li><strong>Contact bénéficiaire :</strong> ${data.beneficiaryPhone || ''} ${data.beneficiaryEmail ? `(${data.beneficiaryEmail})` : ''}</li>` : ''}
+    </ul>
+    ${data.objectives ? `<p><strong>Objectifs et besoins prioritaires :</strong><br/>${data.objectives}</p>` : ''}
+    ${data.appointmentDatetime ? `
+      <p>
+        <strong>Séance planifiée :</strong> ${data.appointmentDatetime}<br/>
+        ${extractedVideo
+          ? `<strong>Lien visioconférence :</strong> <a href="${extractedVideo}">${extractedVideo}</a><br/><span style="color:#475569; font-size:13px;">Compatible iPhone (Safari), Android et ordinateur sans application à installer.</span>`
+          : `<strong>Lieu :</strong> ${data.appointmentLocation || 'Siège IML Digit - Espace PME, Libreville'}`
+        }
+      </p>
+    ` : ''}
+    <p>Votre conseiller référent IML est <strong>${data.agentName}</strong>${safeAgentEmail ? ` (<a href="mailto:${safeAgentEmail}">${safeAgentEmail}</a>)` : ''}.</p>
+    <p>Accéder à votre espace Coach : <a href="${loginUrl}">${loginUrl}</a></p>
+  `);
 
   return deliverMail({
     fromLabel: 'IML Digit',
@@ -624,78 +539,21 @@ export async function sendUserAccessEmail(data: UserAccessEmailData): Promise<Se
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');
 
-  const htmlContent = `
-    <!DOCTYPE html>
-    <html>
-      <head>
-        <meta charset="utf-8" />
-        <title>${subject}</title>
-        <style>
-          body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f8fafc; margin: 0; padding: 24px; color: #1e293b; }
-          .container { max-width: 580px; margin: 0 auto; background: #ffffff; border-radius: 16px; padding: 32px; border: 1px solid #e2e8f0; box-shadow: 0 10px 25px rgba(0,0,0,0.05); }
-          .header { border-bottom: 2px solid #f1f5f9; padding-bottom: 20px; margin-bottom: 24px; }
-          .logo { font-size: 22px; font-weight: 900; color: #0f172a; }
-          .badge { background: #e6fffa; color: #178578; font-weight: 700; font-size: 11px; padding: 4px 10px; border-radius: 9999px; float: right; }
-          h1 { font-size: 20px; font-weight: 800; color: #0f172a; margin-top: 0; }
-          .card { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 12px; padding: 20px; margin: 20px 0; }
-          .row { margin-bottom: 12px; font-size: 13px; }
-          .row:last-child { margin-bottom: 0; }
-          .label { color: #64748b; font-weight: 600; display: block; margin-bottom: 4px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; }
-          .value { color: #0f172a; font-weight: 700; font-size: 15px; }
-          .pwd-box { display: inline-block; background: #ffffff; border: 1px dashed #23c3b1; color: #0f172a; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 16px; font-weight: 800; padding: 8px 14px; border-radius: 8px; letter-spacing: 0.04em; }
-          .security-box { background: #fffbeb; border-left: 4px solid #f59e0b; padding: 14px; border-radius: 6px; font-size: 13px; color: #92400e; margin: 18px 0; line-height: 1.5; }
-          .footer { font-size: 12px; color: #94a3b8; text-align: center; margin-top: 28px; border-top: 1px solid #f1f5f9; padding-top: 18px; }
-        </style>
-      </head>
-      <body>
-        <div class="container">
-          <div class="header">
-            <span class="badge">ACCÈS SÉCURISÉ</span>
-            <div class="logo">iml digit<span style="color:#23c3b1;">.</span></div>
-          </div>
-          <h1>${data.isReset ? 'Réinitialisation de vos accès' : `Bienvenue sur votre espace ${roleDisplay}`}</h1>
-          <p>Bonjour <strong>${fullName}</strong>,</p>
-          <p>
-            ${data.isReset
-              ? 'La coordination IML Digit vient de réinitialiser votre mot de passe temporaire afin de vous permettre d\'accéder à votre espace.'
-              : `Votre compte ${roleDisplay} sur la plateforme officielle <strong>IML Digit</strong> vient d'être activé par la coordination de l'Incubateur Multisectoriel de Libreville.`
-            }
-          </p>
-
-          <div class="card">
-            <div class="row">
-              <span class="label">Adresse e-mail (identifiant de connexion)</span>
-              <span class="value">${data.email}</span>
-            </div>
-            <div class="row">
-              <span class="label">Mot de passe temporaire</span>
-              <span class="pwd-box">${safePassword}</span>
-            </div>
-          </div>
-
-          <div class="security-box">
-            <strong>Sécurité et première connexion :</strong><br/>
-            Ce mot de passe est provisoire. Dès votre première connexion sur la plateforme, il vous sera demandé de définir <strong>votre propre mot de passe personnel</strong> (minimum 12 caractères).
-          </div>
-
-          <div style="text-align: center; margin: 26px 0;">
-            <a href="${loginUrl}" style="display:inline-block; background-color:#23c3b1; color:#ffffff !important; font-weight:700; font-size:14px; padding:13px 26px; border-radius:10px; text-decoration:none;">
-              Ouvrir la plateforme IML Digit
-            </a>
-          </div>
-
-          <p style="font-size:12px; color:#64748b; text-align:center;">
-            Si le bouton ne fonctionne pas, copiez ce lien dans votre navigateur :<br/>
-            <a href="${loginUrl}" style="color:#0f766e;">${loginUrl}</a>
-          </p>
-
-          <div class="footer">
-            Plateforme IML Digit • Incubateur Multisectoriel de Libreville.
-          </div>
-        </div>
-      </body>
-    </html>
-  `;
+  const htmlContent = wrapCleanEmailHtml(`
+    <p>Bonjour <strong>${fullName}</strong>,</p>
+    <p>
+      ${data.isReset
+        ? 'La coordination IML Digit vient de réinitialiser votre mot de passe temporaire afin de vous permettre d\'accéder à votre espace.'
+        : `Votre compte ${roleDisplay} sur la plateforme IML Digit vient d'être préparé par la coordination de l'Incubateur Multisectoriel de Libreville.`
+      }
+    </p>
+    <ul style="padding-left: 18px; margin: 14px 0;">
+      <li><strong>Adresse e-mail (identifiant) :</strong> ${data.email}</li>
+      <li><strong>Mot de passe provisoire :</strong> <code>${safePassword}</code></li>
+    </ul>
+    <p>Ce mot de passe est provisoire : dès votre première connexion, il vous sera demandé de choisir votre propre mot de passe personnel (minimum 12 caractères).</p>
+    <p>Connexion à la plateforme : <a href="${loginUrl}">${loginUrl}</a></p>
+  `);
 
   return deliverMail({
     fromLabel: 'IML Digit',
@@ -727,54 +585,17 @@ export async function sendBeneficiaryWelcomeEmail(data: {
   const appBase = getAppBaseUrl();
   const trackUrl = `${appBase}/suivi?code=${encodeURIComponent(data.referenceCode || data.recipientEmail)}`;
 
-  const htmlContent = `
-    <!DOCTYPE html>
-    <html lang="fr">
-      <head>
-        <meta charset="utf-8" />
-        <title>${subject}</title>
-        <style>
-          body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f8fafc; margin: 0; padding: 24px; color: #1e293b; }
-          .container { max-width: 580px; margin: 0 auto; background: #ffffff; border-radius: 16px; padding: 32px; border: 1px solid #e2e8f0; box-shadow: 0 10px 25px rgba(0,0,0,0.05); }
-          .header { border-bottom: 2px solid #f1f5f9; padding-bottom: 18px; margin-bottom: 22px; }
-          .logo { font-size: 22px; font-weight: 900; color: #0f172a; }
-          .badge { background: #e6fffa; color: #178578; font-weight: 700; font-size: 11px; padding: 4px 10px; border-radius: 9999px; float: right; }
-          .card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 18px; margin: 18px 0; font-size: 13.5px; }
-          .row { margin-bottom: 8px; }
-          .row:last-child { margin-bottom: 0; }
-          .btn { display: inline-block; background-color: #23c3b1; color: #ffffff !important; font-weight: 700; font-size: 14px; padding: 12px 24px; border-radius: 10px; text-decoration: none; }
-          .footer { font-size: 12px; color: #94a3b8; text-align: center; margin-top: 26px; border-top: 1px solid #f1f5f9; padding-top: 16px; }
-        </style>
-      </head>
-      <body>
-        <div class="container">
-          <div class="header">
-            <span class="badge">DOSSIER ENREGISTRÉ</span>
-            <div class="logo">iml digit<span style="color:#23c3b1;">.</span></div>
-          </div>
-          <h2 style="margin-top:0; color:#0f172a; font-size:20px;">Bienvenue dans l'accompagnement IML Digit</h2>
-          <p style="font-size:14px; color:#334155; line-height:1.6;">
-            Bonjour <strong>${data.recipientName}</strong>,<br/>
-            Votre dossier bénéficiaire vient d'être créé par la coordination de l'Incubateur Multisectoriel de Libreville (IML Digit).
-          </p>
-          <div class="card">
-            ${data.referenceCode ? `<div class="row"><strong>N° de dossier :</strong> ${data.referenceCode}</div>` : ''}
-            ${data.projectName ? `<div class="row"><strong>Projet / Structure :</strong> ${data.projectName}</div>` : ''}
-            <div class="row"><strong>E-mail de suivi :</strong> ${data.recipientEmail}</div>
-          </div>
-          <p style="font-size:13.5px; color:#475569; line-height:1.6;">
-            Vous recevrez prochainement vos convocations d'entretien et le suivi de votre accompagnement directement à cette adresse.
-          </p>
-          <div style="text-align:center; margin: 24px 0;">
-            <a href="${trackUrl}" target="_blank" class="btn">Suivre mon dossier en ligne</a>
-          </div>
-          <div class="footer">
-            Incubateur Multisectoriel de Libreville • Immeuble Espace PME, Libreville, Gabon
-          </div>
-        </div>
-      </body>
-    </html>
-  `;
+  const htmlContent = wrapCleanEmailHtml(`
+    <p>Bonjour <strong>${data.recipientName}</strong>,</p>
+    <p>Votre dossier bénéficiaire vient d'être enregistré par la coordination de l'Incubateur Multisectoriel de Libreville (IML Digit).</p>
+    <ul style="padding-left: 18px; margin: 14px 0;">
+      ${data.referenceCode ? `<li><strong>N° de dossier :</strong> ${data.referenceCode}</li>` : ''}
+      ${data.projectName ? `<li><strong>Projet / Structure :</strong> ${data.projectName}</li>` : ''}
+      <li><strong>E-mail de suivi :</strong> ${data.recipientEmail}</li>
+    </ul>
+    <p>Vous recevrez prochainement vos convocations d'entretien et le suivi de votre accompagnement à cette adresse.</p>
+    <p>Suivre mon dossier en ligne : <a href="${trackUrl}">${trackUrl}</a></p>
+  `);
 
   return deliverMail({
     fromLabel: 'IML Digit',
@@ -848,164 +669,50 @@ export async function sendAppointmentNotificationEmail(data: AppointmentNotifica
       ? data.documents
           .map((d) => {
             const isVal = d.status === 'VALIDE';
-            const badge = isVal
-              ? `<span style="background:#dcfce7; color:#15803d; font-weight:700; font-size:11px; padding:2px 8px; border-radius:99px;">Validé</span>`
-              : `<span style="background:#fef3c7; color:#b45309; font-weight:700; font-size:11px; padding:2px 8px; border-radius:99px;">Reçu / En revue</span>`;
-            return `<li style="margin-bottom:6px; font-size:13px; color:#334155;"><strong>${d.title}</strong> ${d.category ? `<span style="color:#64748b;">(${d.category})</span>` : ''} — ${badge}</li>`;
+            const badge = isVal ? 'Validé' : 'Reçu / En revue';
+            return `<li style="margin-bottom:4px;"><strong>${d.title}</strong>${d.category ? ` (${d.category})` : ''} — ${badge}</li>`;
           })
           .join('')
-      : `<li style="font-size:13px; color:#334155;">Dossier administratif et fiche projet enregistrés auprès de la coordination IML Digit — <span style="background:#dcfce7; color:#15803d; font-weight:700; font-size:11px; padding:2px 8px; border-radius:99px;">Enregistré</span></li>`;
+      : `<li>Dossier administratif et fiche projet enregistrés auprès de la coordination IML Digit — Enregistré</li>`;
 
-  const htmlContent = `
-    <!DOCTYPE html>
-    <html lang="fr">
-      <head>
-        <meta charset="utf-8" />
-        <title>${subject}</title>
-        <style>
-          body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f8fafc; margin: 0; padding: 16px; color: #1e293b; }
-          .container { max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 18px; padding: 28px; border: 1px solid #e2e8f0; box-shadow: 0 10px 25px rgba(0,0,0,0.05); }
-          .header { border-bottom: 2px solid #f1f5f9; padding-bottom: 16px; margin-bottom: 20px; }
-          .logo { font-size: 24px; font-weight: 900; color: #0f172a; }
-          .card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 18px; margin: 18px 0; }
-          .detail-row { margin-bottom: 10px; font-size: 13.5px; line-height: 1.5; }
-          .label { color: #64748b; font-weight: 600; display: inline-block; width: 155px; }
-          .val { color: #0f172a; font-weight: 700; }
-          .video-box { background: #f0fdfa; border: 2px solid #14b8a6; border-radius: 14px; padding: 20px; margin: 22px 0; text-align: center; }
-          .onsite-box { background: #fff7ed; border: 2px solid #f97316; border-radius: 14px; padding: 20px; margin: 22px 0; }
-          .btn-video { display: inline-block; background-color: #f06553; color: #ffffff !important; font-weight: 800; font-size: 15px; padding: 14px 28px; border-radius: 12px; text-decoration: none; margin: 12px 0; box-shadow: 0 4px 12px rgba(240, 101, 83, 0.3); }
-          .btn-secondary { display: inline-block; background-color: #0f172a; color: #ffffff !important; font-weight: 700; font-size: 13px; padding: 10px 22px; border-radius: 10px; text-decoration: none; margin-top: 8px; }
-          .footer { font-size: 12px; color: #94a3b8; text-align: center; margin-top: 26px; border-top: 1px solid #f1f5f9; padding-top: 16px; line-height: 1.5; }
-        </style>
-      </head>
-      <body>
-        <div class="container">
-          <div class="header">
-            <span style="float:right; background:${isVideo ? '#ccfbf1' : '#ffedd5'}; color:${isVideo ? '#0f766e' : '#c2410c'}; font-weight:800; font-size:11px; padding:5px 12px; border-radius:999px; text-transform:uppercase;">
-              ${isVideo ? 'Entretien vidéo en ligne' : 'Entretien sur place'}
-            </span>
-            <div class="logo">iml digit<span style="color:#f06553;">.</span></div>
-          </div>
+  const htmlContent = wrapCleanEmailHtml(`
+    <p>Bonjour <strong>${data.recipientName}</strong>,</p>
+    <p>Vous trouverez ci-dessous la convocation à votre entretien d'accompagnement IML Digit ainsi que le récapitulatif de votre dossier.</p>
 
-          <h2 style="margin-top:0; color:#0f172a; font-size:20px;">Convocation officielle et récapitulatif de votre dossier</h2>
-          <p style="font-size:14px; color:#334155; line-height:1.6;">
-            Bonjour <strong>${data.recipientName}</strong>,<br/>
-            Vous trouverez ci-dessous les informations de votre dossier (état d'admission, pièces justificatives et convocation à votre entretien).
-          </p>
+    <p><strong>1. Détails de l'entretien (${isVideo ? 'Visioconférence en ligne' : 'Entretien sur place'}) :</strong></p>
+    <ul style="padding-left: 18px; margin: 10px 0;">
+      <li><strong>Date et heure :</strong> ${data.datetime} (${data.durationMinutes} min)</li>
+      <li><strong>Coach / Expert référent :</strong> ${data.coachName}${data.coachEmail ? ` (${data.coachEmail})` : ''}</li>
+      ${isVideo
+        ? `<li><strong>Lien direct visioconférence :</strong> <a href="${effectiveVideoUrl}">${effectiveVideoUrl}</a><br/><span style="color:#475569; font-size:13px;">Compatible iPhone (Safari), Android et ordinateur sans application ni mot de passe requis.</span></li>`
+        : `<li><strong>Lieu exact :</strong> ${cleanInPersonLocation}</li>`
+      }
+      ${data.notes ? `<li><strong>Objectifs et ordre du jour :</strong> ${data.notes}</li>` : ''}
+    </ul>
 
-          <!-- 1. ENCADRÉ PRINCIPAL : LIEN VIDÉO DIRECT OU ADRESSE SUR PLACE -->
-          ${isVideo ? `
-            <div class="video-box">
-              <div style="font-size:12px; font-weight:800; color:#0f766e; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:6px;">
-                Salon de visioconférence direct — Sans mot de passe requis
-              </div>
-              <div style="font-size:15px; font-weight:800; color:#0f172a; margin-bottom:10px;">
-                ${data.datetime} (${data.durationMinutes} min)
-              </div>
-              <a href="${effectiveVideoUrl}" target="_blank" class="btn-video">
-                Rejoindre l'entretien vidéo
-              </a>
-              <div style="margin-top:12px; font-size:12.5px; color:#334155; word-break:break-all; background:#ffffff; padding:10px 12px; border-radius:8px; border:1px solid #99f6e4;">
-                <strong>Lien direct à ouvrir sur votre téléphone ou ordinateur :</strong><br/>
-                <a href="${effectiveVideoUrl}" target="_blank" style="color:#0d9488; font-weight:700;">${effectiveVideoUrl}</a>
-                <div style="margin-top:6px; font-size:11.5px; color:#475569; word-break:normal;">
-                  Compatible iPhone (Safari), Android et ordinateur sans application à installer.
-                </div>
-              </div>
-            </div>
-          ` : `
-            <div class="onsite-box">
-              <div style="font-size:12px; font-weight:800; color:#c2410c; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:6px;">
-                Convocation en présentiel — Siège IML Digit
-              </div>
-              <div style="font-size:15px; font-weight:800; color:#0f172a; margin-bottom:10px;">
-                ${data.datetime} (${data.durationMinutes} min)
-              </div>
-              <div style="font-size:13.5px; color:#1e293b; background:#ffffff; padding:12px 14px; border-radius:10px; border:1px solid #fed7aa; margin-bottom:12px;">
-                <strong>Lieu exact de l'entretien :</strong><br/>
-                ${cleanInPersonLocation}
-              </div>
-              <div style="font-size:12.5px; color:#7c2d12; line-height:1.6;">
-                <strong>Pièces à présenter le jour du rendez-vous :</strong>
-                <ul style="margin:6px 0 0 0; padding-left:18px;">
-                  <li>Votre pièce d'identité en cours de validité</li>
-                  <li>Vos documents de projet (Business Plan, présentation ou statuts si disponibles)</li>
-                  <li>Cette convocation (sur téléphone ou imprimée)</li>
-                </ul>
-              </div>
-            </div>
-          `}
+    ${!isVideo ? `
+      <p><strong>Pièces à présenter le jour du rendez-vous :</strong></p>
+      <ul style="padding-left: 18px; margin: 8px 0;">
+        <li>Votre pièce d'identité en cours de validité</li>
+        <li>Vos documents de projet (Business Plan, présentation ou statuts si disponibles)</li>
+        <li>Cette convocation (sur téléphone ou imprimée)</li>
+      </ul>
+    ` : ''}
 
-          <!-- 2. DÉTAILS DU RENDEZ-VOUS & DU COACH -->
-          <div class="card">
-            <div style="font-size:12px; font-weight:800; text-transform:uppercase; color:#0f766e; letter-spacing:0.5px; margin-bottom:12px;">
-              1. Détails de votre entretien
-            </div>
-            <div class="detail-row">
-              <span class="label">Date et heure :</span>
-              <span class="val">${data.datetime}</span>
-            </div>
-            <div class="detail-row">
-              <span class="label">Durée prévue :</span>
-              <span class="val">${data.durationMinutes} minutes</span>
-            </div>
-            <div class="detail-row">
-              <span class="label">Coach / Expert :</span>
-              <span class="val">${data.coachName}${data.coachEmail ? ` (${data.coachEmail})` : ''}</span>
-            </div>
-            <div class="detail-row">
-              <span class="label">${isVideo ? 'Modalité :' : 'Lieu sur place :'}</span>
-              <span class="val">${isVideo ? 'En ligne par visioconférence (lien ci-dessus)' : cleanInPersonLocation}</span>
-            </div>
-            ${data.notes ? `
-            <div style="margin-top:12px; padding-top:10px; border-top:1px dashed #cbd5e1; font-size:13px; color:#334155;">
-              <strong>Ordre du jour et objectifs :</strong><br/>
-              ${data.notes}
-            </div>` : ''}
-          </div>
+    <p><strong>2. État de votre dossier et pièces déposées :</strong></p>
+    <ul style="padding-left: 18px; margin: 10px 0;">
+      ${data.referenceCode ? `<li><strong>N° de dossier :</strong> ${data.referenceCode}</li>` : ''}
+      ${data.companyName ? `<li><strong>Projet / Structure :</strong> ${data.companyName}</li>` : ''}
+      <li><strong>Statut du dossier :</strong> ${statusLabel}</li>
+    </ul>
+    <p><strong>Pièces rattachées :</strong></p>
+    <ul style="padding-left: 18px; margin: 8px 0;">
+      ${docsListHtml}
+    </ul>
 
-          <!-- 3. ÉTAT COMPLET DU DOSSIER : ADMISSION & DOCUMENTS -->
-          <div class="card">
-            <div style="font-size:12px; font-weight:800; text-transform:uppercase; color:#f06553; letter-spacing:0.5px; margin-bottom:12px;">
-              2. État de votre dossier et documents déposés
-            </div>
-            ${data.referenceCode ? `
-            <div class="detail-row">
-              <span class="label">N° de dossier :</span>
-              <span class="val">${data.referenceCode}</span>
-            </div>` : ''}
-            ${data.companyName ? `
-            <div class="detail-row">
-              <span class="label">Projet / Structure :</span>
-              <span class="val">${data.companyName}</span>
-            </div>` : ''}
-            <div class="detail-row">
-              <span class="label">Statut du dossier :</span>
-              <span class="val" style="color:#0f766e;">${statusLabel}</span>
-            </div>
-            <div style="margin-top:12px; padding-top:10px; border-top:1px dashed #cbd5e1;">
-              <strong style="font-size:12.5px; color:#475569; display:block; margin-bottom:6px;">Pièces et documents rattachés :</strong>
-              <ul style="margin:0; padding-left:18px;">
-                ${docsListHtml}
-              </ul>
-            </div>
-          </div>
-
-          <div style="text-align:center; margin-top:20px;">
-            <a href="${trackUrl}" target="_blank" class="btn-secondary">
-              Consulter l'avancement visuel de mon dossier en ligne →
-            </a>
-          </div>
-
-          <div class="footer">
-            <strong>Incubateur & Accélérateur d'Entreprises IML Digit</strong><br/>
-            Immeuble Espace PME, Quartier Awendjé, Libreville, Gabon<br/>
-            En cas d'empêchement, répondez directement à cet e-mail pour prévenir votre coach référent.
-          </div>
-        </div>
-      </body>
-    </html>
-  `;
+    <p>Consulter l'avancement de votre dossier en ligne : <a href="${trackUrl}">${trackUrl}</a></p>
+    <p style="font-size:13px; color:#475569;">En cas d'empêchement, répondez simplement à cet e-mail.</p>
+  `);
 
   const plainText = [
     `Bonjour ${data.recipientName},`,
@@ -1343,147 +1050,45 @@ export async function sendApplicationDecisionEmail(data: ApplicationDecisionEmai
 
   const docsHtml =
     data.documents && data.documents.length > 0
-      ? `<div style="margin-top:12px; padding-top:10px; border-top:1px dashed #cbd5e1;">
-          <strong style="font-size:12.5px; color:#475569; display:block; margin-bottom:6px;">📄 Pièces & Documents validés au dossier :</strong>
-          <ul style="margin:0; padding-left:18px; font-size:13px; color:#334155;">
-            ${data.documents.map((d) => `<li><strong>${d.title}</strong> — <span style="color:#15803d; font-weight:700;">✓ Enregistré</span></li>`).join('')}
-          </ul>
-        </div>`
+      ? `<p><strong>Pièces et documents au dossier :</strong></p>
+         <ul style="padding-left: 18px; margin: 8px 0;">
+           ${data.documents.map((d) => `<li><strong>${d.title}</strong> — Enregistré</li>`).join('')}
+         </ul>`
       : '';
 
-  const htmlContent = `
-    <!DOCTYPE html>
-    <html>
-      <head>
-        <meta charset="utf-8" />
-        <title>${subject}</title>
-        <style>
-          body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background-color: #f8fafc; margin: 0; padding: 24px; color: #1e293b; }
-          .container { max-width: 580px; margin: 0 auto; background: #ffffff; border-radius: 16px; padding: 36px; border: 1px solid #e2e8f0; box-shadow: 0 10px 25px rgba(0,0,0,0.05); }
-          .header { border-bottom: 2px solid #f1f5f9; padding-bottom: 18px; margin-bottom: 24px; display: flex; justify-content: space-between; align-items: center; }
-          .logo { font-size: 22px; font-weight: 900; color: #0f172a; }
-          .badge-accepted { background: #dcfce7; color: #15803d; font-weight: 800; font-size: 11px; padding: 5px 12px; border-radius: 9999px; text-transform: uppercase; }
-          .badge-rejected { background: #f1f5f9; color: #64748b; font-weight: 800; font-size: 11px; padding: 5px 12px; border-radius: 9999px; text-transform: uppercase; }
-          h1 { font-size: 20px; font-weight: 800; color: #0f172a; margin-top: 0; line-height: 1.3; }
-          .card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px; margin: 20px 0; }
-          .detail-row { margin-bottom: 8px; font-size: 13.5px; }
-          .label { color: #64748b; font-weight: 500; display: inline-block; width: 145px; }
-          .val { color: #0f172a; font-weight: 700; }
-          .btn-primary { display: inline-block; background-color: ${isAccepted ? '#10b981' : '#0f172a'}; color: #ffffff !important; font-weight: 800; font-size: 14px; padding: 12px 28px; border-radius: 9999px; text-decoration: none; margin: 16px 0; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
-          .steps-box { background: #ecfdf5; border-left: 4px solid #10b981; padding: 16px; border-radius: 8px; font-size: 13px; color: #065f46; margin: 18px 0; }
-          .rejected-box { background: #f8fafc; border-left: 4px solid #94a3b8; padding: 16px; border-radius: 8px; font-size: 13px; color: #475569; margin: 18px 0; }
-          .footer { font-size: 12px; color: #94a3b8; text-align: center; margin-top: 28px; border-top: 1px solid #f1f5f9; padding-top: 18px; line-height: 1.5; }
-        </style>
-      </head>
-      <body>
-        <div class="container">
-          <div class="header">
-            <div class="logo">iml digit<span style="color:#f06553;">.</span></div>
-            <span class="${isAccepted ? 'badge-accepted' : 'badge-rejected'}">
-              ${isAccepted ? 'Candidature Retenue' : 'Décision du Comité'}
-            </span>
-          </div>
-
-          ${isAccepted ? `
-            <h1>Votre dossier est retenu, ${data.recipientName}</h1>
-            <p style="font-size:14px; line-height:1.6; color:#334155;">
-              Le <strong>Comité de sélection et la Direction de l'incubateur IML Digit</strong> ont le plaisir de vous annoncer que votre dossier a été officiellement <strong>admis</strong> au sein de notre programme d'incubation et d'accompagnement.
-            </p>
-
-            <div class="card">
-              <div class="detail-row">
-                <span class="label">N° de Dossier :</span>
-                <span class="val">${data.referenceCode}</span>
-              </div>
-              <div class="detail-row">
-                <span class="label">Structure / Projet :</span>
-                <span class="val">${data.companyName}</span>
-              </div>
-              <div class="detail-row">
-                <span class="label">Bénéficiaire :</span>
-                <span class="val">${data.recipientName}</span>
-              </div>
-              ${data.coachName ? `
-              <div class="detail-row">
-                <span class="label">Coach Référent :</span>
-                <span class="val">${data.coachName}</span>
-              </div>` : ''}
-              <div class="detail-row">
-                <span class="label">Décision finale :</span>
-                <span class="val" style="color:#10b981;">✅ Admis en cohorte d'accompagnement</span>
-              </div>
-              ${docsHtml}
-            </div>
-
-            ${data.appointmentDatetime ? `
-            <div style="background:#f0fdfa; border:2px solid #14b8a6; border-radius:12px; padding:16px; margin:18px 0;">
-              <strong style="color:#0f766e; font-size:13.5px; display:block; margin-bottom:6px;">📅 Votre prochain rendez-vous d'entretien :</strong>
-              <div style="font-size:14px; font-weight:700; color:#0f172a; margin-bottom:6px;">${data.appointmentDatetime}</div>
-              ${extractedVideo
-                ? `<a href="${extractedVideo}" target="_blank" style="display:inline-block; background:#f06553; color:#ffffff !important; font-weight:800; font-size:13px; padding:10px 20px; border-radius:8px; text-decoration:none; margin-top:6px;">🎥 Rejoindre l'entretien vidéo en direct</a>
-                   <div style="font-size:12px; color:#0f766e; margin-top:6px;">Lien direct : ${extractedVideo}</div>`
-                : `<div style="font-size:13px; color:#334155;">📍 Lieu : ${data.appointmentLocation || 'Siège IML Digit - Espace PME, Libreville'}</div>`
-              }
-            </div>` : ''}
-
-            <div class="steps-box">
-              <strong style="display:block; margin-bottom:6px;">🚀 Vos prochaines étapes d'intégration :</strong>
-              1. Toutes vos convocations (avec lien vidéo direct ou lieu sur place) vous sont envoyées directement par e-mail.<br/>
-              2. Définition de votre feuille de route avec votre Coach référent.<br/>
-              3. Démarrage des séances de diagnostic, mentorat et accès aux ateliers.
-            </div>
-
-            <div style="text-align:center; margin: 24px 0;">
-              <a href="${trackUrl}" class="btn-primary">Consulter l'état de mon dossier →</a>
-            </div>
-          ` : `
-            <h1>Information concernant votre candidature</h1>
-            <p style="font-size:14px; line-height:1.6; color:#334155;">
-              Bonjour <strong>${data.recipientName}</strong>,<br/><br/>
-              Nous tenons à vous remercier sincèrement pour l'intérêt que vous portez à l'incubateur <strong>IML Digit</strong> et pour le temps consacré à la présentation de votre projet <strong>${data.companyName}</strong>.
-            </p>
-
-            <div class="card">
-              <div class="detail-row">
-                <span class="label">N° de Dossier :</span>
-                <span class="val">${data.referenceCode}</span>
-              </div>
-              <div class="detail-row">
-                <span class="label">Projet :</span>
-                <span class="val">${data.companyName}</span>
-              </div>
-              <div class="detail-row">
-                <span class="label">Statut :</span>
-                <span class="val" style="color:#64748b;">Non retenu pour cette cohorte</span>
-              </div>
-            </div>
-
-            <div class="rejected-box">
-              Après examen attentif de l'ensemble des candidatures et compte tenu du nombre limité de places disponibles pour cette session, le Comité de sélection n'a malheureusement pas pu retenir votre dossier pour cette cohorte.<br/><br/>
-              Cette décision ne remet nullement en question la valeur de votre initiative. Nous vous encourageons chaleureusement à poursuivre la maturation de votre projet et à <strong>repostuler lors de notre prochain appel à candidatures</strong>.
-            </div>
-
-            <div style="text-align:center; margin: 24px 0;">
-              <a href="${trackUrl}" class="btn-primary">Consulter mon espace de suivi →</a>
-            </div>
-          `}
-
-          ${data.notes ? `
-            <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:14px; font-size:12.5px; color:#475569; margin-top:16px;">
-              <strong>Observation du Comité :</strong><br/>
-              ${data.notes}
-            </div>
-          ` : ''}
-
-          <div class="footer">
-            <strong>Incubateur & Accélérateur d'Entreprises IML Digit</strong><br/>
-            Immeuble Espace PME, Quartier Awendjé, Libreville, Gabon<br/>
-            Ceci est un message officiel transmis suite aux délibérations du Comité de sélection.
-          </div>
-        </div>
-      </body>
-    </html>
-  `;
+  const htmlContent = wrapCleanEmailHtml(
+    isAccepted
+      ? `
+        <p>Bonjour <strong>${data.recipientName}</strong>,</p>
+        <p>Le Comité de sélection et la Direction de l'incubateur IML Digit ont le plaisir de vous informer que votre dossier a été <strong>retenu</strong> au sein de notre programme d'accompagnement.</p>
+        <ul style="padding-left: 18px; margin: 12px 0;">
+          <li><strong>N° de dossier :</strong> ${data.referenceCode}</li>
+          <li><strong>Structure / Projet :</strong> ${data.companyName}</li>
+          ${data.coachName ? `<li><strong>Coach référent :</strong> ${data.coachName}</li>` : ''}
+          <li><strong>Décision :</strong> Admis en cohorte d'accompagnement</li>
+        </ul>
+        ${docsHtml}
+        ${data.appointmentDatetime ? `
+          <p>
+            <strong>Votre prochain entretien :</strong> ${data.appointmentDatetime}<br/>
+            ${extractedVideo
+              ? `<strong>Lien visioconférence :</strong> <a href="${extractedVideo}">${extractedVideo}</a>`
+              : `<strong>Lieu :</strong> ${data.appointmentLocation || 'Siège IML Digit - Espace PME, Libreville'}`
+            }
+          </p>
+        ` : ''}
+        ${data.notes ? `<p><strong>Observation du Comité :</strong><br/>${data.notes}</p>` : ''}
+        <p>Consulter l'état de votre dossier : <a href="${trackUrl}">${trackUrl}</a></p>
+      `
+      : `
+        <p>Bonjour <strong>${data.recipientName}</strong>,</p>
+        <p>Nous vous remercions pour l'intérêt porté à l'incubateur IML Digit et pour la présentation de votre projet <strong>${data.companyName}</strong> (Dossier ${data.referenceCode}).</p>
+        <p>Après examen de l'ensemble des candidatures pour cette cohorte, le Comité de sélection n'a malheureusement pas pu retenir votre dossier pour cette session.</p>
+        <p>Nous vous encourageons à poursuivre la maturation de votre projet et à candidater lors de la prochaine session.</p>
+        ${data.notes ? `<p><strong>Observation du Comité :</strong><br/>${data.notes}</p>` : ''}
+        <p>Consulter votre espace de suivi : <a href="${trackUrl}">${trackUrl}</a></p>
+      `
+  );
 
   return deliverMail({
     fromLabel: 'IML Digit',
@@ -1520,53 +1125,22 @@ export async function sendApplicationSubmittedEmail(data: ApplicationSubmittedEm
 
   const docsHtml =
     data.documents && data.documents.length > 0
-      ? data.documents.map((d) => `<li style="margin-bottom:4px;"><strong>${d.title}</strong> (${d.category || 'Document projet'}) — <span style="color:#15803d; font-weight:700;">✓ Reçu</span></li>`).join('')
-      : `<li>Fiche projet & Formulaire de candidature — <span style="color:#15803d; font-weight:700;">✓ Enregistrés</span></li>`;
+      ? data.documents.map((d) => `<li><strong>${d.title}</strong> (${d.category || 'Document projet'}) — Reçu</li>`).join('')
+      : `<li>Fiche projet et formulaire de candidature — Enregistrés</li>`;
 
-  const htmlContent = `
-    <!DOCTYPE html>
-    <html lang="fr">
-      <head>
-        <meta charset="utf-8" />
-        <title>${subject}</title>
-      </head>
-      <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background-color: #f8fafc; margin: 0; padding: 20px; color: #1e293b;">
-        <div style="max-width: 580px; margin: 0 auto; background: #ffffff; border-radius: 16px; padding: 32px; border: 1px solid #e2e8f0;">
-          <div style="border-bottom: 2px solid #f1f5f9; padding-bottom: 16px; margin-bottom: 20px;">
-            <span style="float:right; background:#e0f2fe; color:#0369a1; font-weight:800; font-size:11px; padding:4px 10px; border-radius:99px;">DOSSIER ENREGISTRÉ</span>
-            <div style="font-size: 22px; font-weight: 900; color: #0f172a;">iml digit<span style="color:#f06553;">.</span></div>
-          </div>
-
-          <h2 style="margin-top:0; color:#0f172a;">Accusé de réception officiel de votre dossier</h2>
-          <p style="font-size:14px; line-height:1.6; color:#334155;">
-            Bonjour <strong>${data.recipientName}</strong>,<br/>
-            Votre dossier de candidature pour <strong>${data.companyName}</strong> a bien été réceptionné par l'incubateur IML Digit.
-          </p>
-
-          <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:18px; margin:18px 0; font-size:13.5px;">
-            <div style="margin-bottom:8px;"><strong>Numéro officiel de dossier :</strong> <span style="color:#f06553; font-weight:800;">${data.referenceCode}</span></div>
-            <div style="margin-bottom:8px;"><strong>Structure / Projet :</strong> ${data.companyName}</div>
-            <div style="margin-bottom:8px;"><strong>Format d'entretien souhaité :</strong> ${isVideoPref ? 'En ligne (Visioconférence)' : 'Sur place (Siège IML Digit - Espace PME)'}</div>
-            <div style="margin-top:12px; padding-top:10px; border-top:1px dashed #cbd5e1;">
-              <strong>Documents réceptionnés :</strong>
-              <ul style="margin:6px 0 0 0; padding-left:18px;">${docsHtml}</ul>
-            </div>
-          </div>
-
-          <div style="background:#f0fdf4; border-left:4px solid #10b981; padding:14px; border-radius:8px; font-size:13px; color:#065f46; margin:18px 0;">
-            <strong>Suite de votre parcours par e-mail :</strong><br/>
-            Dès que notre équipe fixe votre entretien d'évaluation ou valide vos documents, vous recevrez directement par e-mail votre convocation contenant le lien vidéo ou l'adresse sur place, ainsi que votre décision d'admission.
-          </div>
-
-          <div style="text-align:center; margin:22px 0;">
-            <a href="${trackUrl}" style="display:inline-block; background:#0f172a; color:#ffffff !important; font-weight:700; font-size:13.5px; padding:12px 24px; border-radius:10px; text-decoration:none;">
-              Consulter le statut de mon dossier (${data.referenceCode}) →
-            </a>
-          </div>
-        </div>
-      </body>
-    </html>
-  `;
+  const htmlContent = wrapCleanEmailHtml(`
+    <p>Bonjour <strong>${data.recipientName}</strong>,</p>
+    <p>Votre dossier de candidature pour <strong>${data.companyName}</strong> a bien été réceptionné par l'incubateur IML Digit.</p>
+    <ul style="padding-left: 18px; margin: 12px 0;">
+      <li><strong>Numéro de dossier :</strong> ${data.referenceCode}</li>
+      <li><strong>Structure / Projet :</strong> ${data.companyName}</li>
+      <li><strong>Format d'entretien souhaité :</strong> ${isVideoPref ? 'En ligne (Visioconférence)' : 'Sur place (Siège IML Digit - Espace PME)'}</li>
+    </ul>
+    <p><strong>Documents réceptionnés :</strong></p>
+    <ul style="padding-left: 18px; margin: 8px 0;">${docsHtml}</ul>
+    <p>Dès que notre équipe fixera votre entretien ou mettra à jour votre dossier, vous recevrez vos informations directement à cette adresse e-mail.</p>
+    <p>Suivre mon dossier en ligne : <a href="${trackUrl}">${trackUrl}</a></p>
+  `);
 
   return deliverMail({
     fromLabel: 'IML Digit',
