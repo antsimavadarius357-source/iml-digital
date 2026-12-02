@@ -1,50 +1,51 @@
 import { Loader2 } from 'lucide-react';
-import { lazy, Suspense } from 'react';
+import { Suspense } from 'react';
 import { Navigate, Route, Routes, Link, useLocation } from 'react-router-dom';
 import type { ReactNode } from 'react';
 import PublicLayout from '../components/layout/PublicLayout';
 import { useAuth } from '../features/auth/AuthContext';
 import LandingPage from '../features/public/LandingPage';
+import LoginPage from '../features/auth/LoginPage';
+import CoachLoginPage from '../features/auth/CoachLoginPage';
+import { lazyWithRetry } from '../lib/chunkRecovery';
 
-// Lazy loading des pages et de l'espace connecté pour des performances maximales et un chargement initial ultra-rapide
-const AppLayout = lazy(() => import('../components/layout/AppLayout'));
-const ChangePasswordPage = lazy(() => import('../features/auth/ChangePasswordPage'));
-const LoginPage = lazy(() => import('../features/auth/LoginPage'));
-const CoachLoginPage = lazy(() => import('../features/auth/CoachLoginPage'));
-const DashboardPage = lazy(() => import('../features/dashboard/DashboardPage'));
-const DirectorDashboardPage = lazy(() => import('../features/director/DirectorDashboardPage'));
-const BeneficiariesPage = lazy(() => import('../features/beneficiaries/BeneficiariesPage'));
-const BeneficiaryFormPage = lazy(() => import('../features/beneficiaries/BeneficiaryFormPage'));
-const BeneficiaryDetailPage = lazy(() => import('../features/beneficiaries/BeneficiaryDetailPage'));
-const BeneficiaryEditPage = lazy(() => import('../features/beneficiaries/BeneficiaryEditPage'));
-const ApplicationsPage = lazy(() => import('../features/applications/ApplicationsPage'));
-const ApplicationDetailPage = lazy(() => import('../features/applications/ApplicationDetailPage'));
-const AppointmentsPage = lazy(() => import('../features/appointments/AppointmentsPage'));
-const DocumentsPage = lazy(() => import('../features/documents/DocumentsPage'));
-const UsersPage = lazy(() => import('../features/users/UsersPage'));
-const CoachesPage = lazy(() => import('../features/coaches/CoachesPage'));
-const CoachDetailPage = lazy(() => import('../features/coaches/CoachDetailPage'));
-const GroupsPage = lazy(() => import('../features/groups/GroupsPage'));
-const ContactsPage = lazy(() => import('../features/contacts/ContactsPage'));
-const CoachMessagesPage = lazy(() => import('../features/messages/CoachMessagesPage'));
-const FollowUpNotesPage = lazy(() => import('../features/notes/FollowUpNotesPage'));
+// Lazy loading des pages et de l'espace connecté avec récupération automatique en cas de nouveau déploiement
+const AppLayout = lazyWithRetry(() => import('../components/layout/AppLayout'));
+const ChangePasswordPage = lazyWithRetry(() => import('../features/auth/ChangePasswordPage'));
+const DashboardPage = lazyWithRetry(() => import('../features/dashboard/DashboardPage'));
+const DirectorDashboardPage = lazyWithRetry(() => import('../features/director/DirectorDashboardPage'));
+const BeneficiariesPage = lazyWithRetry(() => import('../features/beneficiaries/BeneficiariesPage'));
+const BeneficiaryFormPage = lazyWithRetry(() => import('../features/beneficiaries/BeneficiaryFormPage'));
+const BeneficiaryDetailPage = lazyWithRetry(() => import('../features/beneficiaries/BeneficiaryDetailPage'));
+const BeneficiaryEditPage = lazyWithRetry(() => import('../features/beneficiaries/BeneficiaryEditPage'));
+const ApplicationsPage = lazyWithRetry(() => import('../features/applications/ApplicationsPage'));
+const ApplicationDetailPage = lazyWithRetry(() => import('../features/applications/ApplicationDetailPage'));
+const AppointmentsPage = lazyWithRetry(() => import('../features/appointments/AppointmentsPage'));
+const DocumentsPage = lazyWithRetry(() => import('../features/documents/DocumentsPage'));
+const UsersPage = lazyWithRetry(() => import('../features/users/UsersPage'));
+const CoachesPage = lazyWithRetry(() => import('../features/coaches/CoachesPage'));
+const CoachDetailPage = lazyWithRetry(() => import('../features/coaches/CoachDetailPage'));
+const GroupsPage = lazyWithRetry(() => import('../features/groups/GroupsPage'));
+const ContactsPage = lazyWithRetry(() => import('../features/contacts/ContactsPage'));
+const CoachMessagesPage = lazyWithRetry(() => import('../features/messages/CoachMessagesPage'));
+const FollowUpNotesPage = lazyWithRetry(() => import('../features/notes/FollowUpNotesPage'));
 
 // Pages publiques secondaires
-const OffresPage = lazy(() => import('../features/public/OffresPage'));
-const TarifsPage = lazy(() => import('../features/public/TarifsPage'));
-const OutilsGratuitsPage = lazy(() => import('../features/public/OutilsGratuitsPage'));
-const ComparatifsPage = lazy(() => import('../features/public/ComparatifsPage'));
-const GuidesPage = lazy(() => import('../features/public/GuidesPage'));
-const ModelesPage = lazy(() => import('../features/public/ModelesPage'));
-const WebinairesPage = lazy(() => import('../features/public/WebinairesPage'));
-const SolutionsDetailPage = lazy(() => import('../features/public/SolutionsDetailPage'));
-const FonctionnalitesPage = lazy(() => import('../features/public/FonctionnalitesPage'));
-const ContactPage = lazy(() => import('../features/public/ContactPage'));
-const PublicApplicationPage = lazy(() => import('../features/public/PublicApplicationPage'));
-const SuiviCandidaturePage = lazy(() => import('../features/public/SuiviCandidaturePage'));
-const PublicCertificatePage = lazy(() => import('../features/public/PublicCertificatePage'));
-const SallePage = lazy(() => import('../features/public/SallePage'));
-const VisioRoomPage = lazy(() => import('../features/visio/VisioRoomPage'));
+const OffresPage = lazyWithRetry(() => import('../features/public/OffresPage'));
+const TarifsPage = lazyWithRetry(() => import('../features/public/TarifsPage'));
+const OutilsGratuitsPage = lazyWithRetry(() => import('../features/public/OutilsGratuitsPage'));
+const ComparatifsPage = lazyWithRetry(() => import('../features/public/ComparatifsPage'));
+const GuidesPage = lazyWithRetry(() => import('../features/public/GuidesPage'));
+const ModelesPage = lazyWithRetry(() => import('../features/public/ModelesPage'));
+const WebinairesPage = lazyWithRetry(() => import('../features/public/WebinairesPage'));
+const SolutionsDetailPage = lazyWithRetry(() => import('../features/public/SolutionsDetailPage'));
+const FonctionnalitesPage = lazyWithRetry(() => import('../features/public/FonctionnalitesPage'));
+const ContactPage = lazyWithRetry(() => import('../features/public/ContactPage'));
+const PublicApplicationPage = lazyWithRetry(() => import('../features/public/PublicApplicationPage'));
+const SuiviCandidaturePage = lazyWithRetry(() => import('../features/public/SuiviCandidaturePage'));
+const PublicCertificatePage = lazyWithRetry(() => import('../features/public/PublicCertificatePage'));
+const SallePage = lazyWithRetry(() => import('../features/public/SallePage'));
+const VisioRoomPage = lazyWithRetry(() => import('../features/visio/VisioRoomPage'));
 
 const PageLoader = () => (
   <div className="min-h-[50vh] flex items-center justify-center">

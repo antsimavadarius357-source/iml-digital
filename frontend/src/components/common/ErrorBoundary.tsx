@@ -1,5 +1,6 @@
 import React, { Component, type ReactNode } from 'react';
-import { AlertTriangle, RotateCcw, Home } from 'lucide-react';
+import { AlertTriangle, RotateCcw, Home, Loader2 } from 'lucide-react';
+import { isChunkLoadError, reloadOnceForChunkUpdate } from '../../lib/chunkRecovery';
 
 interface Props {
   children: ReactNode;
@@ -8,34 +9,58 @@ interface Props {
 interface State {
   hasError: boolean;
   error: Error | null;
+  isUpdating: boolean;
 }
 
 export default class ErrorBoundary extends Component<Props, State> {
   public state: State = {
     hasError: false,
     error: null,
+    isUpdating: false,
   };
 
   public static getDerivedStateFromError(error: Error): State {
-    return { hasError: true, error };
+    return { hasError: true, error, isUpdating: isChunkLoadError(error) };
   }
 
   public componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
     console.error('ErrorBoundary a intercepté une erreur :', error, errorInfo);
+    if (isChunkLoadError(error)) {
+      const reloading = reloadOnceForChunkUpdate();
+      if (!reloading && this.state.isUpdating) {
+        this.setState({ isUpdating: false });
+      }
+    }
   }
 
   private handleReset = () => {
-    this.setState({ hasError: false, error: null });
+    this.setState({ hasError: false, error: null, isUpdating: false });
     window.location.reload();
   };
 
   private handleGoHome = () => {
-    this.setState({ hasError: false, error: null });
+    this.setState({ hasError: false, error: null, isUpdating: false });
     window.location.href = '/tableau-de-bord';
   };
 
   public render() {
     if (this.state.hasError) {
+      if (this.state.isUpdating) {
+        return (
+          <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+            <div className="max-w-sm w-full bg-white rounded-2xl border border-slate-200 shadow-lg p-8 text-center">
+              <Loader2 className="size-8 animate-spin text-[#23c3b1] mx-auto mb-4" />
+              <h1 className="text-lg font-bold text-slate-800 mb-1">
+                Mise à jour de l&apos;application en cours...
+              </h1>
+              <p className="text-xs text-slate-500">
+                Actualisation automatique vers la dernière version d&apos;IML Digit.
+              </p>
+            </div>
+          </div>
+        );
+      }
+
       return (
         <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
           <div className="max-w-md w-full bg-white rounded-2xl border border-slate-200 shadow-xl p-8 text-center animate-in fade-in zoom-in-95 duration-200">

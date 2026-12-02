@@ -6,6 +6,15 @@ import './index.css';
 import AppRoutes from './routes/AppRoutes';
 import { AuthProvider } from './features/auth/AuthContext';
 import ErrorBoundary from './components/common/ErrorBoundary';
+import { reloadOnceForChunkUpdate } from './lib/chunkRecovery';
+
+// Recharge automatiquement lorsqu'un déploiement remplace des chunks JS en arrière-plan
+if (typeof window !== 'undefined') {
+  window.addEventListener('vite:preloadError', (event) => {
+    event.preventDefault();
+    reloadOnceForChunkUpdate();
+  });
+}
 
 // Protection globale contre les extensions de traduction (Google/Edge Translate, extensions DOM)
 // qui modifient les nœuds de texte et provoquent NotFoundError: Failed to execute 'removeChild' on 'Node'
