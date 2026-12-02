@@ -72,13 +72,33 @@ function getSender(label: string = 'IML Digit'): string {
   return `"${cleanLabel}" <no-reply@imldigit.com>`;
 }
 
+export function isBrevoConfigured(): boolean {
+  const apiKey = (process.env.BREVO_API_KEY || '').trim();
+  const senderEmail = (process.env.BREVO_SENDER_EMAIL || process.env.SMTP_USER || process.env.GMAIL_USER || '').trim();
+  return Boolean(apiKey && senderEmail);
+}
+
 export function isSmtpConfigured(): boolean {
+  if (isBrevoConfigured()) return true;
   const user = (process.env.SMTP_USER || process.env.GMAIL_USER || '').trim();
   const rawPass = process.env.SMTP_PASS || process.env.GMAIL_PASS || '';
   return Boolean(user && rawPass.trim());
 }
 
 export function getSmtpInfo() {
+  if (isBrevoConfigured()) {
+    const senderEmail = (process.env.BREVO_SENDER_EMAIL || process.env.SMTP_USER || process.env.GMAIL_USER || '').trim();
+    const maskedSender = senderEmail ? senderEmail.replace(/^(.)(.*)(@.*)$/, (_, a, _b, c) => `${a}***${c}`) : null;
+    return {
+      isConfigured: true,
+      mode: 'real',
+      host: 'api.brevo.com (HTTPS)',
+      port: 443,
+      user: maskedSender,
+      from: `"IML Digit" <${senderEmail}>`,
+      relay: 'https://api.brevo.com/v3/smtp/email',
+    };
+  }
   const user = (process.env.SMTP_USER || process.env.GMAIL_USER || '').trim();
   const rawPass = process.env.SMTP_PASS || process.env.GMAIL_PASS || '';
   const isConfigured = Boolean(user && rawPass.trim());
@@ -98,7 +118,8 @@ export function getSmtpInfo() {
 
 /**
  * Envoi centralisé d'e-mail :
- * 1) Passe d'abord par le relais HTTPS Vercel (port 443) pour contourner le blocage des ports SMTP 465/587 sur Render Free Tier.
+ * 0) Utilise l'API HTTPS Brevo si BREVO_API_KEY est configurée (délivrance SPF/DKIM/DMARC).
+ * 1) Passe par le relais HTTPS Vercel (port 443) pour contourner le blocage des ports SMTP 465/587 sur Render Free Tier.
  * 2) Repli sur Nodemailer direct en cas d'exécution locale hors-ligne.
  */
 async function deliverMail(opts: {
@@ -109,6 +130,69 @@ async function deliverMail(opts: {
   text: string;
   html: string;
 }): Promise<SendEmailResult> {
+  const fromLabel = opts.fromLabel || 'IML Digit';
+
+  if (isBrevoConfigured()) {
+    const brevoKey = (process.env.BREVO_API_KEY || '').trim();
+    const senderEmail = (process.env.BREVO_SENDER_EMAIL || process.env.SMTP_USER || process.env.GMAIL_USER || '').trim();
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 15000);
+      const brevoRes = await fetch('https://api.brevo.com/v3/smtp/email', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+          'api-key': brevoKey,
+        },
+        body: JSON.stringify({
+          sender: { name: fromLabel, email: senderEmail },
+          replyTo: { email: opts.replyTo || senderEmail },
+          to: [{ email: opts.to }],
+          subject: opts.subject,
+          htmlContent: opts.html,
+          textContent: opts.text,
+        }),
+        signal: controller.signal,
+      });
+      clearTimeout(timer);
+      const json: any = await brevoRes.json().catch(() => ({}));
+      if (brevoRes.ok) {
+        console.log(`[EMAIL BREVO HTTPS OK] Expédié avec succès à ${opts.to} (${opts.subject})`);
+        return {
+          success: true,
+          simulated: false,
+          messageId: json?.messageId,
+          accepted: [opts.to],
+          rejected: [],
+          smtpResponse: '201 Created (Brevo HTTPS API)',
+          smtpHost: 'api.brevo.com',
+          from: senderEmail,
+          message: `E-mail expédié via Brevo à ${opts.to}`,
+        };
+      }
+      const errMsg = json?.message || `Brevo HTTP ${brevoRes.status}`;
+      console.error(`[EMAIL BREVO ERROR] ${opts.to}:`, errMsg);
+      return {
+        success: false,
+        simulated: false,
+        smtpHost: 'api.brevo.com',
+        from: senderEmail,
+        message: errMsg,
+      };
+    } catch (brevoErr: any) {
+      const msg = brevoErr?.message || 'Erreur réseau lors de l’appel à l’API Brevo';
+      console.error(`[EMAIL BREVO NETWORK ERROR] ${opts.to}:`, msg);
+      return {
+        success: false,
+        simulated: false,
+        smtpHost: 'api.brevo.com',
+        from: senderEmail,
+        message: msg,
+      };
+    }
+  }
+
   const user = (process.env.SMTP_USER || process.env.GMAIL_USER || '').trim();
   const rawPass = process.env.SMTP_PASS || process.env.GMAIL_PASS || '';
   const pass = rawPass.trim().replace(/\s+/g, '');
@@ -121,7 +205,6 @@ async function deliverMail(opts: {
     };
   }
 
-  const fromLabel = opts.fromLabel || 'IML Digit';
   const sender = getSender(fromLabel);
   const rawHost = (process.env.SMTP_HOST || '').trim() || 'smtp.gmail.com';
   const isGmail = rawHost.toLowerCase().includes('gmail.com') || user.toLowerCase().endsWith('@gmail.com');
@@ -271,23 +354,24 @@ export async function sendTestEmail(toEmail: string): Promise<SendEmailResult> {
   return deliverMail({
     fromLabel: 'IML Digit',
     to: toEmail,
-    subject: `[TEST RÉEL] Validation de connexion messagerie IML Digit`,
-    text: `Félicitations !\n\nLa connexion messagerie de la plateforme IML Digit est parfaitement opérationnelle.\nLes convocations (avec lien vidéo direct ou lieu sur place), validations de documents et décisions d'admission seront désormais expédiées en temps réel sur le téléphone de vos bénéficiaires.\n\nÉquipe IML Digit`,
+    subject: 'Test de messagerie IML Digit',
+    text: `Bonjour,\n\nLa messagerie de la plateforme IML Digit est bien configurée.\nLes convocations, validations de documents et décisions d'admission sont expédiées automatiquement aux bénéficiaires et aux coachs.\n\nÉquipe IML Digit`,
     html: `
       <div style="font-family:sans-serif; max-width:540px; margin:0 auto; padding:28px; border:1px solid #e2e8f0; border-radius:16px; background:#ffffff;">
         <h2 style="color:#23c3b1; margin-top:0;">iml digit<span style="color:#0f172a;">.</span></h2>
-        <h3 style="color:#0f172a;">✓ Connexion e-mail temps réel opérationnelle</h3>
+        <h3 style="color:#0f172a;">Messagerie IML Digit opérationnelle</h3>
         <p style="color:#475569; font-size:14px; line-height:1.6;">
-          Félicitations ! Votre messagerie IML Digit est désormais connectée via le relais sécurisé HTTPS.
-          Vos bénéficiaires recevront directement dans leur boîte e-mail sur leur téléphone :
+          Bonjour,<br/><br/>
+          La messagerie de la plateforme IML Digit est bien configurée.
+          Vos bénéficiaires et coachs recevront automatiquement :
         </p>
         <ul style="color:#334155; font-size:13.5px; line-height:1.7;">
-          <li><strong>Leur convocation d'entretien</strong> avec le <strong>lien vidéo cliquable en 1 clic</strong> (ou l'adresse exacte sur place)</li>
+          <li><strong>Leur convocation d'entretien</strong> avec le lien vidéo ou le lieu sur place</li>
           <li><strong>Le statut de leurs documents</strong> et pièces justificatives</li>
-          <li><strong>Leur décision officielle d'admission</strong> et numéro de dossier</li>
+          <li><strong>Leur suivi d'admission</strong> et numéro de dossier</li>
         </ul>
         <div style="background:#f0fdf4; border:1px solid #bbf7d0; color:#166534; padding:12px 16px; border-radius:10px; font-weight:600; font-size:13px; margin:20px 0;">
-          ✓ Délivrance e-mail vérifiée avec succès sur votre boîte de réception
+          Envoi de test vérifié avec succès.
         </div>
         <p style="font-size:12px; color:#94a3b8; text-align:center; border-top:1px solid #f1f5f9; padding-top:14px;">
           Plateforme IML Digit • République Gabonaise
@@ -354,10 +438,10 @@ export async function sendOtpEmail(toEmail: string, code: string): Promise<SendE
   `;
 
   return deliverMail({
-    fromLabel: 'iml digit',
+    fromLabel: 'IML Digit',
     to: toEmail,
-    subject: `${code} est votre code de vérification iml digit`,
-    text: `Votre code de vérification iml digit est : ${code}. Il expire dans 10 minutes.`,
+    subject: `${code} est votre code de vérification IML Digit`,
+    text: `Votre code de vérification IML Digit est : ${code}. Il expire dans 10 minutes.`,
     html: htmlContent,
   });
 }
@@ -382,7 +466,7 @@ export interface CoachBriefingData {
  * Envoie un dossier de cadrage/briefing complet à un coach ou expert externe
  */
 export async function sendCoachBriefingEmail(data: CoachBriefingData): Promise<SendEmailResult> {
-  const subject = `[Mission IML Digit] Dossier d'accompagnement : ${data.companyName || data.beneficiaryName}`;
+  const subject = `Accompagnement IML Digit - ${data.companyName || data.beneficiaryName}`;
 
   if (!isSmtpConfigured()) {
     console.log(`[SIMULATION EMAIL MISSION COACH] Destinataire: ${data.coachEmail} | Sujet: ${subject}`);
@@ -395,6 +479,10 @@ export async function sendCoachBriefingEmail(data: CoachBriefingData): Promise<S
 
   const loginUrl = `${getAppBaseUrl()}/connexion`;
   const extractedVideo = extractVideoUrl(data.appointmentLocation);
+  const safeAgentEmail =
+    data.agentEmail && !data.agentEmail.endsWith('@imldigit.com') && !data.agentEmail.endsWith('.local')
+      ? data.agentEmail
+      : undefined;
 
   const htmlContent = `
     <!DOCTYPE html>
@@ -456,27 +544,27 @@ export async function sendCoachBriefingEmail(data: CoachBriefingData): Promise<S
 
           ${data.objectives ? `
           <div class="objectives-box">
-            <strong>🎯 Objectifs & Besoins prioritaires :</strong><br/>
+            <strong>Objectifs & Besoins prioritaires :</strong><br/>
             ${data.objectives}
           </div>` : ''}
 
           ${data.appointmentDatetime ? `
           <div class="appt-box">
-            <strong>📅 Séance planifiée :</strong> ${data.appointmentDatetime}<br/>
+            <strong>Séance planifiée :</strong> ${data.appointmentDatetime}<br/>
             ${extractedVideo
-              ? `<strong>🎥 Lien Visio Direct :</strong> <a href="${extractedVideo}" style="color:#0f766e; font-weight:700;">${extractedVideo}</a>`
-              : `<strong>📍 Lieu :</strong> ${data.appointmentLocation || 'Siège IML Digit - Espace PME, Libreville'}`
+              ? `<strong>Lien visio direct :</strong> <a href="${extractedVideo}" style="color:#0f766e; font-weight:700;">${extractedVideo}</a>`
+              : `<strong>Lieu :</strong> ${data.appointmentLocation || 'Siège IML Digit - Espace PME, Libreville'}`
             }
           </div>` : ''}
 
           <p style="font-size:13px; color:#475569;">
-            Votre conseiller référent IML est <strong>${data.agentName}</strong>${data.agentEmail ? ` (<a href="mailto:${data.agentEmail}">${data.agentEmail}</a>)` : ''}.
+            Votre conseiller référent IML est <strong>${data.agentName}</strong>${safeAgentEmail ? ` (<a href="mailto:${safeAgentEmail}">${safeAgentEmail}</a>)` : ''}.
           </p>
 
           <div style="text-align: center; margin: 26px 0;">
             ${extractedVideo ? `
               <a href="${extractedVideo}" style="display:inline-block; background-color:#f06553; color:#ffffff !important; font-weight:700; font-size:14px; padding:12px 24px; border-radius:10px; text-decoration:none; margin-right:8px; margin-bottom:8px;">
-                🎥 Rejoindre la Visioconférence
+                Rejoindre la visioconférence
               </a>
             ` : ''}
             <a href="${loginUrl}" style="display:inline-block; background-color:#23c3b1; color:#ffffff !important; font-weight:700; font-size:14px; padding:12px 24px; border-radius:10px; text-decoration:none;">
@@ -493,7 +581,7 @@ export async function sendCoachBriefingEmail(data: CoachBriefingData): Promise<S
   `;
 
   return deliverMail({
-    fromLabel: 'IML Digit Coordination',
+    fromLabel: 'IML Digit',
     to: data.coachEmail,
     subject,
     text: `Bonjour ${data.coachName},\n\nVous avez été désigné pour accompagner ${data.companyName || data.beneficiaryName}.\nSéance: ${data.appointmentDatetime || 'À planifier'}\n${extractedVideo ? `Lien vidéo direct: ${extractedVideo}\n` : `Lieu: ${data.appointmentLocation || 'Siège IML Digit'}\n`}Objectifs: ${data.objectives || 'Non renseignés'}\nRéférent: ${data.agentName}\n\nÉquipe IML Digit`,
@@ -517,8 +605,8 @@ export interface UserAccessEmailData {
 export async function sendUserAccessEmail(data: UserAccessEmailData): Promise<SendEmailResult> {
   const roleDisplay = data.roleLabel || 'Coach';
   const subject = data.isReset
-    ? `[IML Digit] Vos nouveaux identifiants d'accès à votre espace`
-    : `[IML Digit] Vos identifiants d'accès à votre espace ${roleDisplay}`;
+    ? 'Nouveaux accès à votre espace IML Digit'
+    : `Accès à votre espace ${roleDisplay} IML Digit`;
 
   if (!isSmtpConfigured()) {
     console.log(`[SIMULATION EMAIL ACCÈS UTILISATEUR] Destinataire: ${data.email} | Sujet: ${subject}`);
@@ -586,13 +674,13 @@ export async function sendUserAccessEmail(data: UserAccessEmailData): Promise<Se
           </div>
 
           <div class="security-box">
-            <strong>🔐 Sécurité & Première connexion :</strong><br/>
-            Ce mot de passe est strictement provisoire. Dès votre première connexion sur la plateforme, il vous sera demandé de définir <strong>votre propre mot de passe personnel</strong> (minimum 12 caractères).
+            <strong>Sécurité et première connexion :</strong><br/>
+            Ce mot de passe est provisoire. Dès votre première connexion sur la plateforme, il vous sera demandé de définir <strong>votre propre mot de passe personnel</strong> (minimum 12 caractères).
           </div>
 
           <div style="text-align: center; margin: 26px 0;">
             <a href="${loginUrl}" style="display:inline-block; background-color:#23c3b1; color:#ffffff !important; font-weight:700; font-size:14px; padding:13px 26px; border-radius:10px; text-decoration:none;">
-              Activer mon espace &amp; me connecter
+              Ouvrir la plateforme IML Digit
             </a>
           </div>
 
@@ -610,7 +698,7 @@ export async function sendUserAccessEmail(data: UserAccessEmailData): Promise<Se
   `;
 
   return deliverMail({
-    fromLabel: 'IML Digit Coordination',
+    fromLabel: 'IML Digit',
     to: data.email,
     subject,
     text: `Bonjour ${fullName},\n\n${data.isReset ? 'Vos accès IML Digit ont été réinitialisés.' : `Votre espace ${roleDisplay} IML Digit a été créé.`}\n\nIdentifiant (e-mail) : ${data.email}\nMot de passe temporaire : ${data.temporaryPassword}\n\nPour des raisons de sécurité, vous devrez choisir votre mot de passe personnel dès votre première connexion.\nConnexion : ${loginUrl}\n\nL'équipe IML Digit`,
@@ -689,7 +777,7 @@ export async function sendBeneficiaryWelcomeEmail(data: {
   `;
 
   return deliverMail({
-    fromLabel: 'IML Digit Coordination',
+    fromLabel: 'IML Digit',
     to: data.recipientEmail,
     subject,
     text: `Bonjour ${data.recipientName},\n\nVotre dossier bénéficiaire IML Digit est enregistré${data.referenceCode ? ` (Réf: ${data.referenceCode})` : ''}.${data.projectName ? `\nProjet : ${data.projectName}` : ''}\n\nSuivi en ligne : ${trackUrl}\n\nL'équipe IML Digit`,
@@ -752,8 +840,8 @@ export async function sendAppointmentNotificationEmail(data: AppointmentNotifica
 
   const statusLabel =
     data.applicationStatus === 'ACCEPTEE' || data.applicationStatus === 'ACTIF'
-      ? '✅ Dossier Admis en Programme d’Accompagnement'
-      : '📋 Dossier Enregistré — Entretien d’Évaluation & Cadrage';
+      ? 'Dossier admis en programme d’accompagnement'
+      : 'Dossier enregistré — Entretien d’évaluation et cadrage';
 
   const docsListHtml =
     data.documents && data.documents.length > 0
@@ -761,12 +849,12 @@ export async function sendAppointmentNotificationEmail(data: AppointmentNotifica
           .map((d) => {
             const isVal = d.status === 'VALIDE';
             const badge = isVal
-              ? `<span style="background:#dcfce7; color:#15803d; font-weight:700; font-size:11px; padding:2px 8px; border-radius:99px;">✓ Validé</span>`
-              : `<span style="background:#fef3c7; color:#b45309; font-weight:700; font-size:11px; padding:2px 8px; border-radius:99px;">⏳ Reçu / En revue</span>`;
+              ? `<span style="background:#dcfce7; color:#15803d; font-weight:700; font-size:11px; padding:2px 8px; border-radius:99px;">Validé</span>`
+              : `<span style="background:#fef3c7; color:#b45309; font-weight:700; font-size:11px; padding:2px 8px; border-radius:99px;">Reçu / En revue</span>`;
             return `<li style="margin-bottom:6px; font-size:13px; color:#334155;"><strong>${d.title}</strong> ${d.category ? `<span style="color:#64748b;">(${d.category})</span>` : ''} — ${badge}</li>`;
           })
           .join('')
-      : `<li style="font-size:13px; color:#334155;">Dossier administratif et fiche projet enregistrés auprès de la coordination IML Digit — <span style="background:#dcfce7; color:#15803d; font-weight:700; font-size:11px; padding:2px 8px; border-radius:99px;">✓ Enregistré</span></li>`;
+      : `<li style="font-size:13px; color:#334155;">Dossier administratif et fiche projet enregistrés auprès de la coordination IML Digit — <span style="background:#dcfce7; color:#15803d; font-weight:700; font-size:11px; padding:2px 8px; border-radius:99px;">Enregistré</span></li>`;
 
   const htmlContent = `
     <!DOCTYPE html>
@@ -794,28 +882,28 @@ export async function sendAppointmentNotificationEmail(data: AppointmentNotifica
         <div class="container">
           <div class="header">
             <span style="float:right; background:${isVideo ? '#ccfbf1' : '#ffedd5'}; color:${isVideo ? '#0f766e' : '#c2410c'}; font-weight:800; font-size:11px; padding:5px 12px; border-radius:999px; text-transform:uppercase;">
-              ${isVideo ? '🎥 Entretien Vidéo en Ligne' : '📍 Entretien Sur Place'}
+              ${isVideo ? 'Entretien vidéo en ligne' : 'Entretien sur place'}
             </span>
             <div class="logo">iml digit<span style="color:#f06553;">.</span></div>
           </div>
 
-          <h2 style="margin-top:0; color:#0f172a; font-size:20px;">Convocation officielle & Récapitulatif complet de votre dossier</h2>
+          <h2 style="margin-top:0; color:#0f172a; font-size:20px;">Convocation officielle et récapitulatif de votre dossier</h2>
           <p style="font-size:14px; color:#334155; line-height:1.6;">
             Bonjour <strong>${data.recipientName}</strong>,<br/>
-            Vous trouverez ci-dessous <strong>la totalité des informations de votre dossier</strong> (état d'admission, pièces justificatives et convocation à votre entretien) directement dans cet e-mail.
+            Vous trouverez ci-dessous les informations de votre dossier (état d'admission, pièces justificatives et convocation à votre entretien).
           </p>
 
           <!-- 1. ENCADRÉ PRINCIPAL : LIEN VIDÉO DIRECT OU ADRESSE SUR PLACE -->
           ${isVideo ? `
             <div class="video-box">
               <div style="font-size:12px; font-weight:800; color:#0f766e; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:6px;">
-                🎥 Salon de Visioconférence Direct — Sans mot de passe requis
+                Salon de visioconférence direct — Sans mot de passe requis
               </div>
               <div style="font-size:15px; font-weight:800; color:#0f172a; margin-bottom:10px;">
                 ${data.datetime} (${data.durationMinutes} min)
               </div>
               <a href="${effectiveVideoUrl}" target="_blank" class="btn-video">
-                🎥 REJOINDRE L'ENTRETIEN VIDÉO EN DIRECT
+                Rejoindre l'entretien vidéo
               </a>
               <div style="margin-top:12px; font-size:12.5px; color:#334155; word-break:break-all; background:#ffffff; padding:10px 12px; border-radius:8px; border:1px solid #99f6e4;">
                 <strong>Lien direct à ouvrir sur votre téléphone ou ordinateur :</strong><br/>
@@ -825,21 +913,21 @@ export async function sendAppointmentNotificationEmail(data: AppointmentNotifica
           ` : `
             <div class="onsite-box">
               <div style="font-size:12px; font-weight:800; color:#c2410c; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:6px;">
-                📍 Convocation en Présentiel — Sur Place au Siège IML Digit
+                Convocation en présentiel — Siège IML Digit
               </div>
               <div style="font-size:15px; font-weight:800; color:#0f172a; margin-bottom:10px;">
-                📅 ${data.datetime} (${data.durationMinutes} min)
+                ${data.datetime} (${data.durationMinutes} min)
               </div>
               <div style="font-size:13.5px; color:#1e293b; background:#ffffff; padding:12px 14px; border-radius:10px; border:1px solid #fed7aa; margin-bottom:12px;">
-                <strong>📍 Lieu exact de l'entretien :</strong><br/>
+                <strong>Lieu exact de l'entretien :</strong><br/>
                 ${cleanInPersonLocation}
               </div>
               <div style="font-size:12.5px; color:#7c2d12; line-height:1.6;">
-                <strong>📋 Pièces et documents à présenter à l'accueil le jour du rendez-vous :</strong>
+                <strong>Pièces à présenter le jour du rendez-vous :</strong>
                 <ul style="margin:6px 0 0 0; padding-left:18px;">
                   <li>Votre pièce d'identité en cours de validité</li>
                   <li>Vos documents de projet (Business Plan, présentation ou statuts si disponibles)</li>
-                  <li>Ce courriel de convocation (sur votre téléphone ou imprimé)</li>
+                  <li>Cette convocation (sur téléphone ou imprimée)</li>
                 </ul>
               </div>
             </div>
@@ -851,24 +939,24 @@ export async function sendAppointmentNotificationEmail(data: AppointmentNotifica
               1. Détails de votre entretien
             </div>
             <div class="detail-row">
-              <span class="label">📅 Date & Heure :</span>
+              <span class="label">Date et heure :</span>
               <span class="val">${data.datetime}</span>
             </div>
             <div class="detail-row">
-              <span class="label">⏱ Durée prévue :</span>
+              <span class="label">Durée prévue :</span>
               <span class="val">${data.durationMinutes} minutes</span>
             </div>
             <div class="detail-row">
-              <span class="label">👨‍💼 Coach / Expert :</span>
+              <span class="label">Coach / Expert :</span>
               <span class="val">${data.coachName}${data.coachEmail ? ` (${data.coachEmail})` : ''}</span>
             </div>
             <div class="detail-row">
-              <span class="label">${isVideo ? '🌐 Modalité :' : '📍 Lieu sur place :'}</span>
-              <span class="val">${isVideo ? 'En ligne par Visioconférence (lien ci-dessus)' : cleanInPersonLocation}</span>
+              <span class="label">${isVideo ? 'Modalité :' : 'Lieu sur place :'}</span>
+              <span class="val">${isVideo ? 'En ligne par visioconférence (lien ci-dessus)' : cleanInPersonLocation}</span>
             </div>
             ${data.notes ? `
             <div style="margin-top:12px; padding-top:10px; border-top:1px dashed #cbd5e1; font-size:13px; color:#334155;">
-              <strong>🎯 Ordre du jour & Objectifs de l'entretien :</strong><br/>
+              <strong>Ordre du jour et objectifs :</strong><br/>
               ${data.notes}
             </div>` : ''}
           </div>
@@ -876,24 +964,24 @@ export async function sendAppointmentNotificationEmail(data: AppointmentNotifica
           <!-- 3. ÉTAT COMPLET DU DOSSIER : ADMISSION & DOCUMENTS -->
           <div class="card">
             <div style="font-size:12px; font-weight:800; text-transform:uppercase; color:#f06553; letter-spacing:0.5px; margin-bottom:12px;">
-              2. État de votre dossier & Documents déposés
+              2. État de votre dossier et documents déposés
             </div>
             ${data.referenceCode ? `
             <div class="detail-row">
-              <span class="label">📁 N° de Dossier :</span>
+              <span class="label">N° de dossier :</span>
               <span class="val">${data.referenceCode}</span>
             </div>` : ''}
             ${data.companyName ? `
             <div class="detail-row">
-              <span class="label">🏢 Projet / Structure :</span>
+              <span class="label">Projet / Structure :</span>
               <span class="val">${data.companyName}</span>
             </div>` : ''}
             <div class="detail-row">
-              <span class="label">📌 Statut du dossier :</span>
+              <span class="label">Statut du dossier :</span>
               <span class="val" style="color:#0f766e;">${statusLabel}</span>
             </div>
             <div style="margin-top:12px; padding-top:10px; border-top:1px dashed #cbd5e1;">
-              <strong style="font-size:12.5px; color:#475569; display:block; margin-bottom:6px;">📄 Pièces & Documents rattachés à votre dossier :</strong>
+              <strong style="font-size:12.5px; color:#475569; display:block; margin-bottom:6px;">Pièces et documents rattachés :</strong>
               <ul style="margin:0; padding-left:18px;">
                 ${docsListHtml}
               </ul>
@@ -936,7 +1024,7 @@ export async function sendAppointmentNotificationEmail(data: AppointmentNotifica
   ].filter(Boolean).join('\n');
 
   return deliverMail({
-    fromLabel: 'IML Digit Convocations',
+    fromLabel: 'IML Digit',
     to: data.recipientEmail,
     subject,
     text: plainText,
@@ -974,19 +1062,19 @@ export async function sendAppointmentReminderEmail(data: AppointmentReminderData
 
   if (data.daysRemaining === 0) {
     countdownText = `aujourd'hui à ${data.formattedTimeOnly}`;
-    countdownBadge = `<span style="background:#fee2e2; color:#b91c1c; font-weight:800; font-size:12px; padding:6px 14px; border-radius:999px;">🚨 C'EST AUJOURD'HUI À ${data.formattedTimeOnly}</span>`;
-    urgencyTitle = `🚨 RAPPEL : Votre entretien a lieu AUJOURD'HUI à ${data.formattedTimeOnly}`;
+    countdownBadge = `<span style="background:#fee2e2; color:#b91c1c; font-weight:800; font-size:12px; padding:6px 14px; border-radius:999px;">Aujourd'hui à ${data.formattedTimeOnly}</span>`;
+    urgencyTitle = `Rappel : votre entretien a lieu aujourd'hui à ${data.formattedTimeOnly}`;
   } else if (data.daysRemaining === 1) {
     countdownText = `demain à ${data.formattedTimeOnly}`;
-    countdownBadge = `<span style="background:#fef3c7; color:#b45309; font-weight:800; font-size:12px; padding:6px 14px; border-radius:999px;">⏰ DEMAIN À ${data.formattedTimeOnly}</span>`;
-    urgencyTitle = `⏰ RAPPEL : Votre entretien a lieu DEMAIN à ${data.formattedTimeOnly}`;
+    countdownBadge = `<span style="background:#fef3c7; color:#b45309; font-weight:800; font-size:12px; padding:6px 14px; border-radius:999px;">Demain à ${data.formattedTimeOnly}</span>`;
+    urgencyTitle = `Rappel : votre entretien a lieu demain à ${data.formattedTimeOnly}`;
   }
 
   const subject = data.daysRemaining === 0
-    ? `🚨 [RAPPEL AUJOURD'HUI à ${data.formattedTimeOnly}] Votre entretien d'accompagnement IML Digit`
+    ? `Rappel : votre entretien IML Digit aujourd'hui à ${data.formattedTimeOnly}`
     : data.daysRemaining === 1
-      ? `⏰ [RAPPEL DEMAIN à ${data.formattedTimeOnly}] Votre entretien d'accompagnement IML Digit`
-      : `📅 [RAPPEL DANS ${data.daysRemaining} JOURS] Votre entretien IML Digit fixé le ${data.formattedDateOnly}`;
+      ? `Rappel : votre entretien IML Digit demain à ${data.formattedTimeOnly}`
+      : `Rappel : votre entretien IML Digit le ${data.formattedDateOnly}`;
 
   if (!isSmtpConfigured()) {
     console.log(`[SIMULATION EMAIL RAPPEL AUTOMATIQUE] Destinataire: ${data.recipientEmail} | Sujet: ${subject}`);
@@ -1100,7 +1188,7 @@ export async function sendAppointmentReminderEmail(data: AppointmentReminderData
   `;
 
   return deliverMail({
-    fromLabel: 'IML Digit Rappels',
+    fromLabel: 'IML Digit',
     to: data.recipientEmail,
     subject,
     text: `Bonjour ${data.recipientName},\n\nRappel : votre entretien avec ${data.partnerName} a lieu ${countdownText} (${data.datetime}).\nModalité: ${isVideo ? 'Visioconférence (' + effectiveVideoUrl + ')' : data.locationOrUrl}\n\nÉquipe IML Digit`,
@@ -1126,7 +1214,7 @@ export interface StepValidationAlertData {
  */
 export async function sendStepValidationAlertEmail(data: StepValidationAlertData): Promise<SendEmailResult> {
   const dossierUrl = `${getAppBaseUrl()}/beneficiaires/${data.beneficiaryId}`;
-  const subject = `🔔 [Circuit IML] Étape ${data.stepNumber} (${data.stepName}) validée pour ${data.companyName || data.beneficiaryName}`;
+  const subject = `Suivi IML Digit : étape ${data.stepNumber} (${data.stepName}) validée pour ${data.companyName || data.beneficiaryName}`;
 
   if (!isSmtpConfigured()) {
     console.log(`[SIMULATION EMAIL ALERTE ÉTAPE AGENT] Destinataire: ${data.agentEmail} | Étape ${data.stepNumber}`);
@@ -1211,7 +1299,7 @@ export async function sendStepValidationAlertEmail(data: StepValidationAlertData
   `;
 
   return deliverMail({
-    fromLabel: 'IML Digit Coordination',
+    fromLabel: 'IML Digit',
     to: data.agentEmail,
     subject,
     text: `Bonjour ${data.agentName},\n\nLe coach ${data.coachName} a validé l'étape ${data.stepNumber} (${data.stepName}) pour ${data.beneficiaryName} (${data.companyName || ''}).\nAccéder au dossier: ${dossierUrl}\n\nÉquipe IML Digit`,
@@ -1242,8 +1330,8 @@ export async function sendApplicationDecisionEmail(data: ApplicationDecisionEmai
   const extractedVideo = extractVideoUrl(data.appointmentLocation);
 
   const subject = isAccepted
-    ? `✅ [Admission Officielle IML Digit] Votre dossier (${data.referenceCode}) est retenu !`
-    : `[IML Digit] Suite donnée à votre candidature (${data.referenceCode})`;
+    ? `Admission IML Digit - Dossier ${data.referenceCode} retenu`
+    : `Suite donnée à votre candidature IML Digit (${data.referenceCode})`;
 
   if (!isSmtpConfigured()) {
     console.log(`[SIMULATION EMAIL DÉCISION CANDIDATURE] Destinataire: ${data.recipientEmail} | Décision: ${data.decision}`);
@@ -1294,7 +1382,7 @@ export async function sendApplicationDecisionEmail(data: ApplicationDecisionEmai
           </div>
 
           ${isAccepted ? `
-            <h1>Félicitations ${data.recipientName} !</h1>
+            <h1>Votre dossier est retenu, ${data.recipientName}</h1>
             <p style="font-size:14px; line-height:1.6; color:#334155;">
               Le <strong>Comité de sélection et la Direction de l'incubateur IML Digit</strong> ont le plaisir de vous annoncer que votre dossier a été officiellement <strong>admis</strong> au sein de notre programme d'incubation et d'accompagnement.
             </p>
@@ -1395,11 +1483,11 @@ export async function sendApplicationDecisionEmail(data: ApplicationDecisionEmai
   `;
 
   return deliverMail({
-    fromLabel: 'Incubateur IML Digit',
+    fromLabel: 'IML Digit',
     to: data.recipientEmail,
     subject,
     text: isAccepted
-      ? `Félicitations ${data.recipientName} ! Votre candidature ${data.referenceCode} pour ${data.companyName} a été retenue par l'incubateur IML Digit.${extractedVideo ? `\nLien vidéo direct d'entretien : ${extractedVideo}` : ''}\nSuivi: ${trackUrl}`
+      ? `Bonjour ${data.recipientName},\n\nVotre candidature ${data.referenceCode} pour ${data.companyName} a été retenue par l'incubateur IML Digit.${extractedVideo ? `\nLien vidéo direct d'entretien : ${extractedVideo}` : ''}\nSuivi : ${trackUrl}`
       : `Bonjour ${data.recipientName}, suite aux délibérations du Comité IML Digit, votre dossier ${data.referenceCode} n'a pas pu être retenu pour cette session. Suivi: ${trackUrl}`,
     html: htmlContent,
   });
@@ -1425,7 +1513,7 @@ export async function sendApplicationSubmittedEmail(data: ApplicationSubmittedEm
   const appBaseUrl = getAppBaseUrl();
   const trackUrl = `${appBaseUrl}/suivi?code=${encodeURIComponent(data.referenceCode)}`;
   const isVideoPref = data.interviewPreference === 'VIDEO';
-  const subject = `📁 [Accusé de réception IML Digit] Dossier ${data.referenceCode} enregistré (${data.companyName})`;
+  const subject = `Accusé de réception IML Digit - Dossier ${data.referenceCode} (${data.companyName})`;
 
   const docsHtml =
     data.documents && data.documents.length > 0
@@ -1453,18 +1541,18 @@ export async function sendApplicationSubmittedEmail(data: ApplicationSubmittedEm
           </p>
 
           <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:18px; margin:18px 0; font-size:13.5px;">
-            <div style="margin-bottom:8px;"><strong>📁 Numéro officiel de dossier :</strong> <span style="color:#f06553; font-weight:800;">${data.referenceCode}</span></div>
-            <div style="margin-bottom:8px;"><strong>🏢 Structure / Projet :</strong> ${data.companyName}</div>
-            <div style="margin-bottom:8px;"><strong>🎯 Format d'entretien souhaité :</strong> ${isVideoPref ? '🎥 En ligne (Visioconférence)' : '📍 Sur place (Siège IML Digit - Espace PME)'}</div>
+            <div style="margin-bottom:8px;"><strong>Numéro officiel de dossier :</strong> <span style="color:#f06553; font-weight:800;">${data.referenceCode}</span></div>
+            <div style="margin-bottom:8px;"><strong>Structure / Projet :</strong> ${data.companyName}</div>
+            <div style="margin-bottom:8px;"><strong>Format d'entretien souhaité :</strong> ${isVideoPref ? 'En ligne (Visioconférence)' : 'Sur place (Siège IML Digit - Espace PME)'}</div>
             <div style="margin-top:12px; padding-top:10px; border-top:1px dashed #cbd5e1;">
-              <strong>📄 Documents réceptionnés :</strong>
+              <strong>Documents réceptionnés :</strong>
               <ul style="margin:6px 0 0 0; padding-left:18px;">${docsHtml}</ul>
             </div>
           </div>
 
           <div style="background:#f0fdf4; border-left:4px solid #10b981; padding:14px; border-radius:8px; font-size:13px; color:#065f46; margin:18px 0;">
-            <strong>📬 Suite de votre parcours par e-mail :</strong><br/>
-            Dès que notre équipe fixe votre entretien d'évaluation ou valide vos documents, vous recevrez <strong>directement par e-mail sur votre téléphone</strong> votre convocation contenant le <strong>lien vidéo direct</strong> (ou l'adresse sur place) ainsi que votre décision d'admission.
+            <strong>Suite de votre parcours par e-mail :</strong><br/>
+            Dès que notre équipe fixe votre entretien d'évaluation ou valide vos documents, vous recevrez directement par e-mail votre convocation contenant le lien vidéo ou l'adresse sur place, ainsi que votre décision d'admission.
           </div>
 
           <div style="text-align:center; margin:22px 0;">
@@ -1478,7 +1566,7 @@ export async function sendApplicationSubmittedEmail(data: ApplicationSubmittedEm
   `;
 
   return deliverMail({
-    fromLabel: 'Incubateur IML Digit',
+    fromLabel: 'IML Digit',
     to: data.recipientEmail,
     subject,
     text: `Bonjour ${data.recipientName},\n\nVotre dossier ${data.referenceCode} pour ${data.companyName} est bien enregistré chez IML Digit.\nVous recevrez directement par e-mail votre convocation d'entretien (avec le lien vidéo ou le lieu sur place) et votre décision d'admission.\nSuivi : ${trackUrl}`,
@@ -1507,10 +1595,10 @@ export async function sendDocumentStatusEmail(data: DocumentStatusEmailData): Pr
   const isVal = data.status === 'VALIDE';
   const isRef = data.status === 'REFUSE';
   const subject = isVal
-    ? `✅ [Document Validé] "${data.documentTitle}" certifié sur votre dossier IML Digit`
+    ? `Document validé sur votre dossier IML Digit : ${data.documentTitle}`
     : isRef
-      ? `⚠️ [Action requise] Document "${data.documentTitle}" à mettre à jour - IML Digit`
-      : `📄 [Document enregistré] "${data.documentTitle}" ajouté à votre dossier IML Digit`;
+      ? `Document à mettre à jour sur votre dossier IML Digit : ${data.documentTitle}`
+      : `Document enregistré sur votre dossier IML Digit : ${data.documentTitle}`;
 
   const appBaseUrl = getAppBaseUrl();
   const trackUrl = `${appBaseUrl}/suivi?code=${encodeURIComponent(data.referenceCode || data.recipientEmail)}`;
@@ -1552,7 +1640,7 @@ export async function sendDocumentStatusEmail(data: DocumentStatusEmailData): Pr
   `;
 
   return deliverMail({
-    fromLabel: 'IML Digit Documents',
+    fromLabel: 'IML Digit',
     to: data.recipientEmail,
     subject,
     text: `Bonjour ${data.recipientName},\n\nLe document "${data.documentTitle}" de votre dossier IML Digit est désormais au statut : ${isVal ? 'Validé & Conforme' : isRef ? 'À remplacer' : 'En attente de revue'}.\nSuivi : ${trackUrl}`,
@@ -1590,18 +1678,18 @@ export async function sendRoomBookingNotificationEmail(data: RoomBookingNotifica
   const timeStr = `${String(data.startAt.getHours()).padStart(2, '0')}:${String(data.startAt.getMinutes()).padStart(2, '0')} à ${String(data.endAt.getHours()).padStart(2, '0')}:${String(data.endAt.getMinutes()).padStart(2, '0')}`;
   const durationHours = Math.max(1, Math.round((data.endAt.getTime() - data.startAt.getTime()) / 3600_000));
 
-  let subject = `[IML Digit] Confirmation de votre réservation de salle (${data.reference})`;
+  let subject = `Confirmation de réservation de salle IML Digit (${data.reference})`;
   let statusBadge = `<span style="background:#ecfdf5; color:#065f46; border:1px solid #a7f3d0; padding:6px 14px; border-radius:999px; font-weight:700; font-size:13px;">Salle Verrouillée & Confirmée ✓</span>`;
-  let title = `Votre réservation de salle est confirmée !`;
+  let title = `Votre réservation de salle est confirmée`;
   let intro = `Bonjour <strong>${data.recipientName}</strong>,<br/><br/>Nous avons le plaisir de vous informer que votre demande de réservation de la salle de formation IML Digit a été <strong>validée avec succès</strong>. La salle est désormais verrouillée pour votre événement aux dates et horaires convenus.`;
 
   if (isRescheduled) {
-    subject = `[IML Digit] Mise à jour de votre réservation (${data.reference}) - Nouveau créneau`;
-    statusBadge = `<span style="background:#eff6ff; color:#1e40af; border:1px solid #bfdbfe; padding:6px 14px; border-radius:999px; font-weight:700; font-size:13px;">Créneau Reprogrammé 📅</span>`;
+    subject = `Mise à jour de votre réservation IML Digit (${data.reference})`;
+    statusBadge = `<span style="background:#eff6ff; color:#1e40af; border:1px solid #bfdbfe; padding:6px 14px; border-radius:999px; font-weight:700; font-size:13px;">Créneau Reprogrammé</span>`;
     title = `Votre réservation a été décalée / reprogrammée`;
     intro = `Bonjour <strong>${data.recipientName}</strong>,<br/><br/>Suite aux impératifs d'organisation, votre réservation de salle IML Digit a été <strong>reprogrammée sur un nouveau créneau</strong> comme convenu.`;
   } else if (isRejected) {
-    subject = `[IML Digit] Information concernant votre demande de réservation (${data.reference})`;
+    subject = `Information concernant votre réservation IML Digit (${data.reference})`;
     statusBadge = `<span style="background:#fef2f2; color:#991b1b; border:1px solid #fecaca; padding:6px 14px; border-radius:999px; font-weight:700; font-size:13px;">Demande Non Retenue</span>`;
     title = `Demande de réservation non retenue`;
     intro = `Bonjour <strong>${data.recipientName}</strong>,<br/><br/>Nous vous remercions pour votre intérêt. Nous sommes au regret de vous informer que la salle n'est pas disponible pour le créneau sollicité ou que votre demande n'a pas pu être retenue.`;
@@ -1697,7 +1785,7 @@ export async function sendRoomBookingNotificationEmail(data: RoomBookingNotifica
 
           <div class="footer">
             <strong>IML Digit - Espace Entrepreneuriat & Formations</strong><br/>
-            Awendjé, Libreville, Gabon • contact@imldigit.com<br/>
+            Awendjé, Libreville, Gabon • imlGabon2@gmail.com<br/>
             Ceci est un document officiel de réservation de salle.
           </div>
         </div>
@@ -1710,7 +1798,7 @@ export async function sendRoomBookingNotificationEmail(data: RoomBookingNotifica
   }
 
   return deliverMail({
-    fromLabel: 'IML Digit Salles',
+    fromLabel: 'IML Digit',
     to: data.recipientEmail,
     subject,
     text: `${title} - Réf: ${data.reference}. Date: ${dateStr} de ${timeStr}. Lieu: Hub IML Digit, Awendjé, Libreville.`,
@@ -1750,7 +1838,7 @@ export async function sendRoomBookingAdminAlertEmail(data: RoomBookingAdminAlert
   });
   const timeStr = `${String(new Date(b.startAt).getHours()).padStart(2, '0')}:${String(new Date(b.startAt).getMinutes()).padStart(2, '0')} à ${String(new Date(b.endAt).getHours()).padStart(2, '0')}:${String(new Date(b.endAt).getMinutes()).padStart(2, '0')}`;
 
-  const subject = `🚨 [Direction IML] Nouvelle demande de réservation de salle (${b.reference}) - ${b.organizerName}`;
+  const subject = `Nouvelle demande de réservation de salle (${b.reference}) - ${b.organizerName}`;
 
   const htmlContent = `
     <!DOCTYPE html>
@@ -1771,7 +1859,7 @@ export async function sendRoomBookingAdminAlertEmail(data: RoomBookingAdminAlert
       </head>
       <body>
         <div class="container">
-          <div class="badge">🚨 Alerte Direction IML Digit</div>
+          <div class="badge">Direction IML Digit</div>
           <h1>Nouvelle réservation de salle à traiter</h1>
           <p>Une nouvelle demande de réservation de la salle de formation vient d'être enregistrée et nécessite le suivi de la direction.</p>
 
@@ -1811,7 +1899,7 @@ export async function sendRoomBookingAdminAlertEmail(data: RoomBookingAdminAlert
   }
 
   return deliverMail({
-    fromLabel: 'IML Digit Salles',
+    fromLabel: 'IML Digit',
     to: adminEmail,
     subject,
     text: `Nouvelle réservation de salle IML - Réf: ${b.reference}. Organisateur: ${b.organizerName} (${b.phone}). Date: ${dateStr} de ${timeStr}.`,

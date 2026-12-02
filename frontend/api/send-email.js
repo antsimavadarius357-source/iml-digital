@@ -53,15 +53,25 @@ export default async function handler(req, res) {
   const cleanFromLabel = String(fromLabel || 'IML Digit').replace(/[\r\n"]/g, '').trim() || 'IML Digit';
   const cleanReplyTo = extractAddress(replyTo || user) || user;
 
-  const transporter = nodemailer.createTransport({
-    host: resolvedHost,
-    port: resolvedPort,
-    secure: resolvedPort === 465,
-    auth: { user, pass },
-    connectionTimeout: 10000,
-    greetingTimeout: 8000,
-    socketTimeout: 12000,
-  });
+  const transporter = nodemailer.createTransport(
+    isGmail
+      ? {
+          service: 'gmail',
+          auth: { user, pass },
+          connectionTimeout: 10000,
+          greetingTimeout: 8000,
+          socketTimeout: 12000,
+        }
+      : {
+          host: resolvedHost,
+          port: resolvedPort,
+          secure: resolvedPort === 465,
+          auth: { user, pass },
+          connectionTimeout: 10000,
+          greetingTimeout: 8000,
+          socketTimeout: 12000,
+        }
+  );
 
   try {
     const info = await transporter.sendMail({
@@ -71,6 +81,7 @@ export default async function handler(req, res) {
       subject: cleanSubject,
       text: text || cleanSubject,
       html: html || undefined,
+      textEncoding: 'quoted-printable',
     });
 
     if (Array.isArray(info.rejected) && info.rejected.length > 0) {
