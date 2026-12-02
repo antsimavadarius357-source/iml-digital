@@ -19,6 +19,7 @@ import {
   Mail,
   CheckCircle2,
   BookOpen,
+  MessageSquare,
   X,
   FolderOpen,
   Video,
@@ -32,8 +33,6 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../lib/api';
 import { useAuth } from '../../features/auth/AuthContext';
 import AppBreadcrumb, { BreadcrumbProvider } from './AppBreadcrumb';
-import QuickWhatsAppModal, { WhatsAppSvg } from '../communication/QuickWhatsAppModal';
-import QuickEmailModal from '../communication/QuickEmailModal';
 import { ImlSymbol } from '../common/ImlLogo';
 
 export default function AppLayout() {
@@ -56,9 +55,7 @@ export default function AppLayout() {
     return () => window.removeEventListener('storage', handleStorage);
   }, [qc]);
 
-  // Modales et actions des boutons flottants globaux (WhatsApp, E-mail, Support)
-  const [isQuickWhatsAppOpen, setIsQuickWhatsAppOpen] = useState(false);
-  const [isQuickEmailOpen, setIsQuickEmailOpen] = useState(false);
+  // Modale globale du bloc-notes rapide
   const [isGlobalNotesOpen, setIsGlobalNotesOpen] = useState(false);
 
   // Détection de l'ouverture du tiroir de calendrier pour décaler les boutons flottants
@@ -1423,11 +1420,9 @@ export default function AppLayout() {
         </main>
 
         {/* =========================================================================
-            BOUTONS D'ACTION FLOTTANTS GLOBAUX (1: WhatsApp, 2: E-mail)
+            BOUTONS D'ACTION FLOTTANTS GLOBAUX (1: Mon calendrier, 2: Comptes-rendus)
             Réservés uniquement à l'Agent d'accueil et de planification.
-            Masqués pour le Coach et pour la Direction.
-            Se décalent automatiquement vers la gauche si le calendrier est ouvert
-            pour ne pas masquer les boutons de planification et le bouton Fermer.
+            Se décalent automatiquement vers la gauche si le calendrier est ouvert.
            ========================================================================= */}
         {effectiveRole === 'AGENT' && (
           <div 
@@ -1437,39 +1432,40 @@ export default function AppLayout() {
                 : 'right-6'
             }`}
           >
-            {/* Bouton 1 : WhatsApp Direct */}
+            {/* Bouton 1 : Mon calendrier */}
             <button
               type="button"
-              onClick={() => setIsQuickWhatsAppOpen(true)}
-              title="WhatsApp direct (Bénéficiaires, Coachs & Contacts)"
-              aria-label="WhatsApp direct"
-              className="size-11 rounded-full bg-[#f06553] hover:bg-[#e05341] text-white flex items-center justify-center shadow-lg shadow-[#f06553]/35 hover:scale-110 active:scale-95 transition-all cursor-pointer border-2 border-white/40"
+              onClick={() => {
+                if (location.pathname === '/' || location.pathname === '/tableau-de-bord') {
+                  window.dispatchEvent(new CustomEvent('open-calendar-drawer'));
+                } else {
+                  navigate('/agendas');
+                }
+              }}
+              title="Mon calendrier"
+              aria-label="Mon calendrier"
+              className="size-11 rounded-full bg-[#23c3b1] hover:bg-[#1ba898] text-white flex items-center justify-center shadow-lg shadow-[#23c3b1]/35 hover:scale-110 active:scale-95 transition-all cursor-pointer border-2 border-white/40"
             >
-              <WhatsAppSvg className="size-5.5 text-white" />
+              <Calendar className="size-5 text-white stroke-[2]" />
             </button>
 
-            {/* Bouton 2 : E-mail Direct */}
+            {/* Bouton 2 : Messagerie / Comptes-rendus */}
             <button
               type="button"
-              onClick={() => setIsQuickEmailOpen(true)}
-              title="E-mail direct (Convocations, Comptes-rendus & Pièces)"
-              aria-label="E-mail direct"
-              className="size-11 rounded-full bg-[#f06553] hover:bg-[#e05341] text-white flex items-center justify-center shadow-lg shadow-[#f06553]/35 hover:scale-110 active:scale-95 transition-all cursor-pointer border-2 border-white/40"
+              onClick={() => navigate('/notes-suivi')}
+              title="Lire les comptes-rendus"
+              aria-label="Lire les comptes-rendus"
+              className="relative size-11 rounded-full bg-[#f06553] hover:bg-[#e05341] text-white flex items-center justify-center shadow-lg shadow-[#f06553]/35 hover:scale-110 active:scale-95 transition-all cursor-pointer border-2 border-white/40"
             >
-              <Mail className="size-4.5 text-white stroke-[2.2]" />
+              <MessageSquare className="size-5 text-white stroke-[2]" />
+              {unreadNotes.length > 0 && (
+                <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-white text-[#f06553] text-[10px] font-black flex items-center justify-center shadow-sm border border-[#f06553]/30 leading-none">
+                  {unreadNotes.length > 9 ? '9+' : unreadNotes.length}
+                </span>
+              )}
             </button>
           </div>
         )}
-
-        {/* Modales globales de communication WhatsApp & E-mail */}
-        <QuickWhatsAppModal
-          isOpen={isQuickWhatsAppOpen}
-          onClose={() => setIsQuickWhatsAppOpen(false)}
-        />
-        <QuickEmailModal
-          isOpen={isQuickEmailOpen}
-          onClose={() => setIsQuickEmailOpen(false)}
-        />
 
 
         {/* Modale globale : Bloc-notes rapide */}
