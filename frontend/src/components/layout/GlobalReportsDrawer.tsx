@@ -135,8 +135,11 @@ export default function GlobalReportsDrawer({
                 return (
                   <div
                     key={n.id}
+                    onClick={() => {
+                      if (isUnread) onMarkNoteRead(n.id);
+                    }}
                     className={`rounded-xl border p-3.5 space-y-2.5 bg-white shadow-2xs transition-colors ${
-                      isUnread ? 'border-[#23c3b1] ring-1 ring-[#23c3b1]/20' : 'border-slate-200'
+                      isUnread ? 'border-[#23c3b1] ring-1 ring-[#23c3b1]/20 cursor-pointer' : 'border-slate-200'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
@@ -148,7 +151,10 @@ export default function GlobalReportsDrawer({
                         {isUnread && (
                           <button
                             type="button"
-                            onClick={() => onMarkNoteRead(n.id)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onMarkNoteRead(n.id);
+                            }}
                             title="Marquer comme lu"
                             className="text-[#23c3b1] hover:text-[#178578] cursor-pointer"
                           >
@@ -178,25 +184,6 @@ export default function GlobalReportsDrawer({
                         <span>{n.nextSteps}</span>
                       </div>
                     )}
-
-                    <div className="flex items-center justify-end gap-2 pt-0.5">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (isUnread) onMarkNoteRead(n.id);
-                          onClose();
-                          if (n.beneficiary?.id) {
-                            navigate(`/beneficiaires/${n.beneficiary.id}?tab=suivi`);
-                          } else {
-                            navigate('/notes-suivi');
-                          }
-                        }}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#102a43] hover:bg-[#193a5c] text-white text-[11px] font-bold cursor-pointer transition-colors"
-                      >
-                        <span>Ouvrir le dossier</span>
-                        <ExternalLink className="size-3" />
-                      </button>
-                    </div>
                   </div>
                 );
               })
