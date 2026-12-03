@@ -147,13 +147,13 @@ export default function AppBreadcrumb() {
   }
 
   return (
-    <nav className="flex items-center gap-1.5 text-xs text-slate-500 py-1 mb-2 select-none" aria-label="Fil d'Ariane">
+    <nav className="flex items-center gap-1.5 text-[11px] sm:text-xs text-slate-500 py-1 mb-2 select-none overflow-x-auto whitespace-nowrap scrollbar-none" aria-label="Fil d'Ariane">
       {/* 1. Racine : Accueil avec icône Maison */}
       <Link 
         to="/tableau-de-bord" 
-        className="flex items-center gap-1 hover:text-[#f06553] transition-colors"
+        className="flex items-center gap-1 hover:text-[#f06553] transition-colors shrink-0"
       >
-        <Home className="size-3.5 text-slate-400" />
+        <Home className="size-3.5 text-slate-400 shrink-0" />
         <span>Accueil</span>
       </Link>
 
@@ -164,19 +164,19 @@ export default function AppBreadcrumb() {
 
         return (
           <React.Fragment key={idx}>
-            <span className="text-slate-300 font-light">&gt;</span>
+            <span className="text-slate-300 font-light shrink-0">&gt;</span>
 
             {isLast || !crumb.to ? (
-              <div className="flex items-center gap-1 font-medium text-slate-800">
-                {CrumbIcon && <CrumbIcon className="size-3.5 text-slate-500" />}
-                <span>{crumb.label}</span>
+              <div className="flex items-center gap-1 font-medium text-slate-800 min-w-0">
+                {CrumbIcon && <CrumbIcon className="size-3.5 text-slate-500 shrink-0" />}
+                <span className="truncate max-w-[180px] sm:max-w-none">{crumb.label}</span>
               </div>
             ) : (
               <Link 
                 to={crumb.to} 
-                className="flex items-center gap-1 hover:text-[#f06553] transition-colors"
+                className="flex items-center gap-1 hover:text-[#f06553] transition-colors shrink-0"
               >
-                {CrumbIcon && <CrumbIcon className="size-3.5 text-slate-400" />}
+                {CrumbIcon && <CrumbIcon className="size-3.5 text-slate-400 shrink-0" />}
                 <span>{crumb.label}</span>
               </Link>
             )}

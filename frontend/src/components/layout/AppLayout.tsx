@@ -1454,7 +1454,7 @@ export default function AppLayout() {
         </header>
 
         {/* Page Content avec scroll vertical interne : le header et la sidebar restent 100% fixes */}
-        <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-6 pb-28 sm:pb-32 relative bg-[#f7f8f9]">
+        <main className="flex-1 overflow-y-auto overflow-x-hidden p-2.5 sm:p-5 lg:p-6 pb-20 sm:pb-28 relative bg-[#f7f8f9]">
           {/* Forme incurvée rose/pêche caractéristique en arrière-plan à droite sans déclencher de second scrollbar */}
           <div className="absolute inset-0 overflow-hidden pointer-events-none -z-0" aria-hidden="true">
             <div className="absolute -right-20 top-0 w-[520px] h-[720px] bg-[#fce9e6]/50 rounded-bl-[260px]" />

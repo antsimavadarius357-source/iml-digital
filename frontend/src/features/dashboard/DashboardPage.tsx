@@ -648,10 +648,10 @@ export default function DashboardPage() {
           VUE DÉDIÉE COACH RÉFÉRENT (Si actif)
          ========================================================================= */}
       {activeVue === 'coach' && (
-        <div className="space-y-6 mb-8 animate-in fade-in duration-200">
+        <div className="space-y-4 sm:space-y-6 mb-8 animate-in fade-in duration-200">
           
           {/* 1. Bannière d'introduction Coach - Cahier de Bord */}
-          <div className="bg-gradient-to-r from-slate-900 via-[#13273e] to-[#0f1d2c] rounded-2xl p-5 sm:p-6 text-white shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4 border border-slate-700/80">
+          <div className="bg-gradient-to-r from-slate-900 via-[#13273e] to-[#0f1d2c] rounded-2xl p-4 sm:p-6 text-white shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4 border border-slate-700/80">
             <div className="space-y-1.5">
               <div className="flex items-center gap-2">
                 <span className="size-2 rounded-full bg-[#23c3b1] animate-pulse" />
@@ -660,17 +660,17 @@ export default function DashboardPage() {
                 </span>
                 <span className="text-slate-400 text-xs hidden sm:inline">• Espace Accompagnement en Présentiel</span>
               </div>
-              <h2 className="text-xl sm:text-2xl font-black tracking-tight text-white">
-                Mes Séances & Entrepreneurs Suivis
+              <h2 className="text-lg sm:text-2xl font-black tracking-tight text-white">
+                Mes Séances &amp; Entrepreneurs Suivis
               </h2>
               <p className="text-xs sm:text-sm text-slate-300 max-w-2xl leading-relaxed font-normal">
-                Consultez vos rendez-vous fixés par l'équipe de planification, ouvrez la fiche de votre entrepreneur pour noter les échanges et valider les étapes en direct.
+                Consultez vos rendez-vous fixés par l&apos;équipe de planification, ouvrez la fiche de votre entrepreneur pour noter les échanges et valider les étapes en direct.
               </p>
             </div>
 
-            <div className="flex items-center gap-3 shrink-0">
-              <div className="px-4 py-2.5 rounded-xl bg-white/10 backdrop-blur-md border border-white/15 text-center min-w-[130px]">
-                <span className="block text-xl font-black text-[#23c3b1]">
+            <div className="grid grid-cols-2 gap-2.5 w-full md:w-auto md:flex md:items-center md:gap-3 shrink-0">
+              <div className="px-3 sm:px-4 py-2.5 rounded-xl bg-white/10 backdrop-blur-md border border-white/15 text-center md:min-w-[130px]">
+                <span className="block text-lg sm:text-xl font-black text-[#23c3b1]">
                   {coachTodayAppointments.length > 0 
                     ? coachTodayAppointments.length 
                     : nextCoachAppointment 
@@ -687,8 +687,8 @@ export default function DashboardPage() {
                   }
                 </span>
               </div>
-              <div className="px-4 py-2.5 rounded-xl bg-white/10 backdrop-blur-md border border-white/15 text-center min-w-[120px]">
-                <span className="block text-xl font-black text-amber-400">
+              <div className="px-3 sm:px-4 py-2.5 rounded-xl bg-white/10 backdrop-blur-md border border-white/15 text-center md:min-w-[120px]">
+                <span className="block text-lg sm:text-xl font-black text-amber-400">
                   {coachBeneficiaries.length}
                 </span>
                 <span className="text-[10px] text-slate-300 uppercase tracking-wider font-semibold">
@@ -700,22 +700,22 @@ export default function DashboardPage() {
 
           {/* 2. SECTION MAJEURE : MON PLANNING ADAPTATIF (Fixé par l'agent) */}
           <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
-            <div className="p-4 sm:p-5 border-b border-slate-100 bg-slate-50/70 flex flex-col md:flex-row md:items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5">
-                <div className="size-9 rounded-xl bg-teal-50 border border-teal-200/80 flex items-center justify-center text-[#178578]">
+            <div className="p-3.5 sm:p-5 border-b border-slate-100 bg-slate-50/70 flex flex-col md:flex-row md:items-center justify-between gap-2.5 sm:gap-3">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="size-9 rounded-xl bg-teal-50 border border-teal-200/80 flex items-center justify-center text-[#178578] shrink-0">
                   <Clock className="size-5" />
                 </div>
-                <div>
-                  <div className="flex items-center gap-2">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
                     <h3 className="font-bold text-sm sm:text-base text-slate-900">
-                      Mon Planning d'Interventions & Séances
+                      Mon Planning d&apos;Interventions &amp; Séances
                     </h3>
                     <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#23c3b1]/15 text-[#178578] border border-[#23c3b1]/30">
-                      Fixé par l'agent
+                      Fixé par l&apos;agent
                     </span>
                   </div>
                   <p className="text-[11px] text-slate-500">
-                    Planning synchronisé avec l'équipe de coordination • {coachUpcomingSessions.length} séance(s) programmée(s)
+                    Planning synchronisé avec l&apos;équipe de coordination • {coachUpcomingSessions.length} séance(s) programmée(s)
                   </p>
                 </div>
               </div>
@@ -729,9 +729,9 @@ export default function DashboardPage() {
             </div>
 
             {/* Liste de toutes les séances planifiées */}
-            <div className="p-4 sm:p-6 space-y-4">
+            <div className="p-3 sm:p-5 space-y-3 sm:space-y-4">
               {coachUpcomingSessions.length > 0 ? (
-                <div className="space-y-3">
+                <div className="space-y-2.5 sm:space-y-3">
                   {coachUpcomingSessions.map((appt: any) => {
                     const d = new Date(appt.datetime);
                     const isApptToday = 
@@ -747,7 +747,7 @@ export default function DashboardPage() {
                       ? "Aujourd'hui" 
                       : isApptTomorrow 
                       ? "Demain" 
-                      : d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+                      : d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
 
                     const timeStr = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
                     const endD = new Date(d.getTime() + (appt.duration || 60) * 60000);
@@ -759,7 +759,7 @@ export default function DashboardPage() {
                     return (
                       <div
                         key={appt.id}
-                        className={`p-4 rounded-xl border transition-all flex flex-col md:flex-row md:items-center justify-between gap-4 group ${
+                        className={`p-3 sm:p-4 rounded-xl border transition-all flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4 group ${
                           isApptToday 
                             ? 'bg-amber-50/40 border-amber-200 hover:border-amber-400' 
                             : isApptTomorrow 
@@ -768,19 +768,19 @@ export default function DashboardPage() {
                         }`}
                       >
                         {/* Horaires & Date */}
-                        <div className="flex items-start sm:items-center gap-3.5 min-w-0">
-                          <div className={`px-3 py-2 rounded-xl border text-center shrink-0 min-w-[85px] ${
+                        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2.5 sm:gap-3.5 min-w-0">
+                          <div className={`px-3 py-1.5 sm:py-2 rounded-xl border flex sm:block items-center justify-between w-full sm:w-auto sm:text-center shrink-0 sm:min-w-[85px] ${
                             isApptToday 
                               ? 'bg-amber-100/70 border-amber-300 text-amber-900' 
                               : 'bg-teal-50 border-teal-200 text-[#178578]'
                           }`}>
                             <span className="block text-[11px] font-black uppercase tracking-wider">{dateRelative}</span>
-                            <span className="block text-sm font-black mt-0.5">{timeStr}</span>
+                            <span className="block text-sm font-black sm:mt-0.5">{timeStr}</span>
                           </div>
 
                           <div className="min-w-0 space-y-1">
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <span className="text-base font-bold text-slate-900">
+                            <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+                              <span className="text-sm sm:text-base font-bold text-slate-900">
                                 {bName}
                               </span>
                               <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200 uppercase">
@@ -789,12 +789,12 @@ export default function DashboardPage() {
                               {isVisio ? (
                                 <span className="flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-orange-50 text-orange-700 border border-orange-200">
                                   <Video className="size-3" />
-                                  <span>Visioconférence IML Digit</span>
+                                  <span>Visio IML</span>
                                 </span>
                               ) : (
                                 <span className="flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
                                   <Building2 className="size-3" />
-                                  <span>Présentiel Locaux PME</span>
+                                  <span>Présentiel</span>
                                 </span>
                               )}
                               <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
@@ -822,13 +822,13 @@ export default function DashboardPage() {
                         </div>
 
                         {/* Actions directes */}
-                        <div className="flex items-center gap-2 shrink-0">
+                        <div className="flex items-center gap-2 w-full md:w-auto shrink-0">
                           {b.id && (
                             <Link
                               to={`/beneficiaires/${b.id}?tab=suivi`}
-                              className="px-4 py-2.5 rounded-xl bg-[#23c3b1] hover:bg-[#1db09e] text-white text-xs font-bold transition-all shadow-2xs hover:shadow-sm flex items-center gap-2 cursor-pointer"
+                              className="w-full md:w-auto justify-center px-4 py-2.5 rounded-xl bg-[#23c3b1] hover:bg-[#1db09e] text-white text-xs font-bold transition-all shadow-2xs hover:shadow-sm flex items-center gap-2 cursor-pointer"
                             >
-                              <BookOpen className="size-4" />
+                              <BookOpen className="size-4 shrink-0" />
                               <span>Ouvrir la fiche pour la séance</span>
                             </Link>
                           )}
@@ -847,7 +847,7 @@ export default function DashboardPage() {
                       Aucune séance programmée pour le moment
                     </h4>
                     <p className="text-[11px] text-slate-500 max-w-md mx-auto mt-1">
-                      L'équipe de planification fixera vos prochains rendez-vous d'accompagnement qui apparaîtront ici automatiquement dès leur enregistrement.
+                      L&apos;équipe de planification fixera vos prochains rendez-vous d&apos;accompagnement qui apparaîtront ici automatiquement dès leur enregistrement.
                     </p>
                   </div>
                 </div>
@@ -857,28 +857,28 @@ export default function DashboardPage() {
 
           {/* 3. SECTION MES DOSSIERS EN COURS : CLIC POUR RELIRE LES NOTES & VALIDER LES ÉTAPES */}
           <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
-            <div className="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="p-3.5 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-2">
-                <div className="size-8 rounded-xl bg-teal-50 border border-teal-200 flex items-center justify-center text-[#178578]">
+                <div className="size-8 rounded-xl bg-teal-50 border border-teal-200 flex items-center justify-center text-[#178578] shrink-0">
                   <UserCheck className="size-4" />
                 </div>
                 <div>
                   <h3 className="font-bold text-sm sm:text-base text-slate-900">
-                    Mes Dossiers en cours & Suivi des Entrepreneurs
+                    Mes Dossiers en cours &amp; Suivi
                   </h3>
                   <p className="text-[11px] text-slate-500">
-                    Consultez l'historique des séances ou accédez à la fiche d'accompagnement de vos entrepreneurs
+                    Consultez l&apos;historique des séances ou accédez à la fiche de vos entrepreneurs
                   </p>
                 </div>
               </div>
 
               <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto">
                 {/* Onglets de filtrage par état d'accompagnement */}
-                <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
+                <div className="grid grid-cols-3 sm:flex items-center gap-1 bg-slate-100 p-1 rounded-xl w-full sm:w-auto">
                   <button
                     type="button"
                     onClick={() => setCoachStatusFilter('ACTIFS')}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                    className={`px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold transition-all cursor-pointer text-center ${
                       coachStatusFilter === 'ACTIFS' 
                         ? 'bg-white text-slate-900 shadow-2xs font-bold' 
                         : 'text-slate-600 hover:text-slate-900'
@@ -889,18 +889,18 @@ export default function DashboardPage() {
                   <button
                     type="button"
                     onClick={() => setCoachStatusFilter('TERMINES')}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                    className={`px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold transition-all cursor-pointer text-center ${
                       coachStatusFilter === 'TERMINES' 
                         ? 'bg-white text-emerald-800 shadow-2xs font-bold' 
                         : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
-                    Clôturés / Terminés ({coachBeneficiaries.filter((b: any) => b.status === 'TERMINE').length})
+                    Clôturés ({coachBeneficiaries.filter((b: any) => b.status === 'TERMINE').length})
                   </button>
                   <button
                     type="button"
                     onClick={() => setCoachStatusFilter('TOUS')}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                    className={`px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold transition-all cursor-pointer text-center ${
                       coachStatusFilter === 'TOUS' 
                         ? 'bg-white text-slate-900 shadow-2xs font-bold' 
                         : 'text-slate-600 hover:text-slate-900'

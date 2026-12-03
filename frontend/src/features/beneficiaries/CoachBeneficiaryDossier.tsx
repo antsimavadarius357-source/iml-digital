@@ -25,7 +25,9 @@ import {
   Video,
   ExternalLink,
   X,
-  Bell
+  Bell,
+  ChevronDown,
+  ChevronUp
 } from 'lucide-react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../lib/api';
@@ -47,6 +49,7 @@ export default function CoachBeneficiaryDossier({
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const [activeTab, setActiveTab] = useState<'projet' | 'cadrage' | 'agenda' | 'documents' | 'notes'>('projet');
+  const [showCircuitStepsMobile, setShowCircuitStepsMobile] = useState(false);
   const [isAddDocOpen, setIsAddDocOpen] = useState(false);
 
   // État de prévisualisation en direct des documents
@@ -322,7 +325,7 @@ export default function CoachBeneficiaryDossier({
   const isActif = b.status === 'ACTIF';
 
   return (
-    <div className="max-w-[1280px] mx-auto pb-16 space-y-6 font-sans text-slate-800">
+    <div className="max-w-[1280px] mx-auto pb-12 sm:pb-16 space-y-3.5 sm:space-y-6 font-sans text-slate-800">
       
       {/* =========================================================================
           1. EN-TÊTE VALORISANT : DOSSIER DE L'ENTREPRENEUR (VUE COACH / MENTOR)
@@ -330,26 +333,26 @@ export default function CoachBeneficiaryDossier({
       <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
         <div className="h-1.5 bg-gradient-to-r from-[#23c3b1] via-teal-500 to-[#101f2e]" />
         
-        <div className="p-6 sm:p-7 space-y-6">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 pb-6 border-b border-slate-100">
+        <div className="p-3.5 sm:p-6 space-y-3.5 sm:space-y-5">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 sm:gap-6 pb-3.5 sm:pb-5 border-b border-slate-100">
             
             {/* Profil dirigeant & Entreprise */}
-            <div className="flex items-start gap-4">
-              <div className="size-16 sm:size-18 rounded-2xl bg-teal-50 border border-teal-200/80 flex items-center justify-center text-[#178578] font-black text-xl sm:text-2xl shrink-0 shadow-2xs">
+            <div className="flex items-start gap-3 sm:gap-4 min-w-0">
+              <div className="size-11 sm:size-16 rounded-xl sm:rounded-2xl bg-teal-50 border border-teal-200/80 flex items-center justify-center text-[#178578] font-black text-base sm:text-2xl shrink-0 shadow-2xs">
                 {b.firstName?.[0]}{b.lastName?.[0]}
               </div>
 
-              <div className="space-y-1">
-                <div className="flex items-center gap-2.5 flex-wrap">
-                  <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+              <div className="space-y-1 min-w-0 flex-1">
+                <div className="flex items-center gap-1.5 sm:gap-2.5 flex-wrap">
+                  <h1 className="text-lg sm:text-3xl font-black text-slate-900 tracking-tight leading-tight">
                     {b.firstName} {b.lastName}
                   </h1>
                   
-                  <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-teal-50 text-teal-800 border border-teal-200/80">
+                  <span className="px-2 py-0.5 rounded-full text-[10.5px] sm:text-xs font-bold bg-teal-50 text-teal-800 border border-teal-200/80">
                     {b.type === 'STARTUP' ? 'Start-up' : b.type === 'PORTEUR_IDEE' ? "Porteur d'Idée" : 'Entreprise'}
                   </span>
 
-                  <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
+                  <span className={`px-2 py-0.5 rounded-full text-[10.5px] sm:text-xs font-semibold border ${
                     isActif 
                       ? 'bg-emerald-50 text-emerald-700 border-emerald-200' 
                       : isEnAttente 
@@ -361,17 +364,17 @@ export default function CoachBeneficiaryDossier({
                 </div>
 
                 {/* Entreprise & Dossier */}
-                <div className="flex items-center gap-2 text-sm font-bold text-slate-700 flex-wrap">
-                  <Building2 className="size-4 text-[#23c3b1] shrink-0" />
+                <div className="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm font-bold text-slate-700 flex-wrap">
+                  <Building2 className="size-3.5 sm:size-4 text-[#23c3b1] shrink-0" />
                   <span>{p?.name || b.lastName || 'Activité en cours'}</span>
                   <span className="text-slate-400 font-normal">• Dossier n° {b.fileNumber}</span>
                 </div>
 
                 {/* Agent de cadrage & Programme */}
-                <div className="text-xs text-slate-500 flex items-center gap-2 flex-wrap pt-0.5">
+                <div className="text-[11px] sm:text-xs text-slate-500 flex items-center gap-1.5 sm:gap-2 flex-wrap pt-0.5">
                   <span className="flex items-center gap-1">
-                    <User className="size-3 text-slate-400" />
-                    Agent de planification : <strong className="text-slate-700">{agentName}</strong>
+                    <User className="size-3 text-slate-400 shrink-0" />
+                    Planification : <strong className="text-slate-700">{agentName}</strong>
                   </span>
                   {b.program?.name && (
                     <span className="flex items-center gap-1">
@@ -384,12 +387,12 @@ export default function CoachBeneficiaryDossier({
 
             {/* Actions rapides en-tête */}
             {isEnAttente && (
-              <div className="flex items-center gap-2.5 self-start lg:self-center">
+              <div className="flex items-center gap-2.5 w-full lg:w-auto">
                 <button
                   type="button"
                   onClick={() => activateMut.mutate()}
                   disabled={activateMut.isPending}
-                  className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm hover:shadow-md transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                  className="w-full lg:w-auto justify-center px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm hover:shadow-md transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
                 >
                   {activateMut.isPending ? (
                     <Loader2 className="size-4 animate-spin" />
@@ -403,115 +406,165 @@ export default function CoachBeneficiaryDossier({
           </div>
 
           {/* Barrette des coordonnées de contact */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs bg-slate-50/80 p-3.5 rounded-xl border border-slate-100">
-            <div className="flex items-center gap-2 text-slate-600">
-              <Phone className="size-3.5 text-slate-400" />
-              <span className="text-slate-400">Tél :</span>
-              <a href={`tel:${b.phone}`} className="font-semibold text-slate-800 hover:text-teal-700">{b.phone || appData.phone || 'Non renseigné'}</a>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3 text-xs bg-slate-50/80 p-2.5 sm:p-3.5 rounded-xl border border-slate-100">
+            <div className="flex items-center gap-2 text-slate-600 min-w-0">
+              <Phone className="size-3.5 text-slate-400 shrink-0" />
+              <span className="text-slate-400 shrink-0">Tél :</span>
+              <a href={`tel:${b.phone}`} className="font-semibold text-slate-800 hover:text-teal-700 truncate">{b.phone || appData.phone || 'Non renseigné'}</a>
             </div>
-            <div className="flex items-center gap-2 text-slate-600">
-              <Mail className="size-3.5 text-slate-400" />
-              <span className="text-slate-400">Email :</span>
+            <div className="flex items-center gap-2 text-slate-600 min-w-0">
+              <Mail className="size-3.5 text-slate-400 shrink-0" />
+              <span className="text-slate-400 shrink-0">Email :</span>
               <a href={`mailto:${b.email}`} className="font-semibold text-slate-800 truncate hover:text-teal-700">{b.email || 'Non renseigné'}</a>
             </div>
-            <div className="flex items-center gap-2 text-slate-600">
-              <MapPin className="size-3.5 text-slate-400" />
-              <span className="text-slate-400">Localisation :</span>
-              <span className="font-semibold text-slate-800">{b.city || appData.city || 'Libreville'}</span>
+            <div className="flex items-center gap-2 text-slate-600 min-w-0">
+              <MapPin className="size-3.5 text-slate-400 shrink-0" />
+              <span className="text-slate-400 shrink-0">Localisation :</span>
+              <span className="font-semibold text-slate-800 truncate">{b.city || appData.city || 'Libreville'}</span>
             </div>
           </div>
 
           {/* BANDEAU SÉANCE / VISIOCONFÉRENCE PROGRAMMÉE PAR L'AGENT */}
           {nextAppointment && (
-            <div className={`p-4 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-all mt-3 ${
+            <div className={`p-3 sm:p-4 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 transition-all mt-2.5 sm:mt-3 ${
               isNextVisio
                 ? 'bg-gradient-to-r from-orange-50/95 via-amber-50/70 to-white border-orange-200/90 shadow-2xs ring-1 ring-orange-500/10'
                 : 'bg-gradient-to-r from-teal-50/90 via-slate-50/70 to-white border-teal-200/90 shadow-2xs'
             }`}>
-              <div className="flex items-center gap-3.5">
-                <div className={`size-11 rounded-xl flex items-center justify-center shrink-0 shadow-xs ${
+              <div className="flex items-start sm:items-center gap-3 min-w-0">
+                <div className={`size-9 sm:size-11 rounded-xl flex items-center justify-center shrink-0 shadow-xs ${
                   isNextVisio ? 'bg-[#f06553] text-white shadow-[#f06553]/20' : 'bg-teal-600 text-white'
                 }`}>
-                  {isNextVisio ? <Video className="size-5" /> : <Calendar className="size-5" />}
+                  {isNextVisio ? <Video className="size-4 sm:size-5" /> : <Calendar className="size-4 sm:size-5" />}
                 </div>
-                <div>
-                  <div className="flex items-center gap-2 flex-wrap">
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
                     <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full uppercase tracking-wider ${
                       isNextVisio 
                         ? 'bg-orange-100 text-orange-800 border border-orange-200' 
                         : 'bg-teal-100 text-teal-800 border border-teal-200'
                     }`}>
-                      {isNextVisio ? '● Séancier Visioconférence Active' : '● Séance Présentiel'}
+                      {isNextVisio ? '● Visioconférence' : '● Séance Présentiel'}
                     </span>
                     <span className="text-xs font-bold text-slate-900">
-                      {new Date(nextAppointment.datetime).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} à {new Date(nextAppointment.datetime).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })} ({nextAppointment.duration || 60} min)
+                      {new Date(nextAppointment.datetime).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })} à {new Date(nextAppointment.datetime).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })} ({nextAppointment.duration || 60} min)
                     </span>
                   </div>
-                  <p className="text-xs text-slate-600 mt-1 flex items-center gap-1.5 flex-wrap">
-                    <span>
-                      {(() => {
-                        const raw = nextAppointment.location || '';
-                        // Nettoyage de l'URL brute et des crochets pour un affichage institutionnel
-                        const cleaned = raw.replace(/\[https?:\/\/[^\]]+\]/g, '').replace(/https?:\/\/\S+/g, '').trim();
-                        if (cleaned) {
-                          return cleaned.startsWith('-') ? cleaned.slice(1).trim() : cleaned;
-                        }
-                        return isNextVisio ? 'Visioconférence sécurisée IML Digit' : 'Siège IML Digit - Espace PME';
-                      })()}
-                    </span>
+                  <p className="text-[11px] sm:text-xs text-slate-600 mt-1 leading-snug break-words">
+                    {(() => {
+                      const raw = nextAppointment.location || '';
+                      // Nettoyage de l'URL brute et des crochets pour un affichage institutionnel
+                      const cleaned = raw.replace(/\[https?:\/\/[^\]]+\]/g, '').replace(/https?:\/\/\S+/g, '').trim();
+                      if (cleaned) {
+                        return cleaned.startsWith('-') ? cleaned.slice(1).trim() : cleaned;
+                      }
+                      return isNextVisio ? 'Visioconférence sécurisée IML Digit' : 'Siège IML Digit - Espace PME';
+                    })()}
                   </p>
                 </div>
               </div>
 
-              <div className="flex items-center gap-2.5 shrink-0">
-                {isNextVisio && nextVideoUrl && (
+              {isNextVisio && nextVideoUrl && (
+                <div className="flex items-center gap-2.5 w-full sm:w-auto shrink-0">
                   <a
                     href={nextVideoUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="px-3 py-1.5 rounded-lg bg-[#f06553] hover:bg-[#e04a27] text-white text-xs font-bold shadow-xs hover:scale-[1.02] active:scale-95 transition-all flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
+                    className="w-full sm:w-auto justify-center px-3 py-2 sm:py-1.5 rounded-lg bg-[#f06553] hover:bg-[#e04a27] text-white text-xs font-bold shadow-xs hover:scale-[1.02] active:scale-95 transition-all flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
                     title="Lancer ou rejoindre la visioconférence en 1 clic"
                   >
                     <Video className="size-3.5 animate-pulse shrink-0" />
                     <span>Rejoindre</span>
                     <ExternalLink className="size-3 opacity-80 shrink-0" />
                   </a>
-                )}
-              </div>
+                </div>
+              )}
             </div>
           )}
         </div>
       </div>
 
       {/* =========================================================================
-          2. BANNIÈRE DE CIRCUIT D'ACCOMPAGNEMENT (Prise en charge & Jalons)
+          2. BANNIÈRE DE CIRCUIT D'ACCOMPAGNEMENT (Compacte & dépliable sur mobile)
          ========================================================================= */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-100">
+      <div className="bg-white rounded-2xl border border-slate-200/90 p-3.5 sm:p-5 shadow-xs">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 mb-3 sm:mb-4 pb-2.5 sm:pb-3 border-b border-slate-100">
           <div>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-teal-700 block">
-              Circuit de Prise en Charge & Accompagnement
+            <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-teal-700 block">
+              Circuit de Prise en Charge
             </span>
-            <h2 className="text-sm font-bold text-slate-900 mt-0.5">
-              Étapes de suivi de l'entrepreneur
+            <h2 className="text-xs sm:text-sm font-bold text-slate-900 mt-0.5">
+              Étapes de suivi de l&apos;entrepreneur
             </h2>
           </div>
 
           {isEnAttente ? (
-            <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold">
-              <AlertCircle className="size-4 text-amber-600 shrink-0" />
-              <span>Dossier affecté : Validez la prise en charge pour activer</span>
+            <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-[11px] sm:text-xs font-semibold">
+              <AlertCircle className="size-3.5 sm:size-4 text-amber-600 shrink-0" />
+              <span>Validez la prise en charge pour activer</span>
             </div>
           ) : (
-            <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">
-              <CheckCircle2 className="size-4 text-emerald-600 shrink-0" />
-              <span>Suivi actif : {appointments.length} séance(s) programmée(s) • {notes.length} compte-rendu(s)</span>
+            <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] sm:text-xs font-semibold">
+              <CheckCircle2 className="size-3.5 sm:size-4 text-emerald-600 shrink-0" />
+              <span>Suivi actif : {appointments.length} séance(s) • {notes.length} CR</span>
             </div>
           )}
         </div>
 
-        {/* Étapes du circuit */}
-        <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
+        {/* Résumé compact 1 ligne sur mobile + bouton déplier les 4 étapes */}
+        <div className="sm:hidden flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 text-xs">
+          <div className="min-w-0">
+            <span className="font-bold text-slate-900 block truncate">
+              {b.status === 'CLOTURE' || b.status === 'TERMINE'
+                ? 'Étape 4/4 • Parcours clôturé ✓'
+                : isEnAttente
+                ? 'Étape 2/4 • Prise en charge'
+                : isStep3Validated
+                ? 'Étape 3/4 • Livrables validés ✓'
+                : 'Étape 3/4 • Mentorat & Livrables'}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            {isEnAttente ? (
+              <button
+                type="button"
+                onClick={() => activateMut.mutate()}
+                disabled={activateMut.isPending}
+                className="text-[10px] font-bold px-2.5 py-1 rounded-lg bg-amber-500 text-white cursor-pointer"
+              >
+                {activateMut.isPending ? '...' : 'Valider'}
+              </button>
+            ) : (
+              b.status !== 'CLOTURE' &&
+              b.status !== 'TERMINE' && (
+                <button
+                  type="button"
+                  onClick={handleToggleStep3}
+                  className={`text-[10px] font-bold px-2.5 py-1 rounded-lg border cursor-pointer ${
+                    isStep3Validated
+                      ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                      : 'bg-white text-teal-700 border-teal-200'
+                  }`}
+                >
+                  {isStep3Validated ? 'Validé ✓' : 'Valider'}
+                </button>
+              )
+            )}
+
+            <button
+              type="button"
+              onClick={() => setShowCircuitStepsMobile((v) => !v)}
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white border border-slate-200 text-slate-600 text-[10px] font-bold cursor-pointer"
+            >
+              <span>{showCircuitStepsMobile ? 'Masquer' : 'Étapes'}</span>
+              {showCircuitStepsMobile ? <ChevronUp className="size-3" /> : <ChevronDown className="size-3" />}
+            </button>
+          </div>
+        </div>
+
+        {/* Étapes du circuit (toujours visibles >= sm, dépliables sur mobile) */}
+        <div className={`${showCircuitStepsMobile ? 'grid mt-2.5' : 'hidden sm:grid'} grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3 text-xs`}>
           {/* Étape 1 */}
           <div className="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200 text-emerald-900 flex items-start gap-3">
             <div className="size-7 rounded-lg bg-emerald-600 text-white flex items-center justify-center font-bold text-xs shrink-0">
@@ -675,72 +728,72 @@ export default function CoachBeneficiaryDossier({
       </div>
 
       {/* =========================================================================
-          3. NAVIGATION PAR ONGLETS DU DOSSIER
+          3. NAVIGATION PAR ONGLETS DU DOSSIER (sans coupure sur mobile)
          ========================================================================= */}
-      <div className="flex items-center gap-1 border-b border-slate-200 overflow-x-auto text-xs font-bold scrollbar-none">
+      <div className="grid grid-cols-2 sm:flex sm:items-center gap-1.5 sm:gap-1 bg-slate-100/90 sm:bg-transparent p-1.5 sm:p-0 rounded-xl sm:rounded-none sm:border-b sm:border-slate-200 text-[11px] sm:text-xs font-bold">
         <button
           type="button"
           onClick={() => setActiveTab('projet')}
-          className={`px-4 py-3 border-b-2 transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
+          className={`px-2.5 sm:px-4 py-2 sm:py-3 rounded-lg sm:rounded-none sm:border-b-2 transition-all flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 shrink-0 cursor-pointer ${
             activeTab === 'projet' 
-              ? 'border-[#23c3b1] text-teal-900 bg-teal-50/40' 
-              : 'border-transparent text-slate-500 hover:text-slate-800 hover:bg-slate-50'
+              ? 'bg-white sm:bg-teal-50/40 shadow-2xs sm:shadow-none sm:border-[#23c3b1] text-teal-900' 
+              : 'border-transparent text-slate-600 sm:text-slate-500 hover:text-slate-800 sm:hover:bg-slate-50'
           }`}
         >
-          <Building2 className="size-4 text-teal-600" />
-          <span>Entreprise</span>
+          <Building2 className="size-3.5 sm:size-4 text-teal-600 shrink-0" />
+          <span className="truncate">Entreprise</span>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab('cadrage')}
-          className={`px-4 py-3 border-b-2 transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
+          className={`px-2.5 sm:px-4 py-2 sm:py-3 rounded-lg sm:rounded-none sm:border-b-2 transition-all flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 shrink-0 cursor-pointer ${
             activeTab === 'cadrage' 
-              ? 'border-[#23c3b1] text-teal-900 bg-teal-50/40' 
-              : 'border-transparent text-slate-500 hover:text-slate-800 hover:bg-slate-50'
+              ? 'bg-white sm:bg-teal-50/40 shadow-2xs sm:shadow-none sm:border-[#23c3b1] text-teal-900' 
+              : 'border-transparent text-slate-600 sm:text-slate-500 hover:text-slate-800 sm:hover:bg-slate-50'
           }`}
         >
-          <Target className="size-4 text-teal-600" />
-          <span>Diagnostic</span>
+          <Target className="size-3.5 sm:size-4 text-teal-600 shrink-0" />
+          <span className="truncate">Diagnostic</span>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab('agenda')}
-          className={`px-4 py-3 border-b-2 transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
+          className={`px-2.5 sm:px-4 py-2 sm:py-3 rounded-lg sm:rounded-none sm:border-b-2 transition-all flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 shrink-0 cursor-pointer ${
             activeTab === 'agenda' 
-              ? 'border-[#23c3b1] text-teal-900 bg-teal-50/40' 
-              : 'border-transparent text-slate-500 hover:text-slate-800 hover:bg-slate-50'
+              ? 'bg-white sm:bg-teal-50/40 shadow-2xs sm:shadow-none sm:border-[#23c3b1] text-teal-900' 
+              : 'border-transparent text-slate-600 sm:text-slate-500 hover:text-slate-800 sm:hover:bg-slate-50'
           }`}
         >
-          <Calendar className="size-4 text-teal-600" />
-          <span>Rendez-vous ({appointments.length})</span>
+          <Calendar className="size-3.5 sm:size-4 text-teal-600 shrink-0" />
+          <span className="truncate">Rendez-vous ({appointments.length})</span>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab('documents')}
-          className={`px-4 py-3 border-b-2 transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
+          className={`px-2.5 sm:px-4 py-2 sm:py-3 rounded-lg sm:rounded-none sm:border-b-2 transition-all flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 shrink-0 cursor-pointer ${
             activeTab === 'documents' 
-              ? 'border-[#23c3b1] text-teal-900 bg-teal-50/40' 
-              : 'border-transparent text-slate-500 hover:text-slate-800 hover:bg-slate-50'
+              ? 'bg-white sm:bg-teal-50/40 shadow-2xs sm:shadow-none sm:border-[#23c3b1] text-teal-900' 
+              : 'border-transparent text-slate-600 sm:text-slate-500 hover:text-slate-800 sm:hover:bg-slate-50'
           }`}
         >
-          <FileText className="size-4 text-teal-600" />
-          <span>Documents ({realDocs.length})</span>
+          <FileText className="size-3.5 sm:size-4 text-teal-600 shrink-0" />
+          <span className="truncate">Documents ({realDocs.length})</span>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab('notes')}
-          className={`px-4 py-3 border-b-2 transition-all flex items-center gap-2 shrink-0 cursor-pointer ${
+          className={`col-span-2 sm:col-span-1 px-2.5 sm:px-4 py-2 sm:py-3 rounded-lg sm:rounded-none sm:border-b-2 transition-all flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 shrink-0 cursor-pointer ${
             activeTab === 'notes' 
-              ? 'border-[#23c3b1] text-teal-900 bg-teal-50/40' 
-              : 'border-transparent text-slate-500 hover:text-slate-800 hover:bg-slate-50'
+              ? 'bg-white sm:bg-teal-50/40 shadow-2xs sm:shadow-none sm:border-[#23c3b1] text-teal-900' 
+              : 'border-transparent text-slate-600 sm:text-slate-500 hover:text-slate-800 sm:hover:bg-slate-50'
           }`}
         >
-          <BookOpen className="size-4 text-teal-600" />
-          <span>Mentorat ({notes.length})</span>
+          <BookOpen className="size-3.5 sm:size-4 text-teal-600 shrink-0" />
+          <span className="truncate">Mentorat &amp; Comptes-rendus ({notes.length})</span>
         </button>
       </div>
 
@@ -752,64 +805,64 @@ export default function CoachBeneficiaryDossier({
           ONGLET 1 : FICHE ENTREPRISE & PROFIL DIRIGEANT
          ------------------------------------------------------------------------- */}
       {activeTab === 'projet' && (
-        <div className="space-y-5 animate-in fade-in duration-150">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <div className="space-y-4 sm:space-y-5 animate-in fade-in duration-150">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
             
             {/* Colonne Principale (Gauche) */}
-            <div className="md:col-span-2 space-y-5">
+            <div className="md:col-span-2 space-y-4 sm:space-y-5">
               
               {/* Carte Profil du Dirigeant / Candidat */}
-              <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
-                <div className="flex items-center gap-2 pb-3 border-b border-slate-100">
-                  <User className="size-4 text-[#23c3b1]" />
-                  <h2 className="text-sm font-bold text-slate-800 uppercase tracking-wider">
+              <div className="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-6 shadow-xs space-y-3.5 sm:space-y-4">
+                <div className="flex items-center gap-2 pb-2.5 sm:pb-3 border-b border-slate-100">
+                  <User className="size-4 text-[#23c3b1] shrink-0" />
+                  <h2 className="text-xs sm:text-sm font-bold text-slate-800 uppercase tracking-wider">
                     Profil du Dirigeant / Porteur de Projet
                   </h2>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5 text-xs">
-                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
-                    <span className="text-slate-400 block font-medium text-[11px]">Nom complet</span>
-                    <span className="font-bold text-slate-900 mt-0.5 block">{b.firstName} {b.lastName}</span>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3.5 text-xs">
+                  <div className="p-2.5 sm:p-3 rounded-xl bg-slate-50 border border-slate-100 min-w-0">
+                    <span className="text-slate-400 block font-medium text-[10.5px] sm:text-[11px]">Nom complet</span>
+                    <span className="font-bold text-slate-900 mt-0.5 block break-words">{b.firstName} {b.lastName}</span>
                   </div>
 
-                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
-                    <span className="text-slate-400 block font-medium text-[11px]">Tranche d'âge</span>
-                    <span className="font-bold text-slate-900 mt-0.5 block">{appData.ageRange || appData.age || 'Non spécifié'}</span>
+                  <div className="p-2.5 sm:p-3 rounded-xl bg-slate-50 border border-slate-100 min-w-0">
+                    <span className="text-slate-400 block font-medium text-[10.5px] sm:text-[11px]">Tranche d&apos;âge</span>
+                    <span className="font-bold text-slate-900 mt-0.5 block break-words">{appData.ageRange || appData.age || 'Non spécifié'}</span>
                   </div>
 
-                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
-                    <span className="text-slate-400 block font-medium text-[11px]">Genre</span>
-                    <span className="font-bold text-slate-900 mt-0.5 block">{appData.gender || 'Non spécifié'}</span>
+                  <div className="p-2.5 sm:p-3 rounded-xl bg-slate-50 border border-slate-100 min-w-0">
+                    <span className="text-slate-400 block font-medium text-[10.5px] sm:text-[11px]">Genre</span>
+                    <span className="font-bold text-slate-900 mt-0.5 block break-words">{appData.gender || 'Non spécifié'}</span>
                   </div>
 
-                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
-                    <span className="text-slate-400 block font-medium text-[11px]">Niveau d'études</span>
-                    <span className="font-bold text-slate-900 mt-0.5 block">{appData.educationLevel || 'Enseignement supérieur'}</span>
+                  <div className="p-2.5 sm:p-3 rounded-xl bg-slate-50 border border-slate-100 min-w-0">
+                    <span className="text-slate-400 block font-medium text-[10.5px] sm:text-[11px]">Niveau d&apos;études</span>
+                    <span className="font-bold text-slate-900 mt-0.5 block break-words">{appData.educationLevel || 'Enseignement supérieur'}</span>
                   </div>
 
-                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
-                    <span className="text-slate-400 block font-medium text-[11px]">Situation socio-pro</span>
-                    <span className="font-bold text-slate-900 mt-0.5 block">{appData.situation || 'Entrepreneur à temps plein'}</span>
+                  <div className="p-2.5 sm:p-3 rounded-xl bg-slate-50 border border-slate-100 min-w-0">
+                    <span className="text-slate-400 block font-medium text-[10.5px] sm:text-[11px]">Situation socio-pro</span>
+                    <span className="font-bold text-slate-900 mt-0.5 block break-words">{appData.situation || 'Entrepreneur à temps plein'}</span>
                   </div>
 
-                  <div className="p-3 rounded-xl bg-teal-50/70 border border-teal-100">
-                    <span className="text-teal-700 block font-medium text-[11px]">Préférence d'entretien</span>
-                    <span className="font-bold text-teal-900 mt-0.5 block">{appData.preferredFormat || 'Présentiel (Espace PME)'}</span>
+                  <div className="p-2.5 sm:p-3 rounded-xl bg-teal-50/70 border border-teal-100 min-w-0">
+                    <span className="text-teal-700 block font-medium text-[10.5px] sm:text-[11px]">Préférence d&apos;entretien</span>
+                    <span className="font-bold text-teal-900 mt-0.5 block break-words">{appData.preferredFormat || 'Présentiel (Espace PME)'}</span>
                   </div>
                 </div>
               </div>
 
               {/* Carte Description du Projet & Activité */}
-              <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
-                <div className="flex items-center gap-2 pb-3 border-b border-slate-100">
-                  <Sparkles className="size-4 text-[#23c3b1]" />
-                  <h2 className="text-sm font-bold text-slate-800 uppercase tracking-wider">
-                    Présentation de l'Activité Économique
+              <div className="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-6 shadow-xs space-y-3.5 sm:space-y-4">
+                <div className="flex items-center gap-2 pb-2.5 sm:pb-3 border-b border-slate-100">
+                  <Sparkles className="size-4 text-[#23c3b1] shrink-0" />
+                  <h2 className="text-xs sm:text-sm font-bold text-slate-800 uppercase tracking-wider">
+                    Présentation de l&apos;Activité Économique
                   </h2>
                 </div>
                 
-                <div className="p-4 rounded-xl bg-slate-50 border border-slate-100">
+                <div className="p-3 sm:p-4 rounded-xl bg-slate-50 border border-slate-100">
                   <p className="text-xs sm:text-sm text-slate-700 leading-relaxed whitespace-pre-line font-medium">
                     {p?.description || projData.description || "Activité commerciale et prestations de services développée dans le cadre de l'accompagnement IML Digit."}
                   </p>
@@ -821,7 +874,7 @@ export default function CoachBeneficiaryDossier({
                     <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-2">
                       Besoins prioritaires déclarés à la candidature :
                     </span>
-                    <div className="p-3.5 bg-amber-50/90 rounded-xl border border-amber-200 text-amber-900 text-xs flex items-start gap-2.5">
+                    <div className="p-3 sm:p-3.5 bg-amber-50/90 rounded-xl border border-amber-200 text-amber-900 text-xs flex items-start gap-2.5">
                       <AlertCircle className="size-4 text-amber-600 shrink-0 mt-0.5" />
                       <div>{p?.priorityNeeds || projData.needs}</div>
                     </div>
@@ -830,51 +883,51 @@ export default function CoachBeneficiaryDossier({
               </div>
 
               {/* Spécifications Administratives */}
-              <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
-                <div className="flex items-center gap-2 pb-3 border-b border-slate-100">
-                  <Building2 className="size-4 text-[#23c3b1]" />
-                  <h2 className="text-sm font-bold text-slate-800 uppercase tracking-wider">
-                    Données Administratives & Chiffres Clés
+              <div className="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-6 shadow-xs space-y-3.5 sm:space-y-4">
+                <div className="flex items-center gap-2 pb-2.5 sm:pb-3 border-b border-slate-100">
+                  <Building2 className="size-4 text-[#23c3b1] shrink-0" />
+                  <h2 className="text-xs sm:text-sm font-bold text-slate-800 uppercase tracking-wider">
+                    Données Administratives &amp; Chiffres Clés
                   </h2>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5 text-xs">
-                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
-                    <span className="text-slate-400 block font-medium text-[11px]">Secteur d'activité</span>
-                    <span className="font-bold text-slate-800 mt-0.5 block">{p?.sector?.name || projData.sector || 'Commerce & Services'}</span>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3.5 text-xs">
+                  <div className="p-2.5 sm:p-3 rounded-xl bg-slate-50 border border-slate-100 min-w-0">
+                    <span className="text-slate-400 block font-medium text-[10.5px] sm:text-[11px]">Secteur d&apos;activité</span>
+                    <span className="font-bold text-slate-800 mt-0.5 block break-words">{p?.sector?.name || projData.sector || 'Commerce & Services'}</span>
                   </div>
 
-                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
-                    <span className="text-slate-400 block font-medium text-[11px]">Stade d'avancement</span>
-                    <span className="font-bold text-slate-800 mt-0.5 block">{p?.stage || projData.stage || 'Croissance'}</span>
+                  <div className="p-2.5 sm:p-3 rounded-xl bg-slate-50 border border-slate-100 min-w-0">
+                    <span className="text-slate-400 block font-medium text-[10.5px] sm:text-[11px]">Stade d&apos;avancement</span>
+                    <span className="font-bold text-slate-800 mt-0.5 block break-words">{p?.stage || projData.stage || 'Croissance'}</span>
                   </div>
 
-                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
-                    <span className="text-slate-400 block font-medium text-[11px]">N° RCCM</span>
-                    <span className="font-bold text-slate-800 mt-0.5 block">{projData.rccm || p?.legalStatus || 'En cours'}</span>
+                  <div className="p-2.5 sm:p-3 rounded-xl bg-slate-50 border border-slate-100 min-w-0">
+                    <span className="text-slate-400 block font-medium text-[10.5px] sm:text-[11px]">N° RCCM</span>
+                    <span className="font-bold text-slate-800 mt-0.5 block break-words">{projData.rccm || p?.legalStatus || 'En cours'}</span>
                   </div>
 
-                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
-                    <span className="text-slate-400 block font-medium text-[11px]">N° NIF</span>
-                    <span className="font-bold text-slate-800 mt-0.5 block">{projData.nif || 'En cours'}</span>
+                  <div className="p-2.5 sm:p-3 rounded-xl bg-slate-50 border border-slate-100 min-w-0">
+                    <span className="text-slate-400 block font-medium text-[10.5px] sm:text-[11px]">N° NIF</span>
+                    <span className="font-bold text-slate-800 mt-0.5 block break-words">{projData.nif || 'En cours'}</span>
                   </div>
 
-                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
-                    <span className="text-slate-400 block font-medium text-[11px]">Taille effectif</span>
-                    <span className="font-bold text-slate-800 mt-0.5 block">{p?.companySize || projData.teamSize || 'Micro (1 à 5)'}</span>
+                  <div className="p-2.5 sm:p-3 rounded-xl bg-slate-50 border border-slate-100 min-w-0">
+                    <span className="text-slate-400 block font-medium text-[10.5px] sm:text-[11px]">Taille effectif</span>
+                    <span className="font-bold text-slate-800 mt-0.5 block break-words">{p?.companySize || projData.teamSize || 'Micro (1 à 5)'}</span>
                   </div>
 
-                  <div className="p-3 rounded-xl bg-slate-50 border border-slate-100">
-                    <span className="text-slate-400 block font-medium text-[11px]">Chiffre d'affaires annuel</span>
-                    <span className="font-bold text-slate-800 mt-0.5 block">{projData.revenueRange || '< 10 millions FCFA'}</span>
+                  <div className="p-2.5 sm:p-3 rounded-xl bg-slate-50 border border-slate-100 min-w-0">
+                    <span className="text-slate-400 block font-medium text-[10.5px] sm:text-[11px]">Chiffre d&apos;affaires annuel</span>
+                    <span className="font-bold text-slate-800 mt-0.5 block break-words">{projData.revenueRange || '< 10 millions FCFA'}</span>
                   </div>
                 </div>
               </div>
             </div>
 
             {/* Colonne Droite : Cadrage Rapide */}
-            <div className="space-y-5">
-              <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
+            <div className="space-y-4 sm:space-y-5">
+              <div className="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-5 shadow-xs space-y-3 sm:space-y-4">
                 <div className="flex items-center gap-2 pb-2 border-b border-slate-100">
                   <Award className="size-4 text-[#23c3b1]" />
                   <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider">
@@ -922,7 +975,7 @@ export default function CoachBeneficiaryDossier({
           ONGLET 2 : OBJECTIFS & DIAGNOSTIC AGENT
          ------------------------------------------------------------------------- */}
       {activeTab === 'cadrage' && (
-        <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-7 shadow-xs space-y-6 animate-in fade-in duration-150">
+        <div className="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-7 shadow-xs space-y-4 sm:space-y-6 animate-in fade-in duration-150">
           <div className="flex items-center gap-2 pb-3 border-b border-slate-100">
             <Target className="size-5 text-[#23c3b1]" />
             <div>
@@ -1053,16 +1106,16 @@ export default function CoachBeneficiaryDossier({
                 const appVideoUrl = match ? match[0] : `https://iml-digital.vercel.app/visio/iml-${cleanId}`;
 
                 return (
-                  <div key={app.id} className="p-4.5 hover:bg-slate-50/70 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div className="space-y-1.5">
-                      <div className="flex items-center gap-2">
+                  <div key={app.id} className="p-3.5 sm:p-4.5 hover:bg-slate-50/70 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="space-y-1.5 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
                         <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                           isRealise ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-blue-50 text-blue-700 border border-blue-200'
                         }`}>
                           {isRealise ? 'Réalisée' : 'Planifiée'}
                         </span>
                         <span className="font-bold text-slate-900 text-xs">
-                          {new Date(app.datetime).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+                          {new Date(app.datetime).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}
                         </span>
                         {isVisio && (
                           <span className="flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-orange-50 text-orange-700 border border-orange-200">
@@ -1072,9 +1125,9 @@ export default function CoachBeneficiaryDossier({
                         )}
                       </div>
 
-                      <div className="flex items-center gap-3 text-slate-500 text-[11px] flex-wrap">
+                      <div className="flex items-center gap-2.5 sm:gap-3 text-slate-500 text-[11px] flex-wrap">
                         <span className="flex items-center gap-1 font-medium text-slate-700">
-                          <Clock className="size-3 text-teal-600" />
+                          <Clock className="size-3 text-teal-600 shrink-0" />
                           {new Date(app.datetime).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })} ({app.duration || 60} min)
                         </span>
                         {app.location && (() => {
@@ -1082,8 +1135,8 @@ export default function CoachBeneficiaryDossier({
                             ? (app.location.replace(/\[https?:\/\/[^\s\]]+\]/g, '').replace(/https?:\/\/[^\s]+/g, '').replace(/\s*-\s*$/, '').trim() || 'Visioconférence IML Meet')
                             : app.location;
                           return (
-                            <span className="flex items-center gap-1 font-medium text-slate-700">
-                              {isVisio ? <Video className="size-3 text-[#f06553]" /> : <MapPin className="size-3 text-slate-400" />}
+                            <span className="flex items-center gap-1 font-medium text-slate-700 break-words">
+                              {isVisio ? <Video className="size-3 text-[#f06553] shrink-0" /> : <MapPin className="size-3 text-slate-400 shrink-0" />}
                               <span>{cleanLoc}</span>
                             </span>
                           );
@@ -1092,12 +1145,12 @@ export default function CoachBeneficiaryDossier({
                     </div>
 
                     {isVisio && appVideoUrl && (
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 w-full sm:w-auto">
                         <a
                           href={appVideoUrl}
                           target="_blank"
                           rel="noreferrer"
-                          className="px-3 py-1.5 rounded-lg bg-[#f06553] hover:bg-[#e05341] text-white font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs shrink-0 whitespace-nowrap"
+                          className="w-full sm:w-auto justify-center px-3 py-2 sm:py-1.5 rounded-lg bg-[#f06553] hover:bg-[#e05341] text-white font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs shrink-0 whitespace-nowrap"
                           title="Lancer ou rejoindre la visio"
                         >
                           <Video className="size-3.5 shrink-0" />
@@ -1149,16 +1202,16 @@ export default function CoachBeneficiaryDossier({
               {realDocs.map((doc: any) => {
                 const isValidated = doc.status === 'VALIDE';
                 return (
-                  <div key={doc.id} className="p-4.5 hover:bg-slate-50/70 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div className="space-y-1">
+                  <div key={doc.id} className="p-3.5 sm:p-4.5 hover:bg-slate-50/70 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="space-y-1 min-w-0">
                       <div className="flex items-center gap-2">
                         <span className="size-7 rounded-lg bg-teal-50 text-teal-700 border border-teal-200 font-mono text-[10px] font-bold flex items-center justify-center shrink-0">
                           <FileText className="size-4" />
                         </span>
-                        <span className="font-bold text-slate-900 text-xs">{doc.title}</span>
+                        <span className="font-bold text-slate-900 text-xs break-words">{doc.title}</span>
                       </div>
 
-                      <div className="flex items-center gap-3 text-slate-400 text-[11px] flex-wrap">
+                      <div className="flex items-center gap-2 sm:gap-3 text-slate-400 text-[11px] flex-wrap">
                         <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-medium">
                           {doc.category}
                         </span>
@@ -1169,7 +1222,7 @@ export default function CoachBeneficiaryDossier({
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2 self-end sm:self-auto">
+                    <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
                       {isValidated ? (
                         <span className="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold flex items-center gap-1">
                           <CheckCircle2 className="size-3" /> Validé
@@ -1217,20 +1270,20 @@ export default function CoachBeneficiaryDossier({
          ------------------------------------------------------------------------- */}
       {activeTab === 'notes' && (
         <div className="space-y-4 animate-in fade-in duration-150">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-3.5 sm:p-5 rounded-2xl border border-slate-200 shadow-xs">
             <div>
               <h2 className="font-bold text-slate-900 text-sm">
-                Mentorat & Comptes-rendus de séances
+                Mentorat &amp; Comptes-rendus de séances
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
-                Consignez vos remarques d'accompagnement, les points de blocage et les devoirs pour la prochaine séance.
+                Consignez vos remarques d&apos;accompagnement, les points de blocage et les devoirs pour la prochaine séance.
               </p>
             </div>
 
             <button
               type="button"
               onClick={() => setIsAddNoteOpen(true)}
-              className="px-4 py-2 rounded-xl bg-[#23c3b1] hover:bg-[#1fb3a2] text-white text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
+              className="w-full sm:w-auto justify-center px-4 py-2.5 sm:py-2 rounded-xl bg-[#23c3b1] hover:bg-[#1fb3a2] text-white text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 cursor-pointer"
             >
               <Plus className="size-4" />
               <span>Rédiger un compte-rendu</span>
@@ -1239,7 +1292,7 @@ export default function CoachBeneficiaryDossier({
 
           {/* Formulaire ajout note */}
           {isAddNoteOpen && (
-            <form onSubmit={handleAddNote} className="bg-white p-6 rounded-2xl border border-teal-200 shadow-md space-y-4 text-xs animate-in slide-in-from-top-2 duration-150">
+            <form onSubmit={handleAddNote} className="bg-white p-4 sm:p-6 rounded-2xl border border-teal-200 shadow-md space-y-4 text-xs animate-in slide-in-from-top-2 duration-150">
               <div className="flex items-center justify-between pb-2 border-b border-slate-100">
                 <span className="font-bold text-slate-900 text-sm">Nouveau compte-rendu de séance</span>
                 <button type="button" onClick={() => setIsAddNoteOpen(false)} className="text-slate-400 hover:text-slate-600 font-bold text-base cursor-pointer">✕</button>
@@ -1404,9 +1457,9 @@ export default function CoachBeneficiaryDossier({
           ) : (
             <div className="space-y-3.5">
               {notes.map((note: any) => (
-                <div key={note.id} className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-xs space-y-3">
-                  <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
-                    <div className="flex items-center gap-2">
+                <div key={note.id} className="bg-white rounded-2xl border border-slate-200/90 p-3.5 sm:p-5 shadow-xs space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+                    <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                       <span className="px-2.5 py-0.5 rounded-md bg-teal-50 text-teal-800 font-bold text-[11px] border border-teal-200">
                         {note.topic}
                       </span>
@@ -1420,7 +1473,7 @@ export default function CoachBeneficiaryDossier({
                       </span>
                     </div>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 ml-auto">
                       <span className="text-[11px] text-slate-500 font-medium">
                         Rédigé par : <strong className="text-slate-700">{note.author?.firstName} {note.author?.lastName}</strong>
                       </span>

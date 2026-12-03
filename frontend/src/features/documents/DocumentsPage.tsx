@@ -226,10 +226,10 @@ export default function DocumentsPage() {
       </div>
 
       {/* 3. BARRE DE RECHERCHE ET DE FILTRES */}
-      <div className="bg-white rounded-xl border border-slate-200 p-3.5 shadow-2xs flex flex-wrap items-center justify-between gap-3 text-xs">
+      <div className="bg-white rounded-xl border border-slate-200 p-3 sm:p-3.5 shadow-2xs flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 text-xs">
         
         {/* Recherche */}
-        <div className="relative flex-1 min-w-[200px]">
+        <div className="relative w-full sm:w-auto sm:flex-1 sm:min-w-[200px]">
           <Search className="size-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
@@ -241,12 +241,12 @@ export default function DocumentsPage() {
         </div>
 
         {/* Bénéficiaire */}
-        <div className="flex items-center gap-1.5">
-          <span className="text-slate-500">Bénéficiaire :</span>
+        <div className="flex items-center gap-1.5 w-full sm:w-auto">
+          <span className="text-slate-500 shrink-0">Bénéficiaire :</span>
           <select
             value={selectedOwner}
             onChange={(e) => setSelectedOwner(e.target.value)}
-            className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs focus:outline-none focus:border-[#23c3b1] cursor-pointer max-w-[180px] truncate"
+            className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs focus:outline-none focus:border-[#23c3b1] cursor-pointer flex-1 sm:flex-none sm:max-w-[180px] truncate"
           >
             <option value="ALL">Tous les bénéficiaires</option>
             {beneficiaries.map((b: any) => (
@@ -256,30 +256,30 @@ export default function DocumentsPage() {
         </div>
 
         {/* Thématique */}
-        <div className="flex items-center gap-1.5">
-          <span className="text-slate-500">Catégorie :</span>
+        <div className="flex items-center gap-1.5 w-full sm:w-auto">
+          <span className="text-slate-500 shrink-0">Catégorie :</span>
           <select
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
-            className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs focus:outline-none focus:border-[#23c3b1] cursor-pointer"
+            className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs focus:outline-none focus:border-[#23c3b1] cursor-pointer flex-1 sm:flex-none"
           >
             <option value="ALL">Toutes les catégories</option>
-            <option value="Dossier Projet & Statuts">Dossier Projet & Statuts</option>
+            <option value="Dossier Projet & Statuts">Dossier Projet &amp; Statuts</option>
             <option value="Pièce justificative">Pièce justificative</option>
-            <option value="Finance & Trésorerie">Finance & Trésorerie</option>
-            <option value="Juridique & Légal">Juridique & Légal</option>
-            <option value="Stratégie & Pitch">Stratégie & Pitch</option>
-            <option value="Commercial & Vente">Commercial & Vente</option>
+            <option value="Finance & Trésorerie">Finance &amp; Trésorerie</option>
+            <option value="Juridique & Légal">Juridique &amp; Légal</option>
+            <option value="Stratégie & Pitch">Stratégie &amp; Pitch</option>
+            <option value="Commercial & Vente">Commercial &amp; Vente</option>
           </select>
         </div>
 
         {/* Statut */}
-        <div className="flex items-center gap-1.5">
-          <span className="text-slate-500">Statut :</span>
+        <div className="flex items-center gap-1.5 w-full sm:w-auto">
+          <span className="text-slate-500 shrink-0">Statut :</span>
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs focus:outline-none focus:border-[#23c3b1] cursor-pointer"
+            className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs focus:outline-none focus:border-[#23c3b1] cursor-pointer flex-1 sm:flex-none"
           >
             <option value="ALL">Tous les statuts</option>
             <option value="VALIDE">Validé</option>
@@ -290,9 +290,131 @@ export default function DocumentsPage() {
 
       </div>
 
-      {/* 4. TABLEAU DES DOCUMENTS & LIVRABLES */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden overflow-x-auto">
-        <table className="w-full text-left border-collapse text-xs">
+      {/* 4. LISTE MOBILE + TABLEAU DESKTOP DES DOCUMENTS & LIVRABLES */}
+      <div className="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
+        {/* Version Mobile : Cartes empilées sans débordement horizontal */}
+        <div className="md:hidden divide-y divide-slate-100 text-xs">
+          {filteredDocs.length === 0 ? (
+            <div className="py-10 px-4 text-center text-slate-400">
+              <FileText className="size-8 mx-auto mb-2 text-slate-300 stroke-[1.5]" />
+              <p className="font-medium text-slate-600">Aucun document trouvé</p>
+              <p className="text-[11px] text-slate-400 mt-0.5">
+                Modifiez vos critères de filtre ou téléversez un nouveau livrable.
+              </p>
+            </div>
+          ) : (
+            filteredDocs.map((doc) => (
+              <div key={doc.id} className="p-3.5 space-y-2.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div
+                    onClick={() => setPreviewDoc(doc)}
+                    className="font-bold text-slate-900 flex items-start gap-2 cursor-pointer min-w-0 flex-1"
+                  >
+                    <span className="size-6 rounded bg-slate-100 text-slate-700 font-mono text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+                      {doc.format}
+                    </span>
+                    <span className="break-words leading-snug">{doc.title}</span>
+                  </div>
+
+                  {doc.status === 'VALIDE' && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
+                      <CheckCircle className="size-3" /> Validé
+                    </span>
+                  )}
+                  {doc.status === 'EN_ATTENTE' && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 shrink-0">
+                      <AlertCircle className="size-3" /> En attente
+                    </span>
+                  )}
+                  {doc.status === 'REJETE' && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-50 text-rose-700 border border-rose-200 shrink-0">
+                      <XCircle className="size-3" /> Rejeté
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
+                  <span className="inline-flex items-center gap-1 font-semibold text-slate-700">
+                    <User className="size-3 text-slate-400" />
+                    {doc.beneficiaryName}
+                  </span>
+                  {doc.companyName && (
+                    <span className="inline-flex items-center gap-1">
+                      <Building2 className="size-3 text-slate-400" />
+                      {doc.companyName}
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+                  <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-medium">
+                    {doc.category}
+                  </span>
+                  <span>
+                    {new Date(doc.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })} • {doc.size}
+                  </span>
+                </div>
+
+                <div className="flex items-center justify-end gap-1.5 pt-1">
+                  {doc.status !== 'VALIDE' && (
+                    <button
+                      type="button"
+                      onClick={() => handleToggleStatus(doc.id, 'VALIDE')}
+                      title="Valider ce document"
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold cursor-pointer"
+                    >
+                      <CheckCircle className="size-3.5" />
+                      <span>Valider</span>
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => setPreviewDoc(doc)}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#0f273d] hover:bg-[#1c3d5e] text-white text-[11px] font-bold cursor-pointer"
+                  >
+                    <FolderOpen className="size-3.5 text-[#23c3b1]" />
+                    <span>Dossier</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleDownloadDoc(doc)}
+                    title="Télécharger le fichier original"
+                    className="size-8 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 flex items-center justify-center cursor-pointer"
+                  >
+                    <Download className="size-3.5" />
+                  </button>
+
+                  {!isCoach && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => setEditingDoc(doc)}
+                        title="Modifier le document"
+                        className="size-8 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 flex items-center justify-center cursor-pointer"
+                      >
+                        <Pencil className="size-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteDoc(doc.id, doc.title)}
+                        title="Supprimer le document"
+                        className="size-8 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-600 hover:text-white flex items-center justify-center cursor-pointer"
+                      >
+                        <Trash2 className="size-3.5" />
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        {/* Version Desktop : Tableau classique */}
+        <div className="hidden md:block overflow-x-auto">
+          <table className="w-full text-left border-collapse text-xs">
           <thead>
             <tr className="bg-slate-50/80 border-b border-slate-200 font-semibold text-slate-700">
               <th className="py-3 px-4">Titre du document & Format</th>
@@ -454,6 +576,7 @@ export default function DocumentsPage() {
             )}
           </tbody>
         </table>
+        </div>
       </div>
 
       {/* 5. MODALE : EXPLORATEUR DE DOSSIER BÉNÉFICIAIRE COMPLET (STYLE ORDINATEUR / GESTIONNAIRE DE FICHIERS) */}
