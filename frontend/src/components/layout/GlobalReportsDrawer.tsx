@@ -6,7 +6,6 @@ import {
   Calendar,
   CheckCircle2,
   Clock,
-  ExternalLink,
   MapPin,
   MessageSquare,
   User,
@@ -214,8 +213,11 @@ export default function GlobalReportsDrawer({
               return (
                 <div
                   key={appt.id}
-                  className={`rounded-xl border bg-white p-3.5 space-y-2 shadow-2xs ${
-                    isApptUnread ? 'border-[#23c3b1]/60 ring-1 ring-[#23c3b1]/15' : 'border-slate-200'
+                  onClick={() => {
+                    if (isApptUnread) onMarkAppointmentRead?.(appt.id);
+                  }}
+                  className={`rounded-xl border bg-white p-3.5 space-y-2 shadow-2xs transition-colors ${
+                    isApptUnread ? 'border-[#23c3b1]/60 ring-1 ring-[#23c3b1]/15 cursor-pointer' : 'border-slate-200'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
@@ -253,25 +255,6 @@ export default function GlobalReportsDrawer({
                       {appt.session.notes}
                     </div>
                   )}
-
-                  <div className="flex justify-end">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        onMarkAppointmentRead?.(appt.id);
-                        onClose();
-                        if (appt.beneficiary?.id) {
-                          navigate(`/beneficiaires/${appt.beneficiary.id}`);
-                        } else {
-                          navigate('/agendas');
-                        }
-                      }}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-bold cursor-pointer transition-colors"
-                    >
-                      <span>Voir la fiche</span>
-                      <ExternalLink className="size-3" />
-                    </button>
-                  </div>
                 </div>
               );
             })
