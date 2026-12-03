@@ -211,33 +211,33 @@ export default function PublicLayout() {
       {/* =========================================================================
           4. FOOTER NOBLE & MODERNE (DESIGN REVISITÉ & ÉPURÉ)
          ========================================================================= */}
-      <footer className="bg-[#0b1320] text-slate-300 pt-10 pb-8 border-t border-slate-800/80 relative overflow-hidden">
+      <footer className="bg-[#0b1320] text-slate-300 pt-8 sm:pt-10 pb-6 sm:pb-8 border-t border-slate-800/80 relative overflow-hidden">
         {/* Lueur d'ambiance discrète */}
         <div className="absolute top-0 left-1/4 w-96 h-32 bg-[#FF5B37]/5 blur-3xl pointer-events-none" />
         <div className="absolute top-0 right-1/4 w-96 h-32 bg-[#23c3b1]/5 blur-3xl pointer-events-none" />
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8 mb-8">
+          <div className="grid grid-cols-2 lg:grid-cols-12 gap-x-5 gap-y-6 sm:gap-8 mb-6 sm:mb-8">
             
             {/* Colonne 1 : Présentation & Mission (Span 5) */}
-            <div className="lg:col-span-5 space-y-4">
+            <div className="col-span-2 lg:col-span-5 space-y-3.5 sm:space-y-4 pb-5 border-b border-slate-800/70 lg:pb-0 lg:border-b-0">
               <div className="flex items-center gap-2">
                 <ImlLogo variant="icon" theme="dark" size="sm" />
                 <span className="font-bold text-white text-base tracking-tight">IML Digit</span>
               </div>
               <p className="text-xs sm:text-sm text-slate-400 max-w-sm leading-relaxed">
-                Incubateur et accélérateur d'entreprises innovantes de Libreville — Mugheli Lab. Accompagnement, structuration et accès aux financements pour les entrepreneurs gabonais.
+                Incubateur et accélérateur d&apos;entreprises innovantes de Libreville — Mugheli Lab. Accompagnement, structuration et accès aux financements pour les entrepreneurs gabonais.
               </p>
 
-              {/* Réseaux Sociaux (Cibles tactiles conformes min 44x44px pour l'accessibilité) */}
+              {/* Réseaux Sociaux (Cibles tactiles accessibles) */}
               <div className="flex items-center gap-2.5 pt-1">
                 <a
                   href="https://linkedin.com"
                   target="_blank"
                   rel="noreferrer"
                   aria-label="LinkedIn Mugheli Lab"
-                  className="size-11 rounded-xl bg-slate-800/80 hover:bg-[#FF5B37] text-slate-300 hover:text-white border border-slate-700/70 hover:border-[#FF5B37] flex items-center justify-center transition-all duration-200 shadow-xs hover:scale-105"
+                  className="size-10 sm:size-11 rounded-xl bg-slate-800/80 hover:bg-[#FF5B37] text-slate-300 hover:text-white border border-slate-700/70 hover:border-[#FF5B37] flex items-center justify-center transition-all duration-200 shadow-xs hover:scale-105"
                 >
                   <LinkedinIcon />
                 </a>
@@ -246,7 +246,7 @@ export default function PublicLayout() {
                   target="_blank"
                   rel="noreferrer"
                   aria-label="Facebook Mugheli Lab"
-                  className="size-11 rounded-xl bg-slate-800/80 hover:bg-[#FF5B37] text-slate-300 hover:text-white border border-slate-700/70 hover:border-[#FF5B37] flex items-center justify-center transition-all duration-200 shadow-xs hover:scale-105"
+                  className="size-10 sm:size-11 rounded-xl bg-slate-800/80 hover:bg-[#FF5B37] text-slate-300 hover:text-white border border-slate-700/70 hover:border-[#FF5B37] flex items-center justify-center transition-all duration-200 shadow-xs hover:scale-105"
                 >
                   <FacebookIcon />
                 </a>
@@ -255,14 +255,14 @@ export default function PublicLayout() {
                   target="_blank"
                   rel="noreferrer"
                   aria-label="Instagram Mugheli Lab"
-                  className="size-11 rounded-xl bg-slate-800/80 hover:bg-[#FF5B37] text-slate-300 hover:text-white border border-slate-700/70 hover:border-[#FF5B37] flex items-center justify-center transition-all duration-200 shadow-xs hover:scale-105"
+                  className="size-10 sm:size-11 rounded-xl bg-slate-800/80 hover:bg-[#FF5B37] text-slate-300 hover:text-white border border-slate-700/70 hover:border-[#FF5B37] flex items-center justify-center transition-all duration-200 shadow-xs hover:scale-105"
                 >
                   <InstagramIcon />
                 </a>
                 <a
                   href="/"
                   aria-label="Portail Web IML Digit"
-                  className="size-11 rounded-xl bg-slate-800/80 hover:bg-[#23c3b1] text-slate-300 hover:text-white border border-slate-700/70 hover:border-[#23c3b1] flex items-center justify-center transition-all duration-200 shadow-xs hover:scale-105"
+                  className="size-10 sm:size-11 rounded-xl bg-slate-800/80 hover:bg-[#23c3b1] text-slate-300 hover:text-white border border-slate-700/70 hover:border-[#23c3b1] flex items-center justify-center transition-all duration-200 shadow-xs hover:scale-105"
                 >
                   <Globe className="size-4" />
                 </a>
@@ -270,29 +270,29 @@ export default function PublicLayout() {
             </div>
 
             {/* Colonne 2 : Programmes d'incubation (Span 2) */}
-            <div className="lg:col-span-2 space-y-3">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-white flex items-center gap-1.5">
-                <span className="size-1.5 rounded-full bg-[#FF5B37]" />
-                Programmes
+            <div className="col-span-1 lg:col-span-2 space-y-2.5 sm:space-y-3">
+              <h3 className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-white flex items-center gap-1.5">
+                <span className="size-1.5 rounded-full bg-[#FF5B37] shrink-0" />
+                <span>Programmes</span>
               </h3>
               <ul className="space-y-2 text-xs text-slate-300">
                 <li>
-                  <a href="/#programmes" className="hover:text-white transition-colors">
+                  <a href="/#programmes" className="hover:text-white transition-colors block leading-snug">
                     Programme Émergence
                   </a>
                 </li>
                 <li>
-                  <a href="/#programmes" className="hover:text-white transition-colors">
-                    Accélération PME & Scale
+                  <a href="/#programmes" className="hover:text-white transition-colors block leading-snug">
+                    Accélération PME &amp; Scale
                   </a>
                 </li>
                 <li>
-                  <a href="/#programmes" className="hover:text-white transition-colors">
-                    Filières & Coopératives
+                  <a href="/#programmes" className="hover:text-white transition-colors block leading-snug">
+                    Filières &amp; Coopératives
                   </a>
                 </li>
                 <li>
-                  <a href="/#methodologie" className="hover:text-white transition-colors">
+                  <a href="/#methodologie" className="hover:text-white transition-colors block leading-snug">
                     Méthodologie des 4 Jalons
                   </a>
                 </li>
@@ -300,35 +300,35 @@ export default function PublicLayout() {
             </div>
 
             {/* Colonne 3 : Espaces & Accès (Span 2) */}
-            <div className="lg:col-span-2 space-y-3">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-white flex items-center gap-1.5">
-                <span className="size-1.5 rounded-full bg-[#23c3b1]" />
-                Espaces & Accès
+            <div className="col-span-1 lg:col-span-2 space-y-2.5 sm:space-y-3">
+              <h3 className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-white flex items-center gap-1.5">
+                <span className="size-1.5 rounded-full bg-[#23c3b1] shrink-0" />
+                <span>Espaces &amp; Accès</span>
               </h3>
               <ul className="space-y-2 text-xs text-slate-300">
                 <li>
-                  <Link to="/salle" className="text-white hover:text-[#FF8E75] font-semibold transition-colors flex items-center gap-1.5 group">
-                    <span>Réserver une salle</span>
+                  <Link to="/salle" className="text-white hover:text-[#FF8E75] font-semibold transition-colors block leading-snug">
+                    Réserver une salle
                   </Link>
                 </li>
                 <li>
-                  <Link to="/candidater" className="text-white hover:text-[#FF8E75] font-semibold transition-colors flex items-center gap-1">
-                    <span>Candidater au programme</span>
-                    <ArrowRight className="size-3" />
+                  <Link to="/candidater" className="text-white hover:text-[#FF8E75] font-semibold transition-colors inline-flex items-center gap-1 leading-snug">
+                    <span>Candidater</span>
+                    <ArrowRight className="size-3 shrink-0" />
                   </Link>
                 </li>
                 <li>
-                  <Link to="/connexion" className="hover:text-white transition-colors">
-                    Espace Coachs & Mentors
+                  <Link to="/connexion-coach" className="hover:text-white transition-colors block leading-snug">
+                    Espace Coachs &amp; Mentors
                   </Link>
                 </li>
                 <li>
-                  <Link to="/connexion" className="hover:text-white transition-colors">
+                  <Link to="/connexion" className="hover:text-white transition-colors block leading-snug">
                     Portail Entrepreneurs
                   </Link>
                 </li>
                 <li>
-                  <a href="/#temoignages" className="hover:text-white transition-colors">
+                  <a href="/#temoignages" className="hover:text-white transition-colors block leading-snug">
                     Témoignages de lauréats
                   </a>
                 </li>
@@ -336,19 +336,19 @@ export default function PublicLayout() {
             </div>
 
             {/* Colonne 4 : Contact & Siège (Span 3) */}
-            <div className="lg:col-span-3 space-y-3">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-white flex items-center gap-1.5">
-                <span className="size-1.5 rounded-full bg-amber-400" />
-                Contact & Siège
+            <div className="col-span-2 lg:col-span-3 space-y-2.5 sm:space-y-3 bg-slate-900/60 border border-slate-800/80 rounded-xl p-3.5 lg:bg-transparent lg:border-0 lg:p-0">
+              <h3 className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-white flex items-center gap-1.5">
+                <span className="size-1.5 rounded-full bg-amber-400 shrink-0" />
+                <span>Contact &amp; Siège</span>
               </h3>
-              <ul className="space-y-2.5 text-xs text-slate-300">
+              <ul className="space-y-2 sm:space-y-2.5 text-xs text-slate-300">
                 <li className="flex items-start gap-2">
                   <MapPin className="size-3.5 text-[#FF5B37] shrink-0 mt-0.5" />
                   <span>Immeuble Espace PME, Quartier Awendjé, Libreville</span>
                 </li>
-                <li className="flex items-center gap-2">
+                <li className="flex items-center gap-2 min-w-0">
                   <Mail className="size-3.5 text-[#FF5B37] shrink-0" />
-                  <a href="mailto:imlgabon2@gmail.com" className="hover:text-white transition-colors">
+                  <a href="mailto:imlgabon2@gmail.com" className="hover:text-white transition-colors truncate">
                     imlgabon2@gmail.com
                   </a>
                 </li>
@@ -368,13 +368,13 @@ export default function PublicLayout() {
           </div>
 
           {/* Copyright & Mentions */}
-          <div className="pt-6 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-300">
+          <div className="pt-5 sm:pt-6 border-t border-slate-800/80 flex flex-col-reverse sm:flex-row items-center justify-between gap-3 sm:gap-4 text-[11px] sm:text-xs text-slate-300 text-center sm:text-left">
             <div>
               © 2026 IML Digit • Incubateur Mugheli Lab. Tous droits réservés.
             </div>
-            <div className="flex items-center gap-6">
+            <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
               <Link to="/contact" className="hover:text-white transition-colors">
-                Support & Contact
+                Support &amp; Contact
               </Link>
               <Link to="/contact" className="hover:text-white transition-colors">
                 Mentions légales
