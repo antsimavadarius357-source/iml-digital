@@ -609,6 +609,7 @@ export default function AppLayout() {
   const routeCategoryMap: Record<string, string[]> = {
     direction: ['/direction', '/pilotage', '/statistiques'],
     candidatures: ['/candidatures'],
+    'mes-beneficiaires': ['/beneficiaires'],
     organisation: ['/beneficiaires', '/contacts', '/coachs', '/equipe'],
     accompagnement: ['/agendas', '/rendez-vous', '/documents', '/notes-suivi'],
   };
@@ -623,7 +624,7 @@ export default function AppLayout() {
   const allNavLinks = effectiveRole === 'COACH'
     ? [
         { id: 'accueil', to: '/tableau-de-bord?vue=coach', label: 'Cahier de bord', icon: Home, hasSubmenu: false, roles: ['COACH'] },
-        { id: 'organisation', to: '/beneficiaires', label: 'Mes bénéficiaires attribués', icon: UserCheck, hasSubmenu: false, roles: ['COACH'] },
+        { id: 'mes-beneficiaires', to: '/beneficiaires', label: 'Mes bénéficiaires attribués', icon: UserCheck, hasSubmenu: false, roles: ['COACH'] },
         { id: 'agendas', to: '/agendas', label: 'Mon Planning', icon: Calendar, hasSubmenu: false, roles: ['COACH'] },
       ]
     : effectiveRole === 'DIRECTION'
