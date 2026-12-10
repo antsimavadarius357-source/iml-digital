@@ -167,14 +167,6 @@ export default function PublicLayout() {
                 <LogIn className="size-4 text-white" />
                 <span>Espace Membre</span>
               </Link>
-              <Link
-                to="/candidater"
-                onClick={() => setMobileMenuOpen(false)}
-                className="w-full text-center py-2.5 rounded-xl font-bold text-sm bg-slate-900 hover:bg-slate-800 text-white shadow-md flex items-center justify-center gap-2 transition-all"
-              >
-                <span>Déposer ma candidature</span>
-                <ArrowRight className="size-4" />
-              </Link>
             </div>
           </div>
         )}
