@@ -993,143 +993,205 @@ export default function BeneficiaryDetailPage() {
                     </p>
                   </div>
                 ) : (
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-xs text-left border-collapse">
-                      <thead>
-                        <tr className="border-b border-slate-200 bg-slate-50/90 text-slate-700 uppercase text-[10px] font-bold tracking-wider">
-                          <th className="py-2.5 px-3">Date & Heure</th>
-                          <th className="py-2.5 px-3">Domaine d'expertise</th>
-                          <th className="py-2.5 px-3">Expert référent</th>
-                          <th className="py-2.5 px-3">Mission de suivi & Objectif</th>
-                          <th className="py-2.5 px-3">Modalité & Lieu</th>
-                          <th className="py-2.5 px-3">Statut</th>
-                          <th className="py-2.5 px-3 text-right">Actions</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-100 text-slate-700">
-                        {allExpertSessions.map((session: any) => {
-                          const dateObj = session.datetime ? new Date(session.datetime) : null;
-                          const exp = session.expert || {};
-                          return (
-                            <tr key={session.id} className="hover:bg-slate-50/70 transition-colors">
-                              
-                              {/* 1. Date */}
-                              <td className="py-2.5 px-3 font-medium whitespace-nowrap">
-                                {dateObj ? (
-                                  <div>
-                                    <span className="font-bold text-slate-900 block">
-                                      {dateObj.toLocaleDateString('fr-FR', { weekday: 'short', day: '2-digit', month: 'short' })}
-                                    </span>
-                                    <span className="text-[11px] text-slate-400">
-                                      {dateObj.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
-                                    </span>
-                                  </div>
-                                ) : (
-                                  <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-800">
-                                    À convenir
-                                  </span>
-                                )}
-                              </td>
-
-                              {/* 2. Domaine */}
-                              <td className="py-2.5 px-3 whitespace-nowrap">
-                                <span className="font-semibold text-slate-700 text-xs">
-                                  {exp.domain || 'Expertise générale'}
-                                </span>
-                              </td>
-
-                              {/* 3. Expert */}
-                              <td className="py-2.5 px-3 whitespace-nowrap">
-                                <div className="flex items-center gap-2">
-                                  <div className="size-7 rounded-lg bg-gradient-to-tr from-[#14233c] to-[#2d4763] text-white font-bold text-[11px] flex items-center justify-center shrink-0">
-                                    {exp.avatarInitials || 'EX'}
-                                  </div>
-                                  <div>
-                                    <span className="font-bold text-slate-900 text-xs block leading-tight">
-                                      {exp.name || coachName}
-                                    </span>
-                                    <span className="text-[10px] text-slate-400 truncate max-w-[140px] block">
-                                      {exp.organization || 'Coach Référent IML'}
-                                    </span>
-                                  </div>
+                  <>
+                    {/* Vue compacte mobile (cartes sans défilement horizontal) */}
+                    <div className="md:hidden divide-y divide-slate-100">
+                      {allExpertSessions.map((session: any) => {
+                        const dateObj = session.datetime ? new Date(session.datetime) : null;
+                        const exp = session.expert || {};
+                        const hasReport = Boolean(session.notes || session.hasReport);
+                        return (
+                          <div key={session.id} className="p-4 space-y-2.5">
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="flex items-center gap-2 min-w-0">
+                                <div className="size-7 rounded-lg bg-gradient-to-tr from-[#14233c] to-[#2d4763] text-white font-bold text-[11px] flex items-center justify-center shrink-0">
+                                  {exp.avatarInitials || 'EX'}
                                 </div>
-                              </td>
-
-                              {/* 4. Mission */}
-                              <td className="py-2.5 px-3 max-w-xs">
+                                <div className="min-w-0">
+                                  <span className="font-bold text-slate-900 text-xs block truncate">{exp.name || coachName}</span>
+                                  <span className="text-[11px] text-slate-400 block">
+                                    {dateObj
+                                      ? `${dateObj.toLocaleDateString('fr-FR', { weekday: 'short', day: '2-digit', month: 'short' })} • ${dateObj.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`
+                                      : 'À convenir'}
+                                  </span>
+                                </div>
+                              </div>
+                              <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
+                                hasReport ? 'bg-emerald-100 text-emerald-800 border border-emerald-200' : 'bg-blue-100 text-blue-800 border border-blue-200'
+                              }`}>
+                                <span className={`size-1.5 rounded-full ${hasReport ? 'bg-emerald-500' : 'bg-blue-500 animate-pulse'}`} />
+                                <span>{hasReport ? 'CR disponible ✓' : 'Planifiée'}</span>
+                              </span>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => setSelectedReportSession(session)}
+                              className="text-left font-bold text-slate-900 text-xs leading-snug hover:text-teal-700 block w-full"
+                            >
+                              {formatMissionTitle(session.missionTitle, session.location)}
+                            </button>
+                            {session.notes && (
+                              <p className="text-[11px] text-slate-500 line-clamp-2">Note : {session.notes}</p>
+                            )}
+                            <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
+                              <MapPin className="size-3 text-emerald-600 shrink-0" />
+                              <span className="truncate">{session.location || 'Espace PME'}</span>
+                            </div>
+                            <div className="flex items-center gap-2 pt-1">
+                              {session.rawAppointment?.id && (
                                 <button
                                   type="button"
-                                  onClick={() => setSelectedReportSession(session)}
-                                  className="text-left font-bold text-slate-900 text-xs leading-snug hover:text-teal-700 cursor-pointer flex items-center gap-1.5 group"
-                                  title="Consulter le compte-rendu de la séance"
+                                  onClick={() => handleResendAppointmentEmails(session.rawAppointment.id)}
+                                  disabled={resendingSessionId === session.rawAppointment.id}
+                                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 font-semibold text-xs disabled:opacity-60"
                                 >
-                                  <span className="group-hover:underline">{formatMissionTitle(session.missionTitle, session.location)}</span>
-                                  <FileText className="size-3 text-slate-400 group-hover:text-teal-600 shrink-0" />
+                                  {resendingSessionId === session.rawAppointment.id ? <Loader2 className="size-3.5 animate-spin text-teal-600" /> : <Mail className="size-3.5 text-teal-600" />}
+                                  <span>Renvoyer</span>
                                 </button>
-                                {session.notes && (
-                                  <div className="text-[10px] text-slate-400 truncate mt-0.5" title={session.notes}>
-                                    Note : {session.notes}
-                                  </div>
-                                )}
-                              </td>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => setSelectedReportSession(session)}
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#23c3b1] text-white font-bold text-xs"
+                              >
+                                <Eye className="size-3.5" />
+                                <span>Voir le CR</span>
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
 
-                              {/* 5. Modalité & Lieu */}
-                              <td className="py-2.5 px-3 whitespace-nowrap">
-                                <div className="flex items-center gap-1.5 text-xs text-slate-700">
-                                  <MapPin className="size-3.5 text-emerald-600 shrink-0" />
-                                  <span>{session.location || 'Espace PME'}</span>
-                                </div>
-                              </td>
-
-                              {/* 6. Statut */}
-                              <td className="py-2.5 px-3 whitespace-nowrap">
-                                <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
-                                  session.notes || session.hasReport 
-                                    ? 'bg-emerald-100 text-emerald-800 border border-emerald-200' 
-                                    : 'bg-blue-100 text-blue-800 border border-blue-200'
-                                }`}>
-                                  <span className={`size-1.5 rounded-full ${session.notes || session.hasReport ? 'bg-emerald-500' : 'bg-blue-500 animate-pulse'}`} />
-                                  <span>{session.notes || session.hasReport ? 'Compte-rendu disponible ✓' : 'Séance planifiée'}</span>
-                                </span>
-                              </td>
-
-                              {/* 7. Actions */}
-                              <td className="py-2.5 px-3 text-right whitespace-nowrap">
-                                <div className="flex items-center justify-end gap-2">
-                                  {session.rawAppointment?.id && (
-                                    <button
-                                      type="button"
-                                      onClick={() => handleResendAppointmentEmails(session.rawAppointment.id)}
-                                      disabled={resendingSessionId === session.rawAppointment.id}
-                                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs shadow-2xs transition-all cursor-pointer disabled:opacity-60"
-                                      title="Renvoyer les e-mails de convocation au bénéficiaire et au coach"
-                                    >
-                                      {resendingSessionId === session.rawAppointment.id ? (
-                                        <Loader2 className="size-3.5 animate-spin text-teal-600" />
-                                      ) : (
-                                        <Mail className="size-3.5 text-teal-600" />
-                                      )}
-                                      <span>{resendingSessionId === session.rawAppointment.id ? 'Envoi...' : 'Renvoyer e-mails'}</span>
-                                    </button>
+                    {/* Vue tableau compacte desktop (100% visible sans défilement horizontal) */}
+                    <div className="hidden md:block">
+                      <table className="w-full table-fixed text-xs text-left border-collapse">
+                        <thead>
+                          <tr className="border-b border-slate-200 bg-slate-50/90 text-slate-700 uppercase text-[10px] font-bold tracking-wider">
+                            <th className="py-2.5 px-3 w-[95px]">Date</th>
+                            <th className="py-2.5 px-3 w-[165px]">Expert référent</th>
+                            <th className="py-2.5 px-3">Séance, Mission & Lieu</th>
+                            <th className="py-2.5 px-3 w-[135px]">Statut</th>
+                            <th className="py-2.5 px-3 w-[195px] text-right">Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100 text-slate-700">
+                          {allExpertSessions.map((session: any) => {
+                            const dateObj = session.datetime ? new Date(session.datetime) : null;
+                            const exp = session.expert || {};
+                            const hasReport = Boolean(session.notes || session.hasReport);
+                            return (
+                              <tr key={session.id} className="hover:bg-slate-50/70 transition-colors align-top">
+                                {/* 1. Date */}
+                                <td className="py-3 px-3 font-medium whitespace-nowrap">
+                                  {dateObj ? (
+                                    <div>
+                                      <span className="font-bold text-slate-900 block">
+                                        {dateObj.toLocaleDateString('fr-FR', { weekday: 'short', day: '2-digit', month: 'short' })}
+                                      </span>
+                                      <span className="text-[11px] text-slate-400">
+                                        {dateObj.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
+                                      </span>
+                                    </div>
+                                  ) : (
+                                    <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-800">
+                                      À convenir
+                                    </span>
                                   )}
+                                </td>
+
+                                {/* 2. Expert */}
+                                <td className="py-3 px-3">
+                                  <div className="flex items-center gap-2 min-w-0">
+                                    <div className="size-7 rounded-lg bg-gradient-to-tr from-[#14233c] to-[#2d4763] text-white font-bold text-[11px] flex items-center justify-center shrink-0">
+                                      {exp.avatarInitials || 'EX'}
+                                    </div>
+                                    <div className="min-w-0">
+                                      <span className="font-bold text-slate-900 text-xs block leading-tight truncate">
+                                        {exp.name || coachName}
+                                      </span>
+                                      <span className="text-[10px] text-slate-400 truncate block">
+                                        {exp.organization || 'Coach Référent IML'}
+                                      </span>
+                                    </div>
+                                  </div>
+                                </td>
+
+                                {/* 3. Séance, Mission & Lieu */}
+                                <td className="py-3 px-3 min-w-0">
                                   <button
                                     type="button"
                                     onClick={() => setSelectedReportSession(session)}
-                                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#23c3b1] hover:bg-[#1fb3a2] text-white font-bold text-xs shadow-xs transition-all cursor-pointer"
-                                    title="Consulter le compte-rendu rédigé par le coach"
+                                    className="text-left font-bold text-slate-900 text-xs leading-snug hover:text-teal-700 cursor-pointer inline-flex items-start gap-1.5 group max-w-full"
+                                    title="Consulter le compte-rendu de la séance"
                                   >
-                                    <Eye className="size-3.5" />
-                                    <span>Voir le compte-rendu</span>
+                                    <span className="group-hover:underline line-clamp-2 break-words">
+                                      {formatMissionTitle(session.missionTitle, session.location)}
+                                    </span>
+                                    <FileText className="size-3.5 text-slate-400 group-hover:text-teal-600 shrink-0 mt-0.5" />
                                   </button>
-                                </div>
-                              </td>
+                                  {session.notes && (
+                                    <div className="text-[11px] text-slate-500 truncate mt-0.5" title={session.notes}>
+                                      Note : {session.notes}
+                                    </div>
+                                  )}
+                                  <div className="flex items-center gap-1 text-[11px] text-slate-400 mt-1 min-w-0">
+                                    <MapPin className="size-3 text-emerald-600 shrink-0" />
+                                    <span className="truncate" title={session.location || 'Espace PME'}>
+                                      {session.location || 'Espace PME'}
+                                    </span>
+                                  </div>
+                                </td>
 
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
+                                {/* 4. Statut */}
+                                <td className="py-3 px-3 whitespace-nowrap">
+                                  <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                    hasReport
+                                      ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                                      : 'bg-blue-100 text-blue-800 border border-blue-200'
+                                  }`}>
+                                    <span className={`size-1.5 rounded-full ${hasReport ? 'bg-emerald-500' : 'bg-blue-500 animate-pulse'}`} />
+                                    <span>{hasReport ? 'CR disponible ✓' : 'Planifiée'}</span>
+                                  </span>
+                                </td>
+
+                                {/* 5. Actions */}
+                                <td className="py-3 px-3 text-right whitespace-nowrap">
+                                  <div className="flex items-center justify-end gap-1.5">
+                                    {session.rawAppointment?.id && (
+                                      <button
+                                        type="button"
+                                        onClick={() => handleResendAppointmentEmails(session.rawAppointment.id)}
+                                        disabled={resendingSessionId === session.rawAppointment.id}
+                                        className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-[11px] shadow-2xs transition-all cursor-pointer disabled:opacity-60"
+                                        title="Renvoyer les e-mails de convocation au bénéficiaire et au coach"
+                                      >
+                                        {resendingSessionId === session.rawAppointment.id ? (
+                                          <Loader2 className="size-3.5 animate-spin text-teal-600" />
+                                        ) : (
+                                          <Mail className="size-3.5 text-teal-600" />
+                                        )}
+                                        <span>{resendingSessionId === session.rawAppointment.id ? '...' : 'E-mail'}</span>
+                                      </button>
+                                    )}
+                                    <button
+                                      type="button"
+                                      onClick={() => setSelectedReportSession(session)}
+                                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#23c3b1] hover:bg-[#1fb3a2] text-white font-bold text-[11px] shadow-xs transition-all cursor-pointer"
+                                      title="Consulter le compte-rendu rédigé par le coach"
+                                    >
+                                      <Eye className="size-3.5" />
+                                      <span>Voir CR</span>
+                                    </button>
+                                  </div>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </>
                 )}
               </div>
             </div>
