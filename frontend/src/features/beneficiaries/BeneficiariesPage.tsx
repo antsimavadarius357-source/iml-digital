@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { 
   Search, 
@@ -63,11 +63,6 @@ export default function BeneficiariesPage() {
   const { user } = useAuth();
   const isCoach = user?.role === 'COACH';
   const isDirection = user?.role === 'DIRECTION';
-
-  // Le coach n'a pas accès à la table administrative brute des bénéficiaires : redirection vers son Cahier de Bord & Suivi
-  if (isCoach) {
-    return <Navigate to="/tableau-de-bord?vue=coach" replace />;
-  }
 
   // Modale de création
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
