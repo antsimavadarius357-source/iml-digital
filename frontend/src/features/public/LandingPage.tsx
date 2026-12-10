@@ -806,12 +806,15 @@ export default function LandingPage() {
                 « Avant d'intégrer IML Digit, nous avions d'excellents produits agroalimentaires mais aucune comptabilité structurée. Notre coach nous a guidés pas à pas. Nous avons obtenu notre financement de 15 millions en 4 mois. »
               </p>
               <div className="flex items-center gap-3 pt-4 border-t border-stone-100">
-                <div
-                  aria-label="Bertrand ONDO"
-                  className="size-11 shrink-0 rounded-full bg-gradient-to-br from-emerald-500 to-teal-700 text-white font-bold text-sm flex items-center justify-center shadow-xs ring-2 ring-emerald-500/20"
-                >
-                  BO
-                </div>
+                <img
+                  src="/images/avatar-bertrand-real.webp"
+                  alt="Bertrand ONDO"
+                  width={44}
+                  height={44}
+                  loading="lazy"
+                  decoding="async"
+                  className="size-11 shrink-0 rounded-full object-cover object-top shadow-xs ring-2 ring-emerald-500/20"
+                />
                 <div>
                   <h3 className="font-bold text-xs text-slate-900">Bertrand ONDO</h3>
                   <p className="text-[11px] text-slate-600">Fondateur ManiBio • Cohorte 2025</p>
@@ -824,12 +827,15 @@ export default function LandingPage() {
                 « En tant que coach certifié, la plateforme IML Digit m'a fait gagner un temps précieux. Fini les comptes-rendus Word éparpillés : chaque séance est horodatée, les jalons sont clairs et l'entrepreneur sait exactement ce qu'il doit livrer. »
               </p>
               <div className="flex items-center gap-3 pt-4 border-t border-stone-100">
-                <div
-                  aria-label="Darius NZÉ"
-                  className="size-11 shrink-0 rounded-full bg-gradient-to-br from-[#FF5B37] to-orange-700 text-white font-bold text-sm flex items-center justify-center shadow-xs ring-2 ring-orange-500/20"
-                >
-                  DN
-                </div>
+                <img
+                  src="/images/avatar-darius-real.webp"
+                  alt="Darius NZÉ"
+                  width={44}
+                  height={44}
+                  loading="lazy"
+                  decoding="async"
+                  className="size-11 shrink-0 rounded-full object-cover object-top shadow-xs ring-2 ring-orange-500/20"
+                />
                 <div>
                   <h3 className="font-bold text-xs text-slate-900">Darius NZÉ</h3>
                   <p className="text-[11px] text-slate-600">Coach Consultant en Stratégie Financière & Mentor IML</p>
@@ -842,12 +848,15 @@ export default function LandingPage() {
                 « Nous avons pu fédérer 40 planteurs de café et cacao dans le Woleu-Ntem. Grâce au programme Filières, notre coopérative dispose aujourd'hui d'un agrément officiel et d'un contrat direct d'approvisionnement avec Libreville. »
               </p>
               <div className="flex items-center gap-3 pt-4 border-t border-stone-100">
-                <div
-                  aria-label="Nathalie ESSONO"
-                  className="size-11 shrink-0 rounded-full bg-gradient-to-br from-blue-600 to-indigo-800 text-white font-bold text-sm flex items-center justify-center shadow-xs ring-2 ring-blue-500/20"
-                >
-                  NE
-                </div>
+                <img
+                  src="/images/avatar-nathalie-real.webp"
+                  alt="Nathalie ESSONO"
+                  width={44}
+                  height={44}
+                  loading="lazy"
+                  decoding="async"
+                  className="size-11 shrink-0 rounded-full object-cover object-top shadow-xs ring-2 ring-blue-500/20"
+                />
                 <div>
                   <h3 className="font-bold text-xs text-slate-900">Nathalie ESSONO</h3>
                   <p className="text-[11px] text-slate-600">Présidente Coopérative Agricole d'Oyem</p>
