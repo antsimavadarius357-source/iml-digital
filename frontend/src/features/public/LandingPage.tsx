@@ -31,26 +31,22 @@ import {
   LogoHokano,
 } from '../../components/partners/PartnerLogos';
 
-// Diapositives animées de fond du Hero (photos réelles de l'IML optimisées en WebP HD)
+// Diapositives animées de fond du Hero (photos HD originales de l'IML en WebP haute netteté)
 const HERO_SLIDES = [
   {
-    desktopWebp: '/images/iml-inauguration-plaque-desktop.webp',
-    mobileWebp: '/images/iml-inauguration-plaque-mobile.webp',
+    src: '/images/iml-plaque-hd.webp',
     title: "Inauguration officielle de l'Incubateur Multisectoriel de Libreville (IML)"
   },
   {
-    desktopWebp: '/images/iml-bureaux-equipe-desktop.webp',
-    mobileWebp: '/images/iml-bureaux-equipe-mobile.webp',
+    src: '/images/iml-bureaux-hd.webp',
     title: "Espaces de travail, accueil et accompagnement au siège de l'IML"
   },
   {
-    desktopWebp: '/images/iml-photo-groupe-desktop.webp',
-    mobileWebp: '/images/iml-photo-groupe-mobile.webp',
+    src: '/images/iml-groupe-hd.webp',
     title: "Partenaires institutionnels et acteurs de l'écosystème entrepreneurial"
   },
   {
-    desktopWebp: '/images/iml-coupe-ruban-desktop.webp',
-    mobileWebp: '/images/iml-coupe-ruban-mobile.webp',
+    src: '/images/iml-ruban-hd.webp',
     title: "Cérémonie officielle d'inauguration et lancement des programmes IML"
   }
 ];
@@ -311,20 +307,16 @@ export default function LandingPage() {
                   zIndex: idx === currentSlide ? 1 : 0
                 }}
               >
-                <picture className="w-full h-full block">
-                  <source media="(max-width: 768px)" srcSet={slide.mobileWebp} type="image/webp" />
-                  <source media="(min-width: 769px)" srcSet={slide.desktopWebp} type="image/webp" />
-                  <img
-                    src={slide.desktopWebp}
-                    alt={slide.title}
-                    width={1600}
-                    height={900}
-                    fetchPriority={idx === 0 ? 'high' : 'auto'}
-                    loading={idx === 0 ? 'eager' : 'lazy'}
-                    decoding={idx === 0 ? 'sync' : 'async'}
-                    className="w-full h-full object-cover object-[center_25%]"
-                  />
-                </picture>
+                <img
+                  src={slide.src}
+                  alt={slide.title}
+                  width={1344}
+                  height={756}
+                  fetchPriority={idx === 0 ? 'high' : 'auto'}
+                  loading={idx === 0 ? 'eager' : 'lazy'}
+                  decoding={idx === 0 ? 'sync' : 'async'}
+                  className="w-full h-full object-cover object-[center_25%]"
+                />
               </div>
             );
           })}
@@ -741,17 +733,13 @@ export default function LandingPage() {
       <section id="impact" className="py-12 sm:py-20 md:py-24 px-4 sm:px-6 lg:px-8 text-white relative overflow-hidden">
         {/* Photo de fond certification & impact */}
         <div className="absolute inset-0 z-0">
-          <picture className="w-full h-full block">
-            <source media="(max-width: 768px)" srcSet="/images/iml-coupe-ruban-mobile.webp" type="image/webp" />
-            <source media="(min-width: 769px)" srcSet="/images/iml-coupe-ruban-desktop.webp" type="image/webp" />
-            <img 
-              src="/images/iml-coupe-ruban-desktop.webp" 
-              alt="Impact National IML Digit" 
-              loading="lazy"
-              decoding="async"
-              className="w-full h-full object-cover object-[center_25%] filter brightness-95 contrast-105" 
-            />
-          </picture>
+          <img 
+            src="/images/iml-ruban-hd.webp" 
+            alt="Impact National IML Digit" 
+            loading="lazy"
+            decoding="async"
+            className="w-full h-full object-cover object-[center_25%] filter brightness-95 contrast-105" 
+          />
           <div className="absolute inset-0 bg-slate-950/80" />
         </div>
         <div className="absolute right-0 bottom-0 w-96 h-96 bg-[#FF5B37]/15 rounded-full blur-[120px] pointer-events-none" />
@@ -887,17 +875,13 @@ export default function LandingPage() {
       <section className="py-10 sm:py-16 px-4 sm:px-6 lg:px-8 text-white relative overflow-hidden">
         {/* Image de fond authentique de la salle et du hub */}
         <div className="absolute inset-0 z-0">
-          <picture className="w-full h-full block">
-            <source media="(max-width: 768px)" srcSet="/images/iml-bureaux-equipe-mobile.webp" type="image/webp" />
-            <source media="(min-width: 769px)" srcSet="/images/iml-bureaux-equipe-desktop.webp" type="image/webp" />
-            <img 
-              src="/images/iml-bureaux-equipe-desktop.webp" 
-              alt="Espaces et bureaux de l'IML Libreville" 
-              loading="lazy"
-              decoding="async"
-              className="w-full h-full object-cover object-[center_25%] filter brightness-95 contrast-105" 
-            />
-          </picture>
+          <img 
+            src="/images/iml-bureaux-hd.webp" 
+            alt="Espaces et bureaux de l'IML Libreville" 
+            loading="lazy"
+            decoding="async"
+            className="w-full h-full object-cover object-[center_25%] filter brightness-95 contrast-105" 
+          />
           <div className="absolute inset-0 bg-gradient-to-r from-slate-950/85 via-slate-950/75 to-slate-900/80" />
         </div>
         <div className="max-w-5xl mx-auto rounded-3xl bg-slate-800/60 border border-slate-700/80 p-5 sm:p-10 md:p-12 flex flex-col md:flex-row items-center justify-between gap-5 sm:gap-8 backdrop-blur-md shadow-2xl">
