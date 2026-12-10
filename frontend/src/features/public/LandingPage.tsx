@@ -313,8 +313,8 @@ export default function LandingPage() {
                   width={1344}
                   height={756}
                   fetchPriority={idx === 0 ? 'high' : 'auto'}
-                  loading={idx === 0 ? 'eager' : 'lazy'}
-                  decoding={idx === 0 ? 'sync' : 'async'}
+                  loading="eager"
+                  decoding="async"
                   className="w-full h-full object-cover object-[center_25%]"
                 />
               </div>
@@ -736,11 +736,11 @@ export default function LandingPage() {
           <img 
             src="/images/iml-ruban-hd.webp" 
             alt="Impact National IML Digit" 
-            loading="lazy"
+            loading="eager"
             decoding="async"
             className="w-full h-full object-cover object-[center_25%] filter brightness-95 contrast-105" 
           />
-          <div className="absolute inset-0 bg-slate-950/80" />
+          <div className="absolute inset-0 bg-slate-950/65" />
         </div>
         <div className="absolute right-0 bottom-0 w-96 h-96 bg-[#FF5B37]/15 rounded-full blur-[120px] pointer-events-none" />
 
@@ -811,7 +811,7 @@ export default function LandingPage() {
                   alt="Bertrand ONDO"
                   width={44}
                   height={44}
-                  loading="lazy"
+                  loading="eager"
                   decoding="async"
                   className="size-11 shrink-0 rounded-full object-cover object-top shadow-xs ring-2 ring-emerald-500/20"
                 />
@@ -832,7 +832,7 @@ export default function LandingPage() {
                   alt="Darius NZÉ"
                   width={44}
                   height={44}
-                  loading="lazy"
+                  loading="eager"
                   decoding="async"
                   className="size-11 shrink-0 rounded-full object-cover object-top shadow-xs ring-2 ring-orange-500/20"
                 />
@@ -853,7 +853,7 @@ export default function LandingPage() {
                   alt="Nathalie ESSONO"
                   width={44}
                   height={44}
-                  loading="lazy"
+                  loading="eager"
                   decoding="async"
                   className="size-11 shrink-0 rounded-full object-cover object-top shadow-xs ring-2 ring-blue-500/20"
                 />
@@ -878,11 +878,11 @@ export default function LandingPage() {
           <img 
             src="/images/iml-bureaux-hd.webp" 
             alt="Espaces et bureaux de l'IML Libreville" 
-            loading="lazy"
+            loading="eager"
             decoding="async"
             className="w-full h-full object-cover object-[center_25%] filter brightness-95 contrast-105" 
           />
-          <div className="absolute inset-0 bg-gradient-to-r from-slate-950/85 via-slate-950/75 to-slate-900/80" />
+          <div className="absolute inset-0 bg-gradient-to-r from-slate-950/75 via-slate-950/60 to-slate-900/65" />
         </div>
         <div className="max-w-5xl mx-auto rounded-3xl bg-slate-800/60 border border-slate-700/80 p-5 sm:p-10 md:p-12 flex flex-col md:flex-row items-center justify-between gap-5 sm:gap-8 backdrop-blur-md shadow-2xl">
           <div className="space-y-3 max-w-xl">
