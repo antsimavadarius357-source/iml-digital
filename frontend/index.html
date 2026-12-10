@@ -1,39 +1,48 @@
 <!doctype html>
 <html lang="fr" class="notranslate" translate="no">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="google" content="notranslate" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>IML Digit - Incubateur Multisectoriel de Libreville | Accompagnement & Incubation</title>
-    <meta name="description" content="Plateforme officielle de l'Incubateur Multisectoriel de Libreville (IML Digit). Candidatures en ligne, accompagnement entrepreneurial, diagnostic de maturité et suivi de projets au Gabon." />
-    <meta name="keywords" content="incubateur, Libreville, Gabon, startup, PME, entrepreneuriat, accompagnement, IML Digit" />
-    <meta name="author" content="IML Digit" />
-    <link rel="canonical" href="https://iml-digital.vercel.app/" />
 
-    <!-- Open Graph / Réseaux Sociaux -->
-    <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://iml-digital.vercel.app/" />
-    <meta property="og:title" content="IML Digit - Incubateur Multisectoriel de Libreville" />
-    <meta property="og:description" content="Plateforme officielle d'accompagnement entrepreneurial et d'incubation au Gabon. Candidatez et suivez votre dossier en ligne." />
-    <meta property="og:image" content="https://iml-digital.vercel.app/hero.jpg" />
+<head>
+  <meta charset="UTF-8" />
+  <meta name="google" content="notranslate" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>IML Digit - Incubateur Multisectoriel de Libreville | Accompagnement & Incubation</title>
+  <meta name="description"
+    content="Plateforme officielle de l'Incubateur Multisectoriel de Libreville (IML Digit). Candidatures en ligne, accompagnement entrepreneurial, diagnostic de maturité et suivi de projets au Gabon." />
+  <meta name="keywords"
+    content="incubateur, Libreville, Gabon, startup, PME, entrepreneuriat, accompagnement, IML Digit" />
+  <meta name="author" content="IML Digit" />
+  <link rel="canonical" href="https://iml-digital.vercel.app/" />
 
-    <!-- Twitter -->
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="IML Digit - Incubateur Multisectoriel de Libreville" />
-    <meta name="twitter:description" content="Plateforme officielle d'accompagnement entrepreneurial et d'incubation au Gabon." />
-    <meta name="twitter:image" content="https://iml-digital.vercel.app/hero.jpg" />
+  <!-- Open Graph / Réseaux Sociaux -->
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://iml-digital.vercel.app/" />
+  <meta property="og:title" content="IML Digit - Incubateur Multisectoriel de Libreville" />
+  <meta property="og:description"
+    content="Plateforme officielle d'accompagnement entrepreneurial et d'incubation au Gabon. Candidatez et suivez votre dossier en ligne." />
+  <meta property="og:image" content="https://iml-digital.vercel.app/hero.jpg" />
 
-    <meta name="theme-color" content="#14233c" />
+  <!-- Twitter -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="IML Digit - Incubateur Multisectoriel de Libreville" />
+  <meta name="twitter:description"
+    content="Plateforme officielle d'accompagnement entrepreneurial et d'incubation au Gabon." />
+  <meta name="twitter:image" content="https://iml-digital.vercel.app/hero.jpg" />
 
-    <!-- Préchargement prioritaire LCP (Image Hero Mobile & Bureau) -->
-    <link rel="preload" as="image" href="/images/hero-hub-mobile.webp" type="image/webp" media="(max-width: 768px)" fetchpriority="high" />
-    <link rel="preload" as="image" href="/images/hero-hub-desktop.webp" type="image/webp" media="(min-width: 769px)" fetchpriority="high" />
+    <!-- Préchargement prioritaire LCP (1re image Hero) & préconnexion API -->
+    <link rel="preload" as="image" href="/images/iml-plaque-hd.webp" type="image/webp" fetchpriority="high" />
+    <link rel="preconnect" href="https://iml-digital.onrender.com" crossorigin />
 
-    <!-- Spécifications Navigation Agentique & IA (ARD, llms.txt & schema.org) -->
-    <link rel="ard" href="/.well-known/ard.json" type="application/json" />
-    <link rel="help" href="/llms.txt" type="text/markdown" title="LLM Documentation" />
-    <script type="application/ld+json">
+  <!-- Préchargement prioritaire LCP (Image Hero Mobile & Bureau) -->
+  <link rel="preload" as="image" href="/images/hero-hub-mobile.webp" type="image/webp" media="(max-width: 768px)"
+    fetchpriority="high" />
+  <link rel="preload" as="image" href="/images/hero-hub-desktop.webp" type="image/webp" media="(min-width: 769px)"
+    fetchpriority="high" />
+
+  <!-- Spécifications Navigation Agentique & IA (ARD, llms.txt & schema.org) -->
+  <link rel="ard" href="/.well-known/ard.json" type="application/json" />
+  <link rel="help" href="/llms.txt" type="text/markdown" title="LLM Documentation" />
+  <script type="application/ld+json">
     {
       "@context": "https://schema.org",
       "@type": "GovernmentService",
@@ -61,9 +70,11 @@
       "description": "Plateforme officielle d'incubation, instruction de candidatures et réservation d'espaces au Gabon."
     }
     </script>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
+</head>
+
+<body>
+  <div id="root"></div>
+  <script type="module" src="/src/main.tsx"></script>
+</body>
+
 </html>

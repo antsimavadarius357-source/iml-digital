@@ -222,7 +222,9 @@ export default function LandingPage() {
   const [loadExtraSlides, setLoadExtraSlides] = useState(false);
 
   useEffect(() => {
-    const preTimer = setTimeout(() => setLoadExtraSlides(true), 3500);
+    // Pré-réveil silencieux du serveur backend (Render) dès l'ouverture de l'accueil
+    fetch('/api/v1/health', { method: 'GET' }).catch(() => {});
+    const preTimer = setTimeout(() => setLoadExtraSlides(true), 1500);
     return () => clearTimeout(preTimer);
   }, []);
 
