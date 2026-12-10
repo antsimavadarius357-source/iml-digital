@@ -3,7 +3,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
-import { Eye, EyeOff, Lock, Loader2, ArrowLeft } from 'lucide-react';
+import { Eye, EyeOff, Loader2, ArrowLeft } from 'lucide-react';
 import { useAuth, type User } from './AuthContext';
 import Iml3DShowcaseAnimation from './Iml3DShowcaseAnimation';
 
@@ -126,20 +126,17 @@ export default function LoginPage() {
                     autoComplete="current-password"
                     placeholder="Mot de passe"
                     {...register('password')}
-                    className="w-full px-3.5 py-2.5 pr-20 rounded-lg bg-white text-slate-900 placeholder-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-[#f06553] transition-all shadow-inner"
+                    className="w-full px-3.5 py-2.5 pr-10 rounded-lg bg-white text-slate-900 placeholder-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-[#f06553] transition-all shadow-inner"
                   />
-                  <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="text-[#f06553] hover:opacity-80 transition-opacity cursor-pointer p-0.5"
-                      tabIndex={-1}
-                      aria-label="Afficher ou masquer le mot de passe"
-                    >
-                      {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-                    </button>
-                    <Lock className="size-4 text-slate-400" />
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#f06553] hover:opacity-80 transition-opacity cursor-pointer p-0.5"
+                    tabIndex={-1}
+                    aria-label="Afficher ou masquer le mot de passe"
+                  >
+                    {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                  </button>
                 </div>
                 {errors.password && (
                   <p className="mt-1 text-xs text-[#f87d6d]">{errors.password.message}</p>
