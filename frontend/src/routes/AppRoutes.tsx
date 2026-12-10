@@ -69,6 +69,9 @@ function RequirePermission({ permission, children }: { permission: string; child
   if (user?.role === 'DIRECTION' && permission === 'applications:review') {
     return <>{children}</>;
   }
+  if (user?.role === 'COACH' && permission === 'applications:review') {
+    return <Navigate to="/beneficiaires" replace />;
+  }
   if (!can(permission)) {
     return (
       <div className="bg-white rounded-xl border border-slate-200 p-8 max-w-lg mx-auto text-center my-12 shadow-sm">
