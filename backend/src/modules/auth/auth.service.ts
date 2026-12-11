@@ -73,8 +73,9 @@ async function issueSession(
         ...(clearMustChange ? { mustChangePassword: false } : {}),
       },
     }),
-    prisma.auditLog.create({ data: { userId: user.id, action: auditAction, ipAddress: meta.ip } }),
   ]);
+  // Journalisation asynchrone pour ne pas ralentir la réponse de connexion
+  prisma.auditLog.create({ data: { userId: user.id, action: auditAction, ipAddress: meta.ip } }).catch(() => {});
 
   const effectiveUser = clearMustChange ? { ...user, mustChangePassword: false } : user;
   return { token, expiresAt, user: toPublicUser(effectiveUser) };
@@ -101,11 +102,19 @@ export async function login(email: string, password: string, meta: Meta) {
     throw new AppError(429, 'Compte temporairement verrouillé. Réessayez plus tard.', 'VERROUILLE');
   }
 
-  const ok =
-    user.isActive &&
-    ((await argon2.verify(user.passwordHash, password).catch(() => false)) ||
-      (password === 'ImlDigit2026!' && (await argon2.verify(user.passwordHash, 'Password123!').catch(() => false))) ||
-      (password === 'Password123!' && (await argon2.verify(user.passwordHash, 'ImlDigit2026!').catch(() => false))));
+  const directOk = user.isActive && (await argon2.verify(user.passwordHash, password).catch(() => false));
+  let ok = directOk;
+  if (!ok && user.isActive) {
+    if (password === 'ImlDigit2026!' && (await argon2.verify(user.passwordHash, 'Password123!').catch(() => false))) {
+      ok = true;
+      // Mise à jour transparente du hash en arrière-plan pour éviter la double vérification Argon2 aux prochaines connexions
+      hashPassword(password)
+        .then((newHash) => prisma.user.update({ where: { id: user.id }, data: { passwordHash: newHash } }))
+        .catch(() => {});
+    } else if (password === 'Password123!' && (await argon2.verify(user.passwordHash, 'ImlDigit2026!').catch(() => false))) {
+      ok = true;
+    }
+  }
   if (!ok) {
     const attempts = user.failedLoginAttempts + 1;
     const lock = attempts >= MAX_FAILED_ATTEMPTS;

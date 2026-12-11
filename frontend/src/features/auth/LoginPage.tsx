@@ -39,6 +39,16 @@ export default function LoginPage() {
     }
   }, [prefilledEmail, setValue]);
 
+  // Pré-réveil du serveur backend et préchargement des modules du tableau de bord pendant la saisie
+  useEffect(() => {
+    fetch('/api/v1/health', { method: 'GET' }).catch(() => {});
+    const t = setTimeout(() => {
+      import('../../components/layout/AppLayout').catch(() => {});
+      import('../dashboard/DashboardPage').catch(() => {});
+    }, 150);
+    return () => clearTimeout(t);
+  }, []);
+
   const redirectByRole = useCallback(
     (loggedUser: User) => {
       if (loggedUser?.role === 'COACH') {

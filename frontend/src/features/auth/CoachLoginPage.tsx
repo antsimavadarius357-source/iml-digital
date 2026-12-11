@@ -29,6 +29,17 @@ export default function CoachLoginPage() {
     }
   }, [searchParams]);
 
+  // Pré-réveil du serveur backend et préchargement des modules Coach pendant la saisie
+  useEffect(() => {
+    fetch('/api/v1/health', { method: 'GET' }).catch(() => {});
+    const t = setTimeout(() => {
+      import('../../components/layout/AppLayout').catch(() => {});
+      import('../dashboard/DashboardPage').catch(() => {});
+      import('../beneficiaries/BeneficiariesPage').catch(() => {});
+    }, 150);
+    return () => clearTimeout(t);
+  }, []);
+
   const redirectCoach = useCallback(
     (loggedUser: User) => {
       if (loggedUser?.role === 'COACH') {
