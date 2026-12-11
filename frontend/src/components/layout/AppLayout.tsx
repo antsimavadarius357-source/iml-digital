@@ -1,3 +1,16 @@
+/**
+ * ============================================================================
+ * GABARIT DE L'ESPACE CONNECTÉ — SIDEBAR, TOPBAR & NOTIFICATIONS (AppLayout.tsx)
+ * ============================================================================
+ * Ce composant gère toute l'interface une fois l'utilisateur connecté :
+ * - Barre latérale gauche (menus adaptés selon le rôle : COACH, DIRECTION, AGENT/ADMIN)
+ * - Barre supérieure (recherche globale, raccourcis calendrier/comptes-rendus, cloche d'alertes, profil)
+ * - Tiroirs latéraux (GlobalCalendarDrawer, GlobalReportsDrawer)
+ *
+ * POUR MODIFIER LES MENUS PAR RÔLE :
+ * Chercher la variable `allNavLinks` (vers la ligne 625) et `submenus` (vers la ligne 580).
+ * ============================================================================
+ */
 import { useState, useRef, useEffect } from 'react';
 import { Outlet, useLocation, Link, useNavigate } from 'react-router-dom';
 import {

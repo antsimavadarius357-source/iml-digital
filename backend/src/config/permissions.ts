@@ -1,3 +1,14 @@
+/**
+ * ============================================================================
+ * MATRICE DES RÔLES ET PERMISSIONS — RBAC (permissions.ts)
+ * ============================================================================
+ * C'est ici que sont définis les droits exacts de chaque profil utilisateur.
+ * Pour donner ou retirer un droit à un rôle (ex: COACH, AGENT, DIRECTION) :
+ * modifier simplement le tableau correspondant dans `ROLE_PERMISSIONS` ci-dessous.
+ * Les permissions sont vérifiées côté serveur (middleware `requirePermission`)
+ * ET renvoyées au frontend dans `user.permissions`.
+ * ============================================================================
+ */
 export const ROLE_CODES = ['ADMIN', 'DIRECTION', 'AGENT', 'COACH', 'FORMATEUR', 'BENEFICIAIRE'] as const;
 export type RoleCode = (typeof ROLE_CODES)[number];
 

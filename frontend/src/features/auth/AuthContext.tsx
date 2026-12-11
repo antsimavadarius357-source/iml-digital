@@ -1,3 +1,15 @@
+/**
+ * ============================================================================
+ * CONTEXTE D'AUTHENTIFICATION GLOBAL (AuthContext.tsx)
+ * ============================================================================
+ * Fournit à toute l'application via le hook `useAuth()` :
+ * - `user` : profil de l'utilisateur connecté (id, nom, rôle, permissions) ou `null`
+ * - `login(email, password)` : connexion classique (Agents, Direction, Admin)
+ * - `loginWithOtp(email, code)` : connexion par code à 6 chiffres (Coachs)
+ * - `logout()` : déconnexion et nettoyage du cache React Query
+ * - `can(permission)` : vérifie si le rôle actuel possède une permission donnée
+ * ============================================================================
+ */
 import { createContext, useContext, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../lib/api';

@@ -1,3 +1,17 @@
+/**
+ * ============================================================================
+ * CARTE DES ROUTES DE L'APPLICATION IML DIGITAL (AppRoutes.tsx)
+ * ============================================================================
+ * Ce fichier définit toutes les URLs du site et de l'espace connecté :
+ * - Pages publiques (vitrine, candidature, suivi, salle, contact) : sous <PublicLayout />
+ * - Pages de connexion : /connexion (Agents & Direction) et /connexion-coach (Coachs par OTP)
+ * - Espace connecté sécurisé : sous <Protected /> (nécessite une session active)
+ *
+ * POUR AJOUTER UNE NOUVELLE PAGE :
+ * 1. Importer le composant en lazyWithRetry(...) ci-dessous.
+ * 2. Ajouter une balise <Route path="..." element={<MaPage />} /> dans la bonne section.
+ * ============================================================================
+ */
 import { Loader2 } from 'lucide-react';
 import { Suspense } from 'react';
 import { Navigate, Route, Routes, Link, useLocation } from 'react-router-dom';
@@ -53,6 +67,11 @@ const PageLoader = () => (
   </div>
 );
 
+/**
+ * Garde d'authentification : vérifie si l'utilisateur est connecté avant d'afficher l'espace interne.
+ * Si non connecté -> redirection automatique vers /connexion.
+ * Si mot de passe provisoire -> redirection vers l'écran de changement de mot de passe.
+ */
 function Protected() {
   const { user, isLoading } = useAuth();
   if (isLoading) {

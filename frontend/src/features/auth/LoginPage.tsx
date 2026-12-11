@@ -1,3 +1,13 @@
+/**
+ * ============================================================================
+ * PAGE DE CONNEXION AGENTS & DIRECTION (LoginPage.tsx)
+ * ============================================================================
+ * - Formulaire e-mail + mot de passe avec validation Zod.
+ * - Si un coach saisit son e-mail ici, il est automatiquement redirigé vers `/connexion-coach`.
+ * - Pré-réveille le backend Render et précharge le tableau de bord pendant la saisie.
+ * - Pour modifier la page d'arrivée après connexion : voir `redirectByRole()`.
+ * ============================================================================
+ */
 import { useState, useEffect, useCallback } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';

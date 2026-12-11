@@ -1,3 +1,14 @@
+/**
+ * ============================================================================
+ * CLIENT HTTP CENTRALISÉ POUR L'API BACKEND (api.ts)
+ * ============================================================================
+ * Toutes les requêtes vers le serveur passent par `api('/route')` -> `/api/v1/route`.
+ * - En local (Vite) : redirigé automatiquement vers http://localhost:4000 (voir vite.config.ts)
+ * - En ligne (Vercel) : redirigé automatiquement vers Render (voir frontend/vercel.json)
+ * - Gère automatiquement les cookies HttpOnly (`credentials: 'include'`), l'en-tête CSRF
+ *   et une nouvelle tentative automatique si le serveur Render est en train de se réveiller.
+ * ============================================================================
+ */
 export interface ApiErrorBody {
   error: { code: string; message: string; details?: { champ: string; message: string }[] };
 }

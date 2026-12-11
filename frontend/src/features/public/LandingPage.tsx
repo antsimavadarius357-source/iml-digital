@@ -1,3 +1,16 @@
+/**
+ * ============================================================================
+ * PAGE D'ACCUEIL PUBLIQUE IML DIGITAL (LandingPage.tsx)
+ * ============================================================================
+ * GUIDE RAPIDE POUR VOS MODIFICATIONS FUTURES :
+ * - Changer les 4 photos du carrousel d'en-tête : modifier le tableau `HERO_SLIDES` ci-dessous
+ *   (les fichiers images se trouvent dans `frontend/public/images/`).
+ * - Ajouter/retirer un partenaire : modifier le tableau `PARTNERS`.
+ * - Modifier les questions fréquentes (FAQ) : modifier le tableau `faqs`.
+ * - Modifier les témoignages (textes, noms, portraits) : chercher la section `id="temoignages"`.
+ * - Modifier les chiffres clés d'impact : chercher la section `id="impact"`.
+ * ============================================================================
+ */
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { 
@@ -803,6 +816,10 @@ export default function LandingPage() {
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             
+            {/* =================================================================
+                CARTES TÉMOIGNAGES (pour changer un nom, texte ou portrait :
+                modifier les 3 blocs ci-dessous ; portraits dans public/images/)
+               ================================================================= */}
             <div className="p-7 rounded-3xl bg-white border border-stone-200/90 shadow-xs flex flex-col justify-between space-y-6">
               <p className="text-xs sm:text-sm text-slate-700 leading-relaxed italic">
                 « Avant d'intégrer IML Digit, nous avions d'excellents produits agroalimentaires mais aucune comptabilité structurée. Notre coach nous a guidés pas à pas. Nous avons obtenu notre financement de 15 millions en 4 mois. »

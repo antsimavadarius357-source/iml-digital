@@ -1,3 +1,15 @@
+/**
+ * ============================================================================
+ * SERVICE D'AUTHENTIFICATION & SESSIONS (auth.service.ts)
+ * ============================================================================
+ * Gère toute la logique de connexion sécurisée :
+ * - `login()` : connexion e-mail + mot de passe (Agents, Direction, Admin) avec hachage Argon2id
+ *   et verrouillage automatique après 5 échecs (15 min).
+ * - `requestLoginOtp()` / `loginWithOtp()` : connexion sans mot de passe par code à 6 chiffres
+ *   envoyé par e-mail (obligatoire pour les Coachs en production).
+ * - `issueSession()` : crée une session de 7 jours stockée en base (token haché) + cookie HttpOnly.
+ * ============================================================================
+ */
 import argon2 from 'argon2';
 import { randomBytes } from 'node:crypto';
 import { env } from '../../config/env';

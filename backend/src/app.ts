@@ -1,3 +1,18 @@
+/**
+ * ============================================================================
+ * POINT D'ENTRÉE DU SERVEUR EXPRESS / API IML DIGITAL (app.ts)
+ * ============================================================================
+ * Configure toute l'application serveur :
+ * 1. Sécurité : Helmet (en-têtes HTTP), CORS (autorise Vercel / localhost), Rate Limiting (300 req/min)
+ * 2. Parsing : JSON (limite 1 Mo) et cookies HttpOnly (cookie-parser)
+ * 3. Montage de tous les modules API sous le préfixe `/api/v1` (avec protection CSRF)
+ * 4. Gestion centralisée des routes introuvables (404) et des erreurs serveur.
+ *
+ * POUR AJOUTER UN NOUVEAU MODULE API :
+ * 1. Créer `backend/src/modules/mon-module/mon-module.routes.ts`
+ * 2. L'importer ici et l'enregistrer avec `v1.use('/mon-module', monModuleRouter);`
+ * ============================================================================
+ */
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import express from 'express';
@@ -57,23 +72,23 @@ export function createApp(): express.Express {
     })
   );
 
-  // API REST versionnée
+  // API REST versionnée — chaque ligne monte un module métier indépendant
   const v1 = express.Router();
-  v1.use(csrfGuard);
-  v1.use('/health', healthRouter);
-  v1.use('/auth', authRouter);
-  v1.use('/dashboard', dashboardRouter);
-  v1.use('/users', usersRouter);
-  v1.use('/beneficiaries', beneficiariesRouter);
-  v1.use('/applications', applicationsRouter);
-  v1.use('/appointments', appointmentsRouter);
-  v1.use('/pathways', pathwaysRouter);
-  v1.use('/documents', documentsRouter);
-  v1.use('/audit', auditRouter);
-  v1.use('/settings', settingsRouter);
-  v1.use('/rooms', roomsRouter);
-  v1.use('/contacts', contactsRouter);
-  v1.use('/visio', visioRouter);
+  v1.use(csrfGuard);                           // Vérifie l'en-tête anti-CSRF sur les requêtes mutantes
+  v1.use('/health', healthRouter);             // Santé du serveur & base de données (utilisé par Render / keep-alive)
+  v1.use('/auth', authRouter);                 // Connexion, déconnexion, OTP coach, profil /me
+  v1.use('/dashboard', dashboardRouter);       // Indicateurs KPI & statistiques Direction / Agent
+  v1.use('/users', usersRouter);               // Gestion des comptes équipe, agents et coachs
+  v1.use('/beneficiaries', beneficiariesRouter); // Fiches bénéficiaires, projets, notes de suivi, export CSV
+  v1.use('/applications', applicationsRouter); // Candidatures publiques & instruction par l'IML
+  v1.use('/appointments', appointmentsRouter); // Agenda, rendez-vous & comptes-rendus de séance
+  v1.use('/pathways', pathwaysRouter);         // Parcours d'incubation en 4 jalons
+  v1.use('/documents', documentsRouter);       // Gestion électronique des documents (GED / Supabase Storage)
+  v1.use('/audit', auditRouter);               // Journal de traçabilité des actions
+  v1.use('/settings', settingsRouter);         // Paramètres généraux de l'incubateur
+  v1.use('/rooms', roomsRouter);               // Réservations de salle IML
+  v1.use('/contacts', contactsRouter);         // Messages du formulaire de contact public
+  v1.use('/visio', visioRouter);               // Salles de visioconférence Jitsi
   app.use('/api/v1', v1);
 
   // Route d'accueil informative pour éviter une erreur 404 si l'URL est visitée directement

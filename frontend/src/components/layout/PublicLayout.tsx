@@ -1,3 +1,16 @@
+/**
+ * ============================================================================
+ * GABARIT PUBLIC — BARRE DE NAVIGATION & PIED DE PAGE (PublicLayout.tsx)
+ * ============================================================================
+ * Ce composant entoure toutes les pages publiques du site vitrine :
+ * 1. Header / Barre de navigation fixe en haut (version ordinateur + menu burger mobile)
+ * 2. Contenu principal de la page (<Outlet />)
+ * 3. Footer / Pied de page (Programmes, Espaces & Accès, Contact & Siège IML)
+ *
+ * POUR MODIFIER LE NUMÉRO DE TÉLÉPHONE, L'E-MAIL OU L'ADRESSE DE L'IML :
+ * Aller dans la section "4. FOOTER" -> "Colonne 4 : Contact & Siège".
+ * ============================================================================
+ */
 import { useState, useEffect, lazy, Suspense } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { 
