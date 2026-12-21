@@ -6,6 +6,7 @@ import { requireAuth, requirePermission } from '../../middleware/auth';
 import { AppError } from '../../middleware/error';
 import { createApplicationSchema, idParam, listApplicationsSchema, updateApplicationSchema } from './applications.schemas';
 import { createApplication, getApplication, listApplications, updateApplication, trackApplicationPublic, resendDossierSummaryEmail, addDocumentPublic } from './applications.service';
+import { auditApplicationWithAi, auditPendingApplicationsWithAi } from './ai-audit.service';
 import { uploadToCloudStorage, ensureLocalFile } from '../../services/storage.service';
 
 export const applicationsRouter = Router();
@@ -151,6 +152,30 @@ applicationsRouter.get('/:id', async (req, res, next) => {
       throw new AppError(403, 'Accès non autorisé aux candidatures', 'INTERDIT');
     }
     res.json({ application: await getApplication(idParam.parse(req.params.id), req.auth!) });
+  } catch (e) { next(e); }
+});
+
+applicationsRouter.post('/ai-audit-pending', async (req, res, next) => {
+  try {
+    if (!['ADMIN', 'AGENT', 'DIRECTION'].includes(req.auth!.role)) {
+      throw new AppError(403, 'L’audit IA des candidatures est réservé aux agents et administrateurs IML.', 'INTERDIT');
+    }
+    const autoApprove = req.body?.autoApprove !== false;
+    res.json(await auditPendingApplicationsWithAi(req.auth!, { autoApprove, ip: req.ip }));
+  } catch (e) { next(e); }
+});
+
+applicationsRouter.post('/:id/ai-audit', async (req, res, next) => {
+  try {
+    if (!['ADMIN', 'AGENT', 'DIRECTION'].includes(req.auth!.role)) {
+      throw new AppError(403, 'L’audit IA des candidatures est réservé aux agents et administrateurs IML.', 'INTERDIT');
+    }
+    const id = idParam.parse(req.params.id);
+    const autoApprove = Boolean(req.body?.autoApprove);
+    const forceApprove = Boolean(req.body?.forceApprove);
+    res.json({
+      audit: await auditApplicationWithAi(id, req.auth!, { autoApprove, forceApprove, ip: req.ip }),
+    });
   } catch (e) { next(e); }
 });
 
