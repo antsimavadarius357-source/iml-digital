@@ -1,8 +1,12 @@
 import fs from 'fs';
 import path from 'path';
+import cron from 'node-cron';
 import { prisma } from '../../database/prisma';
 import type { AuthContext } from '../../middleware/auth';
+import { AppError } from '../../middleware/error';
+import { logger } from '../../utils/logger';
 import { getApplication, updateApplication } from './applications.service';
+import { sendApplicationMissingInformationEmail } from '../email/email.service';
 
 const UPLOAD_DIR = process.env.UPLOAD_DIR || path.resolve(process.cwd(), 'uploads');
 
@@ -37,6 +41,7 @@ export interface AiAuditResult {
 
 const PLACEHOLDER_PATTERNS = /^(test|aaa+|xxx+|azerty|qwerty|n\/a|na|none|aucun|ras|123456+)$/i;
 const ALLOWED_DOC_EXT = /\.(pdf|png|jpe?g|webp|docx?|xlsx?)$/i;
+const automaticAuditInProgress = new Set<string>();
 
 function isMeaningfulText(value: unknown, minLen = 2): boolean {
   if (typeof value !== 'string') return false;
@@ -67,10 +72,13 @@ function normalizePhoneDigits(phone: unknown): string {
  */
 export async function auditApplicationWithAi(
   id: string,
-  auth: AuthContext,
+  auth: AuthContext | null,
   options: { autoApprove?: boolean; forceApprove?: boolean; ip?: string } = {},
 ): Promise<AiAuditResult> {
-  const app = await getApplication(id, auth);
+  const app = auth
+    ? await getApplication(id, auth)
+    : await prisma.application.findUnique({ where: { id } });
+  if (!app) throw new AppError(404, 'NON_TROUVE', 'Candidature introuvable');
   const applicant = (app.applicantData as Record<string, any>) || {};
   const project = (app.projectData as Record<string, any>) || {};
 
@@ -279,12 +287,12 @@ export async function auditApplicationWithAi(
       id: 'attachments_integrity',
       category: 'PIECES',
       label: 'Pièces justificatives jointes',
-      status: isEnterprise ? 'WARN' : 'WARN',
+      status: isEnterprise ? 'WARN' : 'PASS',
       weight: 20,
-      earned: isEnterprise ? 6 : 12,
+      earned: isEnterprise ? 6 : 20,
       detail: isEnterprise
-        ? 'Aucune pièce justificative jointe (RCCM/statuts/présentation recommandés pour une entreprise).'
-        : 'Aucune pièce jointe fournie (pièce d’identité ou note de présentation recommandée).',
+        ? 'Aucune pièce justificative jointe (RCCM/statuts/présentation requis pour une entreprise).'
+        : 'Aucune pièce jointe requise pour un porteur de projet en phase initiale.',
     });
   } else if (missingOnDiskCount > 0 && validFilesCount === 0) {
     checks.push({
@@ -358,9 +366,10 @@ export async function auditApplicationWithAi(
   const totalEarned = checks.reduce((s, c) => s + c.earned, 0);
   const score = totalWeight > 0 ? Math.round((totalEarned / totalWeight) * 100) : 0;
   const failCount = checks.filter((c) => c.status === 'FAIL').length;
+  const warningCount = checks.filter((c) => c.status === 'WARN').length;
 
   let verdict: AiVerdict = 'NON_CONFORME';
-  if (failCount === 0 && score >= 75) {
+  if (failCount === 0 && warningCount === 0 && score >= 75) {
     verdict = 'CONFORME';
   } else if (score >= 45 && failCount <= 1) {
     verdict = 'A_COMPLETER';
@@ -392,7 +401,7 @@ export async function auditApplicationWithAi(
         status: 'ACCEPTEE',
         evaluationNotes: summary,
       },
-      auth,
+      auth ?? undefined,
       options.ip,
     );
     newStatus = updated.status;
@@ -415,7 +424,7 @@ export async function auditApplicationWithAi(
   await prisma.auditLog
     .create({
       data: {
-        userId: auth.userId,
+        userId: auth?.userId ?? null,
         action: shouldApprove ? 'AI_DOSSIER_APPROVED' : 'AI_DOSSIER_AUDIT',
         entityType: 'APPLICATION',
         entityId: app.id,
@@ -430,6 +439,39 @@ export async function auditApplicationWithAi(
       },
     })
     .catch(() => null);
+
+  const missingChecks = checks.filter((check) => check.status !== 'PASS');
+  if (
+    !shouldApprove &&
+    app.status !== 'ACCEPTEE' &&
+    app.status !== 'REFUSEE' &&
+    missingChecks.length > 0 &&
+    isValidEmail(applicant.email) &&
+    app.evaluationNotes !== summary
+  ) {
+    try {
+      const emailResult = await sendApplicationMissingInformationEmail({
+        recipientEmail: String(applicant.email).trim(),
+        recipientName: applicantName,
+        companyName,
+        referenceCode,
+        missingItems: missingChecks.map((check) =>
+          check.id === 'duplicate_check'
+            ? 'Vérifiez les coordonnées ou le numéro RCCM : ils semblent déjà associés à un autre dossier.'
+            : `${check.label}: ${check.detail}`,
+        ),
+      });
+      if (emailResult.simulated) {
+        logger.warn({ applicationId: app.id }, 'E-mail de compléments non envoyé : transporteur en mode simulation');
+      } else if (!emailResult.success) {
+        logger.error({ applicationId: app.id, message: emailResult.message }, 'Échec de l’e-mail de compléments de candidature');
+      } else {
+        logger.info({ applicationId: app.id }, 'E-mail de compléments envoyé au candidat');
+      }
+    } catch (error) {
+      logger.error({ err: error, applicationId: app.id }, 'Erreur lors de l’envoi de l’e-mail de compléments');
+    }
+  }
 
   return {
     applicationId: app.id,
@@ -446,6 +488,61 @@ export async function auditApplicationWithAi(
     checks,
     checkedAt,
   };
+}
+
+export async function auditApplicationAutomatically(id: string, ip?: string): Promise<AiAuditResult | null> {
+  if (automaticAuditInProgress.has(id)) return null;
+
+  automaticAuditInProgress.add(id);
+  try {
+    const app = await prisma.application.findUnique({
+      where: { id },
+      select: { id: true, status: true },
+    });
+    if (!app || !['SOUMISE', 'EN_COURS_EXAMEN'].includes(app.status)) return null;
+    return await auditApplicationWithAi(id, null, { autoApprove: true, ip });
+  } finally {
+    automaticAuditInProgress.delete(id);
+  }
+}
+
+let automaticAuditSweepRunning = false;
+
+async function auditUnprocessedApplications(): Promise<void> {
+  if (automaticAuditSweepRunning) return;
+  automaticAuditSweepRunning = true;
+  try {
+    const pending = await prisma.application.findMany({
+      where: {
+        OR: [
+          { status: 'SOUMISE' },
+          { status: 'EN_COURS_EXAMEN', evaluationNotes: null },
+        ],
+      },
+      orderBy: { submittedAt: 'asc' },
+      take: 20,
+      select: { id: true },
+    });
+    for (const application of pending) {
+      try {
+        await auditApplicationAutomatically(application.id);
+      } catch (error) {
+        logger.error({ err: error, applicationId: application.id }, 'Échec de l’analyse automatique de candidature');
+      }
+    }
+  } catch (error) {
+    logger.error({ err: error }, 'Échec de la recherche des candidatures à analyser automatiquement');
+  } finally {
+    automaticAuditSweepRunning = false;
+  }
+}
+
+export function initApplicationAiAuditScheduler(): void {
+  void auditUnprocessedApplications();
+  cron.schedule('*/1 * * * *', () => {
+    void auditUnprocessedApplications();
+  });
+  logger.info('Service d’analyse automatique des candidatures prêt');
 }
 
 /**

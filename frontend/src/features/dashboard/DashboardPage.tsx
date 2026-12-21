@@ -27,11 +27,6 @@ import {
   Target,
   ArrowRight,
   Trash2,
-  ShieldCheck,
-  AlertTriangle,
-  XCircle,
-  Loader2,
-  Sparkles
 } from 'lucide-react';
 import { api } from '../../lib/api';
 import { useAuth } from '../auth/AuthContext';
@@ -123,86 +118,6 @@ export default function DashboardPage() {
   }, [applicationsList]);
 
   // --- Agent IA : Contrôle d'authenticité & Accord des dossiers ---
-  const qc = useQueryClient();
-  const [aiAuditsByAppId, setAiAuditsByAppId] = useState<Record<string, any>>({});
-  const [aiSelectedAudit, setAiSelectedAudit] = useState<any | null>(null);
-  const [aiAuditingId, setAiAuditingId] = useState<string | null>(null);
-  const [aiBatchRunning, setAiBatchRunning] = useState(false);
-  const [aiBatchSummary, setAiBatchSummary] = useState<{
-    totalProcessed: number;
-    approvedCount: number;
-    needsReviewCount: number;
-  } | null>(null);
-  const [aiError, setAiError] = useState<string | null>(null);
-
-  const runAiAuditSingle = async (
-    appId: string,
-    opts: { autoApprove?: boolean; forceApprove?: boolean; openModal?: boolean } = {},
-  ) => {
-    setAiError(null);
-    setAiAuditingId(appId);
-    try {
-      const res = await api<{ audit: any }>(`/applications/${appId}/ai-audit`, {
-        method: 'POST',
-        body: JSON.stringify({
-          autoApprove: Boolean(opts.autoApprove),
-          forceApprove: Boolean(opts.forceApprove),
-        }),
-      });
-      if (res?.audit) {
-        setAiAuditsByAppId((prev) => ({ ...prev, [appId]: res.audit }));
-        if (opts.openModal) {
-          setAiSelectedAudit(res.audit);
-        }
-        if (res.audit.approved) {
-          setAiSelectedAudit((cur: any) => (cur?.applicationId === appId ? res.audit : cur));
-          qc.invalidateQueries({ queryKey: ['applications-dashboard'] });
-          qc.invalidateQueries({ queryKey: ['beneficiaries-dashboard'] });
-        }
-      }
-    } catch (err: any) {
-      setAiError(err?.message || "Erreur lors de l'examen du dossier par l'Agent IA.");
-    } finally {
-      setAiAuditingId(null);
-    }
-  };
-
-  const runAiAuditPending = async () => {
-    setAiError(null);
-    setAiBatchRunning(true);
-    try {
-      const res = await api<{
-        totalProcessed: number;
-        approvedCount: number;
-        needsReviewCount: number;
-        results: any[];
-      }>('/applications/ai-audit-pending', {
-        method: 'POST',
-        body: JSON.stringify({ autoApprove: true }),
-      });
-      if (res?.results) {
-        setAiAuditsByAppId((prev) => {
-          const next = { ...prev };
-          for (const item of res.results) {
-            next[item.applicationId] = item;
-          }
-          return next;
-        });
-        setAiBatchSummary({
-          totalProcessed: res.totalProcessed,
-          approvedCount: res.approvedCount,
-          needsReviewCount: res.needsReviewCount,
-        });
-        qc.invalidateQueries({ queryKey: ['applications-dashboard'] });
-        qc.invalidateQueries({ queryKey: ['beneficiaries-dashboard'] });
-      }
-    } catch (err: any) {
-      setAiError(err?.message || "Erreur lors de l'analyse groupée par l'Agent IA.");
-    } finally {
-      setAiBatchRunning(false);
-    }
-  };
-
   // Modèles de parcours
   const { data: templatesRes } = useQuery({
     queryKey: ['pathway-templates'],
@@ -1346,58 +1261,14 @@ export default function DashboardPage() {
                       Agent IA — Contrôle d&apos;Authenticité &amp; Accord des Dossiers
                     </h3>
                     <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
-                      Actif
+                      Automatique
                     </span>
                   </div>
                   <p className="text-xs text-slate-300 mt-1 leading-relaxed">
-                    L&apos;Agent IA examine la conformité des dossiers (identité, RCCM/NIF, pièces jointes, cohérence projet, anti-doublon) et délivre l&apos;accord d&apos;admission. L&apos;agent de planification se charge ensuite de tout le reste (rendez-vous, coachs, suivi, certifications).
+                    À chaque nouvelle candidature, l&apos;Agent IA vérifie automatiquement le profil, les champs du formulaire et la présence, le format et l&apos;intégrité des pièces jointes. Il admet les dossiers conformes et demande par e-mail les éléments à compléter.
                   </p>
                 </div>
-
-                <div className="flex flex-wrap items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    disabled={aiBatchRunning || candidaturesEnAttente.length === 0}
-                    onClick={runAiAuditPending}
-                    className="px-3.5 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 disabled:bg-slate-700 disabled:text-slate-400 text-slate-950 font-bold text-xs flex items-center gap-2 transition-all cursor-pointer shadow-xs active:scale-95"
-                  >
-                    {aiBatchRunning ? (
-                      <Loader2 className="size-4 animate-spin" />
-                    ) : (
-                      <Sparkles className="size-4" />
-                    )}
-                    <span>
-                      {aiBatchRunning
-                        ? 'Analyse IA en cours...'
-                        : candidaturesEnAttente.length > 0
-                        ? `Analyser & Approuver (${candidaturesEnAttente.length})`
-                        : 'Aucun dossier en attente'}
-                    </span>
-                  </button>
-                </div>
               </div>
-
-              {(aiBatchSummary || aiError) && (
-                <div className="mt-3 pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs">
-                  {aiError ? (
-                    <span className="text-rose-300 font-medium">{aiError}</span>
-                  ) : aiBatchSummary ? (
-                    <div className="flex flex-wrap items-center gap-3 text-slate-200">
-                      <span>
-                        <strong className="text-white">{aiBatchSummary.totalProcessed}</strong> dossier(s) examiné(s)
-                      </span>
-                      <span className="text-emerald-300 font-semibold">
-                        ✓ {aiBatchSummary.approvedCount} accord(s) IA délivré(s) (admis à planifier)
-                      </span>
-                      {aiBatchSummary.needsReviewCount > 0 && (
-                        <span className="text-amber-300 font-semibold">
-                          ! {aiBatchSummary.needsReviewCount} dossier(s) à compléter
-                        </span>
-                      )}
-                    </div>
-                  ) : null}
-                </div>
-              )}
             </div>
 
             {/* Ligne 1 : Candidatures à instruire & Candidatures admises (Remplace les étapes de parcours) */}
@@ -1439,8 +1310,10 @@ export default function DashboardPage() {
                       const projTitle = projData.title || appData.companyName || 'Projet entrepreneurial';
                       const typeLabel = appData.structureType === 'PME' ? 'PME' : appData.structureType === 'STARTUP' ? 'Start-up' : 'Porteur de projet';
                       const codeRef = a.seqNumber ? `IML-2026-${String(a.seqNumber).padStart(4, '0')}` : 'CANDIDATURE';
-                      const aiAudit = aiAuditsByAppId[a.id];
-                      const isAuditingThis = aiAuditingId === a.id;
+                      const aiAuditMatch = typeof a.evaluationNotes === 'string'
+                        ? a.evaluationNotes.match(/^\[Agent IA • (\d+)% • (CONFORME|A_COMPLETER|NON_CONFORME)\]/)
+                        : null;
+                      const aiAuditVerdict = aiAuditMatch?.[2];
 
                       return (
                         <div 
@@ -1452,17 +1325,18 @@ export default function DashboardPage() {
                               <div className="text-xs font-bold text-slate-800 truncate flex flex-wrap items-center gap-2">
                                 <span>{candName}</span>
                                 <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-slate-100 text-slate-600 font-semibold">{codeRef}</span>
-                                {aiAudit && (
+                                {aiAuditMatch && (
                                   <span
+                                    title={a.evaluationNotes}
                                     className={`px-1.5 py-0.5 rounded text-[10px] font-bold border ${
-                                      aiAudit.verdict === 'CONFORME'
+                                      aiAuditVerdict === 'CONFORME'
                                         ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                                        : aiAudit.verdict === 'A_COMPLETER'
+                                        : aiAuditVerdict === 'A_COMPLETER'
                                         ? 'bg-amber-50 text-amber-700 border-amber-200'
                                         : 'bg-rose-50 text-rose-700 border-rose-200'
                                     }`}
                                   >
-                                    IA {aiAudit.score}% • {aiAudit.verdict === 'CONFORME' ? 'Conforme' : aiAudit.verdict === 'A_COMPLETER' ? 'À compléter' : 'Non conforme'}
+                                    IA {aiAuditMatch[1]}% • {aiAuditVerdict === 'CONFORME' ? 'Conforme' : aiAuditVerdict === 'A_COMPLETER' ? 'À compléter' : 'Non conforme'}
                                   </span>
                                 )}
                               </div>
@@ -1472,17 +1346,6 @@ export default function DashboardPage() {
                                 <span className="text-slate-500 shrink-0">{typeLabel}</span>
                               </div>
                             </div>
-                            {aiAudit && !aiAudit.approved && (
-                              <button
-                                type="button"
-                                disabled={isAuditingThis}
-                                onClick={() => runAiAuditSingle(a.id, { forceApprove: true })}
-                                className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-xs font-semibold flex items-center gap-1 transition-all cursor-pointer shadow-2xs shrink-0"
-                              >
-                                <ShieldCheck className="size-3.5" />
-                                <span>Accord IA</span>
-                              </button>
-                            )}
                           </div>
                         </div>
                       );
@@ -2356,153 +2219,6 @@ export default function DashboardPage() {
             &times;
           </button>
         </div>
-      )}
-
-      {/* MODALE RAPPORT AGENT IA D'AUTHENTIFICATION & CONFORMITÉ */}
-      {aiSelectedAudit && createPortal(
-        <div className="fixed inset-0 z-[9999] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
-            <div className="bg-slate-900 text-white px-5 py-4 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center shrink-0">
-                  <Bot className="size-5 text-emerald-300" />
-                </div>
-                <div className="min-w-0">
-                  <h3 className="text-sm font-bold truncate">
-                    Rapport Agent IA • {aiSelectedAudit.referenceCode}
-                  </h3>
-                  <p className="text-xs text-slate-300 truncate">
-                    {aiSelectedAudit.applicantName} — {aiSelectedAudit.companyName}
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setAiSelectedAudit(null)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
-                aria-label="Fermer"
-              >
-                <X className="size-4" />
-              </button>
-            </div>
-
-            <div className="p-5 overflow-y-auto space-y-4">
-              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div>
-                  <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                    Score d&apos;authenticité &amp; conformité
-                  </div>
-                  <div className="flex items-baseline gap-2 mt-1">
-                    <span className="text-2xl font-extrabold text-slate-900">
-                      {aiSelectedAudit.score}%
-                    </span>
-                    <span
-                      className={`px-2 py-0.5 rounded-full text-xs font-bold border ${
-                        aiSelectedAudit.verdict === 'CONFORME'
-                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                          : aiSelectedAudit.verdict === 'A_COMPLETER'
-                          ? 'bg-amber-50 text-amber-700 border-amber-200'
-                          : 'bg-rose-50 text-rose-700 border-rose-200'
-                      }`}
-                    >
-                      {aiSelectedAudit.verdict === 'CONFORME'
-                        ? 'Conforme aux exigences IML'
-                        : aiSelectedAudit.verdict === 'A_COMPLETER'
-                        ? 'À compléter'
-                        : 'Non conforme'}
-                    </span>
-                  </div>
-                </div>
-                <div className="w-full sm:w-44 h-2.5 bg-slate-200 rounded-full overflow-hidden">
-                  <div
-                    className={`h-full rounded-full transition-all ${
-                      aiSelectedAudit.score >= 75
-                        ? 'bg-emerald-500'
-                        : aiSelectedAudit.score >= 45
-                        ? 'bg-amber-500'
-                        : 'bg-rose-500'
-                    }`}
-                    style={{ width: `${aiSelectedAudit.score}%` }}
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-2.5">
-                <div className="text-xs font-bold text-slate-700 uppercase tracking-wider">
-                  Critères vérifiés par l&apos;Agent IA
-                </div>
-                {(aiSelectedAudit.checks || []).map((chk: any) => (
-                  <div
-                    key={chk.id}
-                    className="p-3 rounded-xl border border-slate-200 bg-white flex items-start gap-3"
-                  >
-                    <div className="mt-0.5 shrink-0">
-                      {chk.status === 'PASS' ? (
-                        <CheckCircle2 className="size-4 text-emerald-600" />
-                      ) : chk.status === 'WARN' ? (
-                        <AlertTriangle className="size-4 text-amber-500" />
-                      ) : (
-                        <XCircle className="size-4 text-rose-600" />
-                      )}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-bold text-slate-800">{chk.label}</span>
-                        <span className="text-[11px] font-mono text-slate-500">
-                          {chk.earned}/{chk.weight} pts
-                        </span>
-                      </div>
-                      <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">{chk.detail}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
-              <Link
-                to={`/candidatures/${aiSelectedAudit.applicationId}`}
-                onClick={() => setAiSelectedAudit(null)}
-                className="text-xs font-semibold text-slate-600 hover:text-slate-900 underline"
-              >
-                Ouvrir le dossier complet →
-              </Link>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setAiSelectedAudit(null)}
-                  className="px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-700 cursor-pointer"
-                >
-                  Fermer
-                </button>
-                {!aiSelectedAudit.approved && (
-                  <button
-                    type="button"
-                    disabled={aiAuditingId === aiSelectedAudit.applicationId}
-                    onClick={async () => {
-                      await runAiAuditSingle(aiSelectedAudit.applicationId, {
-                        forceApprove: true,
-                        openModal: true,
-                      });
-                      setDashboardToast(
-                        `Accord IA délivré pour ${aiSelectedAudit.referenceCode}. Le bénéficiaire est admis et prêt à être planifié.`,
-                      );
-                    }}
-                    className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-xs"
-                  >
-                    {aiAuditingId === aiSelectedAudit.applicationId ? (
-                      <Loader2 className="size-3.5 animate-spin" />
-                    ) : (
-                      <ShieldCheck className="size-4" />
-                    )}
-                    <span>Donner l&apos;accord IA &amp; Admettre</span>
-                  </button>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>,
-        document.body
       )}
 
     </div>

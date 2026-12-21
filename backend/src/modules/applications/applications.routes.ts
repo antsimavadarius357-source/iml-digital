@@ -4,9 +4,10 @@ import path from 'path';
 import fs from 'fs';
 import { requireAuth, requirePermission } from '../../middleware/auth';
 import { AppError } from '../../middleware/error';
+import { logger } from '../../utils/logger';
 import { createApplicationSchema, idParam, listApplicationsSchema, updateApplicationSchema } from './applications.schemas';
 import { createApplication, getApplication, listApplications, updateApplication, trackApplicationPublic, resendDossierSummaryEmail, addDocumentPublic } from './applications.service';
-import { auditApplicationWithAi, auditPendingApplicationsWithAi } from './ai-audit.service';
+import { auditApplicationAutomatically, auditApplicationWithAi, auditPendingApplicationsWithAi } from './ai-audit.service';
 import { uploadToCloudStorage, ensureLocalFile } from '../../services/storage.service';
 
 export const applicationsRouter = Router();
@@ -79,6 +80,9 @@ applicationsRouter.post('/submit', async (req, res, next) => {
     const data = createApplicationSchema.parse(req.body);
     const app = await createApplication(data, req.ip);
     res.status(201).json({ application: app });
+    void auditApplicationAutomatically(app.id, req.ip).catch((error) => {
+      logger.error({ err: error, applicationId: app.id }, 'Échec de l’analyse IA après soumission');
+    });
   } catch (e) { next(e); }
 });
 
@@ -101,6 +105,9 @@ applicationsRouter.post('/public/add-document', async (req, res, next) => {
     }
     const result = await addDocumentPublic(q, attachment);
     res.status(201).json(result);
+    void auditApplicationAutomatically(result.applicationId, req.ip).catch((error) => {
+      logger.error({ err: error, applicationId: result.applicationId }, 'Échec de la réanalyse IA après ajout de document');
+    });
   } catch (e) { next(e); }
 });
 
@@ -184,6 +191,13 @@ applicationsRouter.patch('/:id', async (req, res, next) => {
     if (!['ADMIN', 'AGENT', 'DIRECTION'].includes(req.auth!.role)) {
       throw new AppError(403, 'Évaluation et modification des candidatures réservées aux administrateurs et agents IML.', 'INTERDIT');
     }
-    res.json({ application: await updateApplication(idParam.parse(req.params.id), updateApplicationSchema.parse(req.body), req.auth!, req.ip) });
+    const data = updateApplicationSchema.parse(req.body);
+    const application = await updateApplication(idParam.parse(req.params.id), data, req.auth!, req.ip);
+    res.json({ application });
+    if (data.applicantData || data.projectData || data.status === 'SOUMISE') {
+      void auditApplicationAutomatically(application.id, req.ip).catch((error) => {
+        logger.error({ err: error, applicationId: application.id }, 'Échec de la réanalyse IA après modification du dossier');
+      });
+    }
   } catch (e) { next(e); }
 });

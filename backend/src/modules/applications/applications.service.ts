@@ -204,8 +204,11 @@ export async function createApplication(data: z.infer<typeof createApplicationSc
   return app;
 }
 
-export async function updateApplication(id: string, data: z.infer<typeof updateApplicationSchema>, auth: AuthContext, _ip?: string) {
-  const app = await getApplication(id, auth); // Vérifie l'existence et l'accès
+export async function updateApplication(id: string, data: z.infer<typeof updateApplicationSchema>, auth?: AuthContext, _ip?: string) {
+  const app = auth
+    ? await getApplication(id, auth)
+    : await prisma.application.findUnique({ where: { id } });
+  if (!app) throw new AppError(404, 'NON_TROUVE', 'Candidature introuvable');
   const previousStatus = app.status;
 
   const updated = await prisma.application.update({
@@ -691,6 +694,7 @@ export async function addDocumentPublic(query: string, fileData: {
   return {
     success: true,
     message: 'Document ajouté avec succès à votre dossier.',
+    applicationId: app.id,
     document: newDoc,
   };
 }

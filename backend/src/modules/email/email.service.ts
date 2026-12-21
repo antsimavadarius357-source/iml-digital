@@ -360,6 +360,16 @@ function wrapCleanEmailHtml(bodyHtml: string): string {
   return `<div style="font-family: Arial, Helvetica, sans-serif; font-size: 14px; line-height: 1.65; color: #1e293b; max-width: 600px;">${bodyHtml}<p style="margin-top: 24px; color: #475569;">Cordialement,<br/><strong>Coordination IML Digit</strong><br/>Incubateur Multisectoriel de Libreville</p></div>`;
 }
 
+function escapeEmailHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (char) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;',
+  })[char] || char);
+}
+
 export async function sendTestEmail(toEmail: string): Promise<SendEmailResult> {
   if (!isSmtpConfigured()) {
     return {
@@ -1079,7 +1089,7 @@ export async function sendApplicationDecisionEmail(data: ApplicationDecisionEmai
     isAccepted
       ? `
         <p>Bonjour <strong>${data.recipientName}</strong>,</p>
-        <p>Le Comité de sélection et la Direction de l'incubateur IML Digit ont le plaisir de vous informer que votre dossier a été <strong>retenu</strong> au sein de notre programme d'accompagnement.</p>
+        <p>Après vérification de la conformité de votre dossier aux critères du programme, nous avons le plaisir de vous informer qu'il a été <strong>retenu</strong> par l'incubateur IML Digit.</p>
         <ul style="padding-left: 18px; margin: 12px 0;">
           <li><strong>N° de dossier :</strong> ${data.referenceCode}</li>
           <li><strong>Structure / Projet :</strong> ${data.companyName}</li>
@@ -1096,15 +1106,15 @@ export async function sendApplicationDecisionEmail(data: ApplicationDecisionEmai
             }
           </p>
         ` : ''}
-        ${data.notes ? `<p><strong>Observation du Comité :</strong><br/>${data.notes}</p>` : ''}
+        ${data.notes ? `<p><strong>Résultat de l'examen :</strong><br/>${data.notes}</p>` : ''}
         <p>Consulter l'état de votre dossier : <a href="${trackUrl}">${trackUrl}</a></p>
       `
       : `
         <p>Bonjour <strong>${data.recipientName}</strong>,</p>
         <p>Nous vous remercions pour l'intérêt porté à l'incubateur IML Digit et pour la présentation de votre projet <strong>${data.companyName}</strong> (Dossier ${data.referenceCode}).</p>
-        <p>Après examen de l'ensemble des candidatures pour cette cohorte, le Comité de sélection n'a malheureusement pas pu retenir votre dossier pour cette session.</p>
+        <p>Après examen de votre dossier pour cette cohorte, votre candidature n'a malheureusement pas pu être retenue pour cette session.</p>
         <p>Nous vous encourageons à poursuivre la maturation de votre projet et à candidater lors de la prochaine session.</p>
-        ${data.notes ? `<p><strong>Observation du Comité :</strong><br/>${data.notes}</p>` : ''}
+        ${data.notes ? `<p><strong>Résultat de l'examen :</strong><br/>${data.notes}</p>` : ''}
         <p>Consulter votre espace de suivi : <a href="${trackUrl}">${trackUrl}</a></p>
       `
   );
@@ -1114,8 +1124,8 @@ export async function sendApplicationDecisionEmail(data: ApplicationDecisionEmai
     to: data.recipientEmail,
     subject,
     text: isAccepted
-      ? `Bonjour ${data.recipientName},\n\nVotre candidature ${data.referenceCode} pour ${data.companyName} a été retenue par l'incubateur IML Digit.${extractedVideo ? `\nLien vidéo direct d'entretien : ${extractedVideo}` : ''}\nSuivi : ${trackUrl}`
-      : `Bonjour ${data.recipientName}, suite aux délibérations du Comité IML Digit, votre dossier ${data.referenceCode} n'a pas pu être retenu pour cette session. Suivi: ${trackUrl}`,
+      ? `Bonjour ${data.recipientName},\n\nAprès vérification de sa conformité aux critères du programme, votre candidature ${data.referenceCode} pour ${data.companyName} a été retenue par l'incubateur IML Digit.${extractedVideo ? `\nLien vidéo direct d'entretien : ${extractedVideo}` : ''}\nSuivi : ${trackUrl}`
+      : `Bonjour ${data.recipientName}, après examen de votre dossier, votre candidature ${data.referenceCode} n'a pas pu être retenue pour cette session. Suivi: ${trackUrl}`,
     html: htmlContent,
   });
 }
@@ -1167,6 +1177,50 @@ export async function sendApplicationSubmittedEmail(data: ApplicationSubmittedEm
     subject,
     text: `Bonjour ${data.recipientName},\n\nVotre dossier ${data.referenceCode} pour ${data.companyName} est bien enregistré chez IML Digit.\nVous recevrez directement par e-mail votre convocation d'entretien (avec le lien vidéo ou le lieu sur place) et votre décision d'admission.\nSuivi : ${trackUrl}`,
     html: htmlContent,
+  });
+}
+
+export interface ApplicationMissingInformationEmailData {
+  recipientEmail: string;
+  recipientName: string;
+  companyName: string;
+  referenceCode: string;
+  missingItems: string[];
+}
+
+export async function sendApplicationMissingInformationEmail(
+  data: ApplicationMissingInformationEmailData,
+): Promise<SendEmailResult> {
+  const subject = `Informations à compléter - Candidature IML Digit (${data.referenceCode})`;
+
+  if (!isSmtpConfigured()) {
+    console.log(`[SIMULATION EMAIL COMPLÉMENTS CANDIDATURE] Destinataire: ${data.recipientEmail} | Référence: ${data.referenceCode}`);
+    return { success: true, simulated: true, message: 'SMTP non configuré : e-mail de compléments simulé.' };
+  }
+
+  const trackUrl = `${getAppBaseUrl()}/suivi?code=${encodeURIComponent(data.referenceCode)}`;
+  const safeName = escapeEmailHtml(data.recipientName);
+  const safeCompany = escapeEmailHtml(data.companyName);
+  const safeReference = escapeEmailHtml(data.referenceCode);
+  const missingItemsHtml = data.missingItems
+    .map((item) => `<li>${escapeEmailHtml(item)}</li>`)
+    .join('');
+  const html = wrapCleanEmailHtml(`
+    <p>Bonjour <strong>${safeName}</strong>,</p>
+    <p>Après une première vérification de votre candidature pour <strong>${safeCompany}</strong> (${safeReference}), certains éléments doivent être complétés avant de pouvoir statuer.</p>
+    <ul style="padding-left: 18px; margin: 12px 0;">${missingItemsHtml}</ul>
+    <p>Pour corriger les informations de votre profil, répondez à cet e-mail. Pour ajouter une pièce justificative, consultez le suivi de votre dossier :
+      <a href="${trackUrl}">${trackUrl}</a>.
+    </p>
+    <p>Votre candidature reste en cours d’examen. Elle sera vérifiée à nouveau après l’ajout de nouveaux éléments.</p>
+  `);
+
+  return deliverMail({
+    fromLabel: 'IML Digit',
+    to: data.recipientEmail,
+    subject,
+    text: `Bonjour ${data.recipientName},\n\nVotre candidature ${data.referenceCode} pour ${data.companyName} doit être complétée :\n${data.missingItems.map((item) => `- ${item}`).join('\n')}\n\nPour corriger les informations du profil, répondez à cet e-mail. Pour ajouter une pièce justificative, consultez le suivi : ${trackUrl}\nVotre candidature sera vérifiée à nouveau après l'ajout de nouveaux éléments.`,
+    html,
   });
 }
 
