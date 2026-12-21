@@ -1135,6 +1135,15 @@ export default function DashboardPage() {
          ========================================================================= */}
       {activeVue === 'agent' && (
         <div className="space-y-6 w-full">
+          <button
+            type="button"
+            onClick={() => document.getElementById('agent-ia')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+            title="Accéder à l’Agent IA"
+            aria-label="Accéder à l’Agent IA"
+            className="fixed bottom-6 left-[76px] max-lg:left-4 max-lg:bottom-24 z-[110] size-11 rounded-full bg-[#23c3b1] hover:bg-[#1ba898] text-white flex items-center justify-center shadow-lg shadow-[#23c3b1]/35 hover:scale-110 active:scale-95 transition-all cursor-pointer border-2 border-white/40"
+          >
+            <Bot className="size-5 text-white stroke-[2]" />
+          </button>
 
           {/* Bannière Alerte : Nouvelles demandes de contact reçues depuis le site web */}
           {unreadContactMessages.length > 0 && (
@@ -1329,25 +1338,20 @@ export default function DashboardPage() {
           <div className="w-full bg-white rounded-xl border border-slate-200/90 p-5 sm:p-6 shadow-2xs space-y-6">
             
             {/* Bandeau Agent IA : Contrôle d'authenticité & Accord des dossiers */}
-            <div className="rounded-xl border border-indigo-200/80 bg-gradient-to-r from-slate-900 via-slate-800 to-indigo-950 text-white p-4 sm:p-5 shadow-sm">
+            <div id="agent-ia" className="scroll-mt-6 rounded-xl border border-indigo-200/80 bg-gradient-to-r from-slate-900 via-slate-800 to-indigo-950 text-white p-4 sm:p-5 shadow-sm">
               <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-                <div className="flex items-start gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center shrink-0">
-                    <Bot className="size-5 text-emerald-300" />
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="text-sm sm:text-base font-bold text-white">
+                      Agent IA — Contrôle d&apos;Authenticité &amp; Accord des Dossiers
+                    </h3>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+                      Actif
+                    </span>
                   </div>
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="text-sm sm:text-base font-bold text-white">
-                        Agent IA — Contrôle d&apos;Authenticité &amp; Accord des Dossiers
-                      </h3>
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
-                        Actif
-                      </span>
-                    </div>
-                    <p className="text-xs text-slate-300 mt-1 leading-relaxed">
-                      L&apos;Agent IA examine la conformité des dossiers (identité, RCCM/NIF, pièces jointes, cohérence projet, anti-doublon) et délivre l&apos;accord d&apos;admission. L&apos;agent de planification se charge ensuite de tout le reste (rendez-vous, coachs, suivi, certifications).
-                    </p>
-                  </div>
+                  <p className="text-xs text-slate-300 mt-1 leading-relaxed">
+                    L&apos;Agent IA examine la conformité des dossiers (identité, RCCM/NIF, pièces jointes, cohérence projet, anti-doublon) et délivre l&apos;accord d&apos;admission. L&apos;agent de planification se charge ensuite de tout le reste (rendez-vous, coachs, suivi, certifications).
+                  </p>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -1468,40 +1472,17 @@ export default function DashboardPage() {
                                 <span className="text-slate-500 shrink-0">{typeLabel}</span>
                               </div>
                             </div>
-                            <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                            {aiAudit && !aiAudit.approved && (
                               <button
                                 type="button"
                                 disabled={isAuditingThis}
-                                onClick={() => runAiAuditSingle(a.id, { openModal: true })}
-                                className="relative size-11 rounded-full bg-[#23c3b1] hover:bg-[#1ba898] disabled:hover:bg-[#23c3b1] text-white flex items-center justify-center shadow-lg shadow-[#23c3b1]/35 hover:scale-110 active:scale-95 disabled:hover:scale-100 transition-all cursor-pointer border-2 border-white/40 disabled:opacity-60 disabled:cursor-not-allowed"
-                                aria-label={aiAudit ? 'Voir le rapport IA' : 'Analyser avec l’agent IA'}
-                                title={aiAudit ? 'Voir le rapport IA' : 'Analyser l’authenticité et la conformité avec l’Agent IA'}
+                                onClick={() => runAiAuditSingle(a.id, { forceApprove: true })}
+                                className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-xs font-semibold flex items-center gap-1 transition-all cursor-pointer shadow-2xs shrink-0"
                               >
-                                {isAuditingThis ? (
-                                  <Loader2 className="size-5 animate-spin" />
-                                ) : (
-                                  <Bot className="size-5 text-white stroke-[2]" />
-                                )}
+                                <ShieldCheck className="size-3.5" />
+                                <span>Accord IA</span>
                               </button>
-                              {aiAudit && !aiAudit.approved && (
-                                <button
-                                  type="button"
-                                  disabled={isAuditingThis}
-                                  onClick={() => runAiAuditSingle(a.id, { forceApprove: true })}
-                                  className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-xs font-semibold flex items-center gap-1 transition-all cursor-pointer shadow-2xs"
-                                >
-                                  <ShieldCheck className="size-3.5" />
-                                  <span>Accord IA</span>
-                                </button>
-                              )}
-                              <Link
-                                to={`/candidatures/${a.id}`}
-                                className="px-2.5 py-1.5 rounded-lg bg-[#f06553] hover:bg-[#e05341] text-white text-xs font-semibold flex items-center gap-1 shrink-0 transition-all cursor-pointer shadow-2xs active:scale-95"
-                              >
-                                <span>Dossier</span>
-                                <ArrowRight className="size-3.5" />
-                              </Link>
-                            </div>
+                            )}
                           </div>
                         </div>
                       );
@@ -1541,12 +1522,10 @@ export default function DashboardPage() {
                       const projData = a.projectData || {};
                       const candName = `${appData.firstName || ''} ${appData.lastName || ''}`.trim() || 'Bénéficiaire';
                       const projTitle = projData.title || appData.companyName || 'Projet admis';
-                      const bId = a.beneficiaryId;
-
                       return (
                         <div 
                           key={a.id} 
-                          className="p-3 rounded-lg border border-slate-200 bg-white hover:border-emerald-500 hover:shadow-xs transition-all flex items-center justify-between gap-3 shadow-2xs"
+                          className="p-3 rounded-lg border border-slate-200 bg-white hover:border-emerald-500 hover:shadow-xs transition-all flex items-center gap-3 shadow-2xs"
                         >
                           <div className="min-w-0 flex-1">
                             <div className="text-xs font-bold text-slate-800 truncate flex items-center gap-2">
@@ -1555,13 +1534,6 @@ export default function DashboardPage() {
                             </div>
                             <div className="text-[11px] text-slate-500 truncate mt-0.5">{projTitle}</div>
                           </div>
-                          <Link
-                            to={bId ? `/beneficiaires/${bId}` : `/candidatures/${a.id}`}
-                            className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5 shrink-0 transition-all cursor-pointer active:scale-95 shadow-2xs"
-                          >
-                            <span>Dossier</span>
-                            <ArrowRight className="size-3.5" />
-                          </Link>
                         </div>
                       );
                     })}
