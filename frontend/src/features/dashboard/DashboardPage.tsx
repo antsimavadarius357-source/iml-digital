@@ -1366,7 +1366,7 @@ export default function DashboardPage() {
                       {aiBatchRunning
                         ? 'Analyse IA en cours...'
                         : candidaturesEnAttente.length > 0
-                        ? `Examiner & Approuver (${candidaturesEnAttente.length})`
+                        ? `Analyser & Approuver (${candidaturesEnAttente.length})`
                         : 'Aucun dossier en attente'}
                     </span>
                   </button>
@@ -1498,7 +1498,7 @@ export default function DashboardPage() {
                                 to={`/candidatures/${a.id}`}
                                 className="px-2.5 py-1.5 rounded-lg bg-[#f06553] hover:bg-[#e05341] text-white text-xs font-semibold flex items-center gap-1 shrink-0 transition-all cursor-pointer shadow-2xs active:scale-95"
                               >
-                                <span>Examiner</span>
+                                <span>Dossier</span>
                                 <ArrowRight className="size-3.5" />
                               </Link>
                             </div>
