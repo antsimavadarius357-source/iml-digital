@@ -43,24 +43,37 @@ import BeneficiaryDossierModal, { type DocumentItem } from '../documents/Benefic
 
 function formatMissionTitle(title?: string, location?: string): string {
   const raw = title || location || '';
-  if (!raw) return "Entretien d'accompagnement & cadrage";
+  if (!raw) return "Entretien d'accompagnement";
 
   const cleaned = raw
     .replace(/\[https?:\/\/[^\s\]]+\]/g, '')
     .replace(/https?:\/\/[^\s]+/g, '')
     .replace(/\[[A-Z]+:[^\]]+\]/g, '')
     .replace(/^Visioconf[ée]rence\s*[-–:]?\s*/i, '')
+    .replace(/^(?:Si[èe]ge\s+IML(?:\s+Digit)?[^-–]*[-–]\s*)/i, '')
     .replace(/\s*-\s*$/, '')
     .replace(/^\s*-\s*/, '')
     .trim();
 
   if (!cleaned || cleaned.toLowerCase() === 'visio' || cleaned.toLowerCase() === 'visioconférence') {
-    return "Entretien d'accompagnement & cadrage";
+    return "Entretien d'accompagnement";
   }
   if (cleaned.toLowerCase() === 'entretien') {
-    return "Entretien d'évaluation & cadrage";
+    return "Entretien d'évaluation";
   }
   return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+}
+
+function formatSessionLocation(location?: string): string {
+  if (!location) return 'Espace PME, Libreville';
+  const loc = location
+    .replace(/\[https?:\/\/[^\s\]]+\]/g, '')
+    .replace(/https?:\/\/[^\s]+/g, '')
+    .replace(/\[[A-Z]+:[^\]]+\]/g, '')
+    .split(/\s+-\s+Entretien\b/i)[0]
+    .replace(/(Libreville,\s*Gabon)(?:,\s*\1)+/gi, '$1')
+    .trim();
+  return loc || 'Espace PME, Libreville';
 }
 
 export default function BeneficiaryDetailPage() {
@@ -1840,18 +1853,13 @@ export default function BeneficiaryDetailPage() {
                   <FileText className="size-5" />
                 </div>
                 <div>
-                  <div className="flex items-center gap-2">
-                    <h3 className="font-bold text-slate-900 text-sm sm:text-base">
-                      Rapport de Séance du Coach
-                    </h3>
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
-                      Mise en relation active
-                    </span>
-                  </div>
+                  <h3 className="font-bold text-slate-900 text-sm sm:text-base">
+                    Compte-rendu de séance
+                  </h3>
                   <p className="text-xs text-slate-500 mt-0.5">
                     {selectedReportSession.datetime ? (
                       <>Séance du {new Date(selectedReportSession.datetime).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} à {new Date(selectedReportSession.datetime).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</>
-                    ) : 'Date à convenir'} · Durée estimée : {selectedReportSession.durationHours ? `${selectedReportSession.durationHours}h` : '1h00'}
+                    ) : 'Date à convenir'} · {selectedReportSession.durationHours ? `${selectedReportSession.durationHours}h` : '1h'}
                   </p>
                 </div>
               </div>
@@ -1868,151 +1876,113 @@ export default function BeneficiaryDetailPage() {
               </button>
             </div>
 
-            {/* Contenu */}
-            <div className="p-6 space-y-5 max-h-[75vh] overflow-y-auto">
-              {/* Cartouche Coach & Bénéficiaire */}
-              <div className="grid sm:grid-cols-2 gap-3.5 bg-slate-50/80 p-4 rounded-xl border border-slate-200/80 text-xs">
-                {/* Expert / Coach */}
-                <div className="space-y-1">
-                  <span className="text-[10px] uppercase font-bold tracking-wider text-slate-400 block">
-                    Coach / Expert référent
+            {/* Contenu épuré et direct */}
+            <div className="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
+              {/* Infos essentielles : Coach / Bénéficiaire / Objet / Lieu */}
+              <div className="grid sm:grid-cols-2 gap-3 bg-slate-50/80 p-4 rounded-xl border border-slate-200/80 text-xs">
+                <div>
+                  <span className="text-[10px] uppercase font-bold tracking-wider text-slate-400 block mb-1">
+                    Coach référent
                   </span>
-                  <div className="flex items-center gap-2.5 pt-0.5">
-                    <div className="size-8 rounded-lg bg-gradient-to-tr from-[#14233c] to-[#2d4763] text-white font-bold text-xs flex items-center justify-center shrink-0">
+                  <div className="flex items-center gap-2">
+                    <div className="size-7 rounded-lg bg-[#14233c] text-white font-bold text-[11px] flex items-center justify-center shrink-0">
                       {selectedReportSession.expert?.avatarInitials || 'EX'}
                     </div>
-                    <div>
-                      <span className="font-bold text-slate-900 block leading-tight">
-                        {selectedReportSession.expert?.name || assignedCoachName}
-                      </span>
-                      <span className="text-[11px] text-slate-500">
-                        {selectedReportSession.expert?.organization || 'Coach Référent IML Digit'}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Bénéficiaire */}
-                <div className="space-y-1">
-                  <span className="text-[10px] uppercase font-bold tracking-wider text-slate-400 block">
-                    Bénéficiaire accompagné
-                  </span>
-                  <div>
-                    <span className="font-bold text-slate-900 text-xs block leading-tight">
-                      {b ? `${b.firstName} ${b.lastName}` : 'Bénéficiaire IML'}
-                    </span>
-                    <span className="text-[11px] text-slate-500 block truncate">
-                      {b?.projects?.[0]?.name ? `Projet : ${b.projects[0].name}` : 'Dossier d’accompagnement'}
+                    <span className="font-bold text-slate-900">
+                      {selectedReportSession.expert?.name || assignedCoachName}
                     </span>
                   </div>
                 </div>
-              </div>
 
-              {/* Objet & Modalité */}
-              <div className="space-y-2.5">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-bold text-slate-800 flex items-center gap-1.5">
-                    <span className="size-2 rounded-full bg-[#23c3b1]" />
-                    Mission & Objectif :
+                <div>
+                  <span className="text-[10px] uppercase font-bold tracking-wider text-slate-400 block mb-1">
+                    Bénéficiaire
                   </span>
-                  <span className="px-2.5 py-0.5 rounded-md bg-teal-50 text-teal-800 font-bold text-[10px] border border-teal-200">
-                    {selectedReportSession.expert?.domain || 'Cadrage Accompagnement'}
+                  <span className="font-bold text-slate-900 block">
+                    {b ? `${b.firstName} ${b.lastName}` : 'Bénéficiaire IML'}
+                    {b?.projects?.[0]?.name ? <span className="font-normal text-slate-500"> · {b.projects[0].name}</span> : null}
                   </span>
                 </div>
-                <div className="p-3 bg-slate-50 rounded-xl border border-slate-200/80 text-xs text-slate-800 font-medium">
-                  {formatMissionTitle(selectedReportSession.missionTitle, selectedReportSession.location)}
-                </div>
 
-                {/* Modalité de la séance */}
-                {(() => {
-                  const text = `${selectedReportSession.missionTitle || ''} ${selectedReportSession.location || ''}`;
-                  const isVisio = /visio|meet|zoom|teams/i.test(text) || !selectedReportSession.location || selectedReportSession.location.includes('http');
-
-                  return (
-                    <div className="flex items-center justify-between p-2.5 bg-slate-50 border border-slate-200/80 rounded-xl text-xs text-slate-700">
-                      <div className="flex items-center gap-2">
-                        {isVisio ? (
-                          <Video className="size-4 text-teal-600 shrink-0" />
-                        ) : (
-                          <MapPin className="size-4 text-teal-600 shrink-0" />
-                        )}
-                        <span>
-                          <strong>Modalité :</strong> {isVisio ? 'Visioconférence IML Digit' : (selectedReportSession.location || 'Présentiel : Espace PME')}
-                        </span>
-                      </div>
-                      <span className="text-[11px] text-teal-700 font-medium px-2 py-0.5 bg-teal-50 rounded-md border border-teal-200/60">
-                        {isVisio ? 'Accessible via les Espaces Coach & Bénéficiaire' : 'Accueil sur site'}
-                      </span>
-                    </div>
-                  );
-                })()}
-              </div>
-
-              {/* Synthèse du compte-rendu */}
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-                    <BookOpen className="size-4 text-teal-600" />
-                    Synthèse & Observations formulées par le Coach :
+                <div>
+                  <span className="text-[10px] uppercase font-bold tracking-wider text-slate-400 block mb-1">
+                    Objet de la séance
                   </span>
-                  <span className="text-[10px] text-slate-400 font-medium">Document officiel IML Digit</span>
+                  <span className="font-semibold text-slate-800 block">
+                    {formatMissionTitle(selectedReportSession.missionTitle, selectedReportSession.location)}
+                  </span>
                 </div>
 
-                {(() => {
-                  const savedCustom = typeof window !== 'undefined' ? localStorage.getItem(`iml_session_report_${selectedReportSession.id}`) : null;
-                  const matchingNote = followUpNotes.find((n: any) => 
-                    n.id === selectedReportSession.id || 
-                    (selectedReportSession.datetime && n.sessionDate && new Date(n.sessionDate).toDateString() === new Date(selectedReportSession.datetime).toDateString())
-                  );
-                  const isFuture = selectedReportSession.datetime && new Date(selectedReportSession.datetime).getTime() > Date.now();
-                  const coachNameStr = selectedReportSession.expert?.name || (matchingNote?.author ? `${matchingNote.author.firstName} ${matchingNote.author.lastName}` : assignedCoachName);
-                  const defaultSummary = isFuture 
-                    ? `Séance planifiée avec ${coachNameStr}.\n\nL'entretien aura lieu à la date convenue. Le compte-rendu d'accompagnement, les points de blocage et les devoirs seront rédigés par l'expert après la séance.`
-                    : `Entretien d'évaluation et d'accompagnement mené par ${coachNameStr}.\n\n• Point d'étape et analyse des avancées du porteur de projet.\n• Recommandations stratégiques et opérationnelles formulées par l'expert.\n• Potentiel et progression confirmés.`;
-
-                  const summaryText = savedCustom || matchingNote?.content || selectedReportSession.notes || selectedReportSession.session?.summary || defaultSummary;
-
-                  return (
-                    <div className="bg-white p-4 rounded-xl border border-slate-200/90 shadow-2xs text-xs text-slate-800 leading-relaxed whitespace-pre-line space-y-2">
-                      <p>{summaryText}</p>
-                    </div>
-                  );
-                })()}
-              </div>
-
-              {/* Prochaines actions / Devoirs */}
-              <div className="space-y-2">
-                <span className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-                  <CheckCircle2 className="size-4 text-emerald-600" />
-                  Engagements & Prochaines actions convenus :
-                </span>
-                <div className="bg-emerald-50/50 p-3.5 rounded-xl border border-emerald-100 text-xs text-emerald-950 leading-relaxed whitespace-pre-line">
+                <div>
+                  <span className="text-[10px] uppercase font-bold tracking-wider text-slate-400 block mb-1">
+                    Modalité & Lieu
+                  </span>
                   {(() => {
-                    const matchingNote = followUpNotes.find((n: any) => 
-                      n.id === selectedReportSession.id || 
-                      (selectedReportSession.datetime && n.sessionDate && new Date(n.sessionDate).toDateString() === new Date(selectedReportSession.datetime).toDateString())
+                    const text = `${selectedReportSession.missionTitle || ''} ${selectedReportSession.location || ''}`;
+                    const isVisio = /visio|meet|zoom|teams/i.test(text) || !selectedReportSession.location || selectedReportSession.location.includes('http');
+                    return (
+                      <span className="font-semibold text-slate-800 inline-flex items-center gap-1.5">
+                        {isVisio ? <Video className="size-3.5 text-teal-600 shrink-0" /> : <MapPin className="size-3.5 text-teal-600 shrink-0" />}
+                        <span>{isVisio ? 'Visioconférence IML' : formatSessionLocation(selectedReportSession.location)}</span>
+                      </span>
                     );
-                    return matchingNote?.nextSteps || selectedReportSession.nextSteps || selectedReportSession.session?.nextActions || `1. Transmettre les justificatifs et statuts de formalisation juridique d'ici le prochain point d'étape.
-2. Finaliser le prévisionnel de trésorerie sur 12 mois avec les gabarits fournis.
-3. Programmer la séance de mentorat suivante sur le module de structuration commerciale.`;
                   })()}
                 </div>
               </div>
 
-              {/* Champ d'ajout rapide d'observation complémentaire */}
-              <div className="pt-2 border-t border-slate-100 space-y-2">
+              {/* Compte-rendu du coach */}
+              {(() => {
+                const savedCustom = typeof window !== 'undefined' ? localStorage.getItem(`iml_session_report_${selectedReportSession.id}`) : null;
+                const matchingNote = followUpNotes.find((n: any) =>
+                  n.id === selectedReportSession.id ||
+                  (selectedReportSession.datetime && n.sessionDate && new Date(n.sessionDate).toDateString() === new Date(selectedReportSession.datetime).toDateString())
+                );
+                const summaryText = savedCustom || matchingNote?.content || selectedReportSession.notes || selectedReportSession.session?.summary;
+                const nextActionsText = matchingNote?.nextSteps || selectedReportSession.nextSteps || selectedReportSession.session?.nextActions;
+
+                return (
+                  <>
+                    <div className="space-y-1.5">
+                      <span className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+                        <BookOpen className="size-4 text-teal-600" />
+                        Compte-rendu
+                      </span>
+                      <div className="bg-white p-3.5 rounded-xl border border-slate-200/90 text-xs text-slate-800 leading-relaxed whitespace-pre-line">
+                        {summaryText ? (
+                          <p>{summaryText}</p>
+                        ) : (
+                          <p className="text-slate-400 italic">Aucun compte-rendu rédigé pour le moment.</p>
+                        )}
+                      </div>
+                    </div>
+
+                    {nextActionsText && (
+                      <div className="space-y-1.5">
+                        <span className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+                          <CheckCircle2 className="size-4 text-emerald-600" />
+                          Prochaines actions
+                        </span>
+                        <div className="bg-emerald-50/50 p-3.5 rounded-xl border border-emerald-100 text-xs text-emerald-950 leading-relaxed whitespace-pre-line">
+                          {nextActionsText}
+                        </div>
+                      </div>
+                    )}
+                  </>
+                );
+              })()}
+
+              {/* Champ d'ajout rapide */}
+              <div className="pt-2 border-t border-slate-100 space-y-1.5">
                 <label className="block text-[11px] font-bold text-slate-700">
-                  Ajouter une note ou mise à jour au compte-rendu :
+                  Ajouter une note au compte-rendu :
                 </label>
-                <div>
-                  <textarea
-                    value={reportNotesInput}
-                    onChange={(e) => setReportNotesInput(e.target.value)}
-                    rows={2}
-                    placeholder="Ajoutez une précision, un livrable remis ou un complément d'évaluation..."
-                    className="w-full text-xs p-2.5 rounded-lg border border-slate-200 focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500 text-slate-800 placeholder:text-slate-400 resize-y"
-                  />
-                </div>
+                <textarea
+                  value={reportNotesInput}
+                  onChange={(e) => setReportNotesInput(e.target.value)}
+                  rows={2}
+                  placeholder="Saisissez le compte-rendu ou un complément..."
+                  className="w-full text-xs p-2.5 rounded-lg border border-slate-200 focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500 text-slate-800 placeholder:text-slate-400 resize-y"
+                />
               </div>
             </div>
 
