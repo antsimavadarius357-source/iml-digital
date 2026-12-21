@@ -1473,15 +1473,15 @@ export default function DashboardPage() {
                                 type="button"
                                 disabled={isAuditingThis}
                                 onClick={() => runAiAuditSingle(a.id, { openModal: true })}
-                                className="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 disabled:opacity-60 text-white text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs"
-                                title="Analyser l'authenticité et la conformité avec l'Agent IA"
+                                className="size-8 rounded-lg bg-slate-900 hover:bg-slate-800 disabled:opacity-60 text-white flex items-center justify-center transition-all cursor-pointer shadow-2xs"
+                                aria-label={aiAudit ? 'Voir le rapport IA' : 'Analyser avec l’agent IA'}
+                                title={aiAudit ? 'Voir le rapport IA' : 'Analyser l’authenticité et la conformité avec l’Agent IA'}
                               >
                                 {isAuditingThis ? (
                                   <Loader2 className="size-3.5 animate-spin" />
                                 ) : (
                                   <Bot className="size-3.5 text-emerald-300" />
                                 )}
-                                <span>{aiAudit ? 'Rapport IA' : 'Analyser IA'}</span>
                               </button>
                               {aiAudit && !aiAudit.approved && (
                                 <button
