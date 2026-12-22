@@ -2054,7 +2054,7 @@ export default function DashboardPage() {
             <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
               <div>
                 <h3 className="font-semibold text-slate-800 text-sm">
-                  Affectation du Dossier & du Coach
+                  Affectation du Coach
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
                   {assignmentModalTarget.firstName} {assignmentModalTarget.lastName}
@@ -2070,29 +2070,6 @@ export default function DashboardPage() {
             </div>
 
             <div className="p-5 space-y-4 text-xs">
-              <div>
-                <label className="block font-medium text-slate-800 mb-0.5">
-                  Chargé de dossier (Agent IML)
-                </label>
-                <p className="text-[11px] text-slate-500 mb-1.5">
-                  Instruction administrative, éligibilité et suivi du parcours.
-                </p>
-                <select
-                  value={selectedAgentId}
-                  onChange={(e) => setSelectedAgentId(e.target.value)}
-                  className="w-full px-3 py-2 rounded-md border border-slate-300 text-xs text-slate-800 bg-white focus:outline-none focus:border-[#23c3b1] cursor-pointer"
-                >
-                  <option value="">Sélectionner un chargé de dossier...</option>
-                  {allStaff
-                    .filter((s: any) => s.role?.code === 'AGENT' || s.role?.code === 'ADMIN')
-                    .map((s: any) => (
-                      <option key={s.id} value={s.id}>
-                        {s.firstName} {s.lastName} (Chargé de dossier IML)
-                      </option>
-                    ))}
-                </select>
-              </div>
-
               <div>
                 <label className="block font-medium text-slate-800 mb-0.5">
                   Coach / Mentor d'affaires

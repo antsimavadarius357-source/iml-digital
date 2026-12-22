@@ -477,15 +477,6 @@ export default function ApplicationDetailPage() {
                 <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 border border-slate-200">
                   Progression : <strong>{currentStepNum}/4 étapes</strong>
                 </span>
-                {beneficiaryId && (
-                  <Link
-                    to={`/beneficiaires/${beneficiaryId}`}
-                    className="inline-flex items-center gap-1 text-xs font-bold text-teal-700 hover:text-teal-900 bg-teal-50 hover:bg-teal-100/80 px-2.5 py-1 rounded-lg border border-teal-200 transition-all"
-                  >
-                    <span>Dossier Bénéficiaire</span>
-                    <ExternalLink className="size-3" />
-                  </Link>
-                )}
               </div>
             </div>
 
@@ -714,15 +705,7 @@ export default function ApplicationDetailPage() {
                   </div>
                 </div>
 
-                {beneficiaryId ? (
-                  <Link
-                    to={`/beneficiaires/${beneficiaryId}`}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-teal-700 hover:bg-teal-800 text-white font-bold text-xs shadow-xs transition-all shrink-0 cursor-pointer"
-                  >
-                    <span>Ouvrir le Suivi d'Accompagnement</span>
-                    <ExternalLink className="size-3.5" />
-                  </Link>
-                ) : can('beneficiaries:write') ? (
+                {!beneficiaryId && can('beneficiaries:write') ? (
                   <button
                     type="button"
                     onClick={handleConvert}

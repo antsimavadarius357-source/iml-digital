@@ -121,9 +121,59 @@ applicationsRouter.get('/attachments/:fileId', async (req, res, next) => {
     const filePath = resolvedPath || path.join(UPLOAD_DIR, fileId);
     const filename = String(req.query.filename || fileId);
     const isInline = req.query.inline === 'true';
+    const extension = path.extname(filename).toLowerCase();
+
+    if (isInline && extension === '.docx') {
+      const mammoth = require('mammoth');
+      const result = await mammoth.convertToHtml({ path: filePath });
+      res.setHeader('Content-Security-Policy', "default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('Content-Disposition', 'inline');
+      return res.type('html').send(`<!doctype html>
+        <html lang="fr">
+          <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <title>Aperçu du document</title>
+            <style>
+              body { margin: 0; padding: 32px 16px; background: #f8fafc; color: #1e293b; font: 16px/1.6 Arial, sans-serif; }
+              main { max-width: 900px; margin: 0 auto; padding: 40px; background: white; border: 1px solid #e2e8f0; border-radius: 12px; }
+              img { max-width: 100%; height: auto; }
+              table { max-width: 100%; border-collapse: collapse; }
+              td, th { padding: 6px 10px; border: 1px solid #cbd5e1; }
+              @media (max-width: 640px) { main { padding: 20px; } }
+            </style>
+          </head>
+          <body><main>${result.value || '<p>Ce document ne contient pas de texte à afficher.</p>'}</main></body>
+        </html>`);
+    }
+
+    const inlineMimeTypes: Record<string, string> = {
+      '.pdf': 'application/pdf',
+      '.jpg': 'image/jpeg',
+      '.jpeg': 'image/jpeg',
+      '.png': 'image/png',
+      '.webp': 'image/webp',
+    };
+
+    if (isInline && !inlineMimeTypes[extension]) {
+      res.setHeader('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'");
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('Content-Disposition', 'inline');
+      return res.type('html').send(`<!doctype html>
+        <html lang="fr">
+          <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Aperçu indisponible</title></head>
+          <body style="font: 16px Arial, sans-serif; max-width: 640px; margin: 48px auto; padding: 24px; color: #334155;">
+            <h1 style="font-size: 20px;">Aperçu indisponible</h1>
+            <p>Ce format de fichier ne peut pas être affiché dans le navigateur. Utilisez le bouton « Télécharger » pour l’ouvrir.</p>
+          </body>
+        </html>`);
+    }
+
     res.sendFile(filePath, {
       headers: {
-        'Content-Disposition': `${isInline ? 'inline' : 'attachment'}; filename="${encodeURIComponent(filename)}"`
+        'Content-Disposition': `${isInline ? 'inline' : 'attachment'}; filename="${encodeURIComponent(filename)}"`,
+        ...(isInline ? { 'Content-Type': inlineMimeTypes[extension] } : {}),
       }
     }, (err) => {
       if (err && !res.headersSent) {
