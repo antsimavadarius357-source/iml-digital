@@ -86,51 +86,59 @@ export async function createAppointment(data: z.infer<typeof createAppointmentSc
     targetBeneficiaryIds.push(data.beneficiaryId);
   }
 
-  // 1. Si un applicationId est fourni et aucun bénéficiaire explicite
-  if (targetBeneficiaryIds.length === 0 && data.applicationId) {
+  // 1. Toujours vérifier les candidatures, même si un bénéficiaire est déjà associé
+  if (data.applicationId) {
     const app = await prisma.application.findUnique({
       where: { id: data.applicationId },
       include: { beneficiary: true },
     });
 
     if (app) {
-      if (app.beneficiaryId) {
-        targetBeneficiaryIds.push(app.beneficiaryId);
-      } else {
-        const applicant = (app.applicantData as any) || {};
-        const project = (app.projectData as any) || {};
-        const email = applicant.email?.trim()?.toLowerCase();
+      const applicationProject = app.projectData && typeof app.projectData === 'object'
+        ? app.projectData as Record<string, any>
+        : {};
+      if (!['AUTORISE_A_PROGRAMMER', 'VERIFIE_PAR_AGENT'].includes(applicationProject.documentReview?.status)) {
+        throw new AppError(409, 'La rencontre ne peut pas être planifiée avant la validation du contrôle documentaire ou sa confirmation manuelle.', 'CONTROLE_DOCUMENTAIRE_REQUIS');
+      }
+      if (targetBeneficiaryIds.length === 0) {
+        if (app.beneficiaryId) {
+          targetBeneficiaryIds.push(app.beneficiaryId);
+        } else {
+          const applicant = (app.applicantData as any) || {};
+          const project = (app.projectData as any) || {};
+          const email = applicant.email?.trim()?.toLowerCase();
 
-        let targetBen = email ? await prisma.beneficiary.findUnique({ where: { email } }) : null;
+          let targetBen = email ? await prisma.beneficiary.findUnique({ where: { email } }) : null;
 
-        if (!targetBen) {
-          targetBen = await prisma.beneficiary.create({
-            data: {
-              firstName: applicant.firstName?.trim() || 'Porteur',
-              lastName: applicant.lastName?.trim() || 'Candidat',
-              email: email || null,
-              phone: applicant.phone?.trim() || null,
-              city: applicant.city?.trim() || 'Libreville',
-              type: 'PORTEUR_IDEE',
-              status: 'EN_ATTENTE',
-              priority: 'NORMALE',
-              projects: {
-                create: {
-                  name: project.title || 'Projet candidature',
-                  description: project.description || null,
-                  stage: 'IDEE',
+          if (!targetBen) {
+            targetBen = await prisma.beneficiary.create({
+              data: {
+                firstName: applicant.firstName?.trim() || 'Porteur',
+                lastName: applicant.lastName?.trim() || 'Candidat',
+                email: email || null,
+                phone: applicant.phone?.trim() || null,
+                city: applicant.city?.trim() || 'Libreville',
+                type: 'PORTEUR_IDEE',
+                status: 'EN_ATTENTE',
+                priority: 'NORMALE',
+                projects: {
+                  create: {
+                    name: project.title || 'Projet candidature',
+                    description: project.description || null,
+                    stage: 'IDEE',
+                  },
                 },
               },
-            },
+            });
+          }
+
+          await prisma.application.update({
+            where: { id: app.id },
+            data: { beneficiaryId: targetBen.id },
           });
+
+          targetBeneficiaryIds.push(targetBen.id);
         }
-
-        await prisma.application.update({
-          where: { id: app.id },
-          data: { beneficiaryId: targetBen.id },
-        });
-
-        targetBeneficiaryIds.push(targetBen.id);
       }
     }
   }

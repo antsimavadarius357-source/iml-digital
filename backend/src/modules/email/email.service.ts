@@ -1191,11 +1191,11 @@ export interface ApplicationMissingInformationEmailData {
 export async function sendApplicationMissingInformationEmail(
   data: ApplicationMissingInformationEmailData,
 ): Promise<SendEmailResult> {
-  const subject = `Informations à compléter - Candidature IML Digit (${data.referenceCode})`;
+  const subject = `Documents à corriger - Candidature IML Digit (${data.referenceCode})`;
 
   if (!isSmtpConfigured()) {
-    console.log(`[SIMULATION EMAIL COMPLÉMENTS CANDIDATURE] Destinataire: ${data.recipientEmail} | Référence: ${data.referenceCode}`);
-    return { success: true, simulated: true, message: 'SMTP non configuré : e-mail de compléments simulé.' };
+    console.log(`[SIMULATION EMAIL DOCUMENTS À CORRIGER] Destinataire: ${data.recipientEmail} | Référence: ${data.referenceCode}`);
+    return { success: true, simulated: true, message: 'SMTP non configuré : e-mail de correction documentaire simulé.' };
   }
 
   const trackUrl = `${getAppBaseUrl()}/suivi?code=${encodeURIComponent(data.referenceCode)}`;
@@ -1207,19 +1207,19 @@ export async function sendApplicationMissingInformationEmail(
     .join('');
   const html = wrapCleanEmailHtml(`
     <p>Bonjour <strong>${safeName}</strong>,</p>
-    <p>Après une première vérification de votre candidature pour <strong>${safeCompany}</strong> (${safeReference}), certains éléments doivent être complétés avant de pouvoir statuer.</p>
+    <p>Lors de la vérification des pièces de votre candidature pour <strong>${safeCompany}</strong> (${safeReference}), certains documents doivent être corrigés avant la programmation de votre rencontre.</p>
     <ul style="padding-left: 18px; margin: 12px 0;">${missingItemsHtml}</ul>
-    <p>Pour corriger les informations de votre profil, répondez à cet e-mail. Pour ajouter une pièce justificative, consultez le suivi de votre dossier :
+    <p>Ajoutez les documents corrigés au suivi de votre dossier :
       <a href="${trackUrl}">${trackUrl}</a>.
     </p>
-    <p>Votre candidature reste en cours d’examen. Elle sera vérifiée à nouveau après l’ajout de nouveaux éléments.</p>
+    <p>La programmation de votre rencontre reprendra après réception et vérification des pièces corrigées.</p>
   `);
 
   return deliverMail({
     fromLabel: 'IML Digit',
     to: data.recipientEmail,
     subject,
-    text: `Bonjour ${data.recipientName},\n\nVotre candidature ${data.referenceCode} pour ${data.companyName} doit être complétée :\n${data.missingItems.map((item) => `- ${item}`).join('\n')}\n\nPour corriger les informations du profil, répondez à cet e-mail. Pour ajouter une pièce justificative, consultez le suivi : ${trackUrl}\nVotre candidature sera vérifiée à nouveau après l'ajout de nouveaux éléments.`,
+    text: `Bonjour ${data.recipientName},\n\nLors de la vérification des pièces de votre candidature ${data.referenceCode} pour ${data.companyName}, les documents suivants doivent être corrigés avant la programmation de votre rencontre :\n${data.missingItems.map((item) => `- ${item}`).join('\n')}\n\nAjoutez les documents corrigés au suivi : ${trackUrl}\nLa programmation reprendra après réception et vérification des pièces.`,
     html,
   });
 }

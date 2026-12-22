@@ -27,6 +27,7 @@ import {
   Target,
   ArrowRight,
   Trash2,
+  Send,
 } from 'lucide-react';
 import { api } from '../../lib/api';
 import { useAuth } from '../auth/AuthContext';
@@ -45,6 +46,7 @@ const EMPTY_APPLICATIONS: never[] = [];
 export default function DashboardPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const qcDashboard = useQueryClient();
   const { count: beneficiaryCount } = useBeneficiariesCount();
 
   // =========================================================================
@@ -111,9 +113,6 @@ export default function DashboardPage() {
   const submittedApplications = useMemo(() => applicationsList
     .filter((application: any) => application.status !== 'BROUILLON')
     .sort((a: any, b: any) => new Date(b.submittedAt || b.createdAt).getTime() - new Date(a.submittedAt || a.createdAt).getTime()), [applicationsList]);
-  const checkedApplicationsCount = useMemo(() => submittedApplications.filter((application: any) =>
-    typeof application.evaluationNotes === 'string' && application.evaluationNotes.startsWith('[Candidature • ')
-  ).length, [submittedApplications]);
 
   // 1. Candidatures à traiter : en attente d'évaluation ou d'entretien
   const candidaturesEnAttente = useMemo(() => {
@@ -148,15 +147,66 @@ export default function DashboardPage() {
   const [isCreatingPathway, setIsCreatingPathway] = useState(false);
   const [dashboardToast, setDashboardToast] = useState<string | null>(null);
   const [isAiPanelOpen, setIsAiPanelOpen] = useState(false);
+  const [selectedAiApplicationId, setSelectedAiApplicationId] = useState('');
+  const [aiChatMessages, setAiChatMessages] = useState<Array<{ role: 'user' | 'assistant'; content: string }>>([]);
+  const [aiChatInput, setAiChatInput] = useState('');
+  const [aiChatError, setAiChatError] = useState('');
+
+  const selectedAiApplication = submittedApplications.find((application: any) => application.id === selectedAiApplicationId);
+  const documentReviewMutation = useMutation({
+    mutationFn: (applicationId: string) => api(`/applications/${applicationId}/document-review`, { method: 'POST' }),
+    onSuccess: () => {
+      qcDashboard.invalidateQueries({ queryKey: ['applications-dashboard'] });
+      setAiChatError('');
+    },
+    onError: (error: Error) => setAiChatError(error.message || 'Impossible de vérifier les pièces.'),
+  });
+  const aiChatMutation = useMutation({
+    mutationFn: async (request: { applicationId: string; message: string; history: typeof aiChatMessages }) => {
+      const response = await api<{ answer: string }>(`/applications/${request.applicationId}/planning-chat`, {
+        method: 'POST',
+        body: { message: request.message, history: request.history },
+      });
+      return { ...response, applicationId: request.applicationId, message: request.message };
+    },
+    onSuccess: ({ answer, applicationId, message }) => {
+      if (applicationId === selectedAiApplicationId) {
+        setAiChatMessages((messages) => [
+          ...messages,
+          { role: 'user', content: message },
+          { role: 'assistant', content: answer },
+        ]);
+        setAiChatInput('');
+        setAiChatError('');
+      }
+    },
+    onError: (error: Error) => setAiChatError(error.message || 'Impossible de contacter Gemini.'),
+  });
+
+  const sendAiChatMessage = () => {
+    const message = aiChatInput.trim();
+    if (!selectedAiApplication || !message || aiChatMutation.isPending) return;
+    setAiChatError('');
+    aiChatMutation.mutate({
+      applicationId: selectedAiApplication.id,
+      message,
+      history: aiChatMessages,
+    });
+  };
 
   useEffect(() => {
     if (!isAiPanelOpen) return;
+    if (!submittedApplications.some((application: any) => application.id === selectedAiApplicationId)) {
+      setSelectedAiApplicationId(submittedApplications[0]?.id || '');
+      setAiChatMessages([]);
+      setAiChatError('');
+    }
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setIsAiPanelOpen(false);
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isAiPanelOpen]);
+  }, [isAiPanelOpen, selectedAiApplicationId, submittedApplications]);
 
   // Gestion stricte et étanche de la vue selon le rôle du compte connecté :
   const userRole = user?.role || 'AGENT';
@@ -198,7 +248,6 @@ export default function DashboardPage() {
   }, [bookingIdParam, roomBookings]);
 
   // Récupération des demandes de contact reçues depuis le formulaire public
-  const qcDashboard = useQueryClient();
   const [dismissedContactIds, setDismissedContactIds] = useState<string[]>(() => {
     try {
       return JSON.parse(localStorage.getItem('iml_dismissed_contact_ids') || '[]');
@@ -1071,8 +1120,8 @@ export default function DashboardPage() {
           <button
             type="button"
             onClick={() => setIsAiPanelOpen(true)}
-            title="Ouvrir le suivi des candidatures"
-            aria-label="Ouvrir le suivi des candidatures"
+            title="Parler à l’agent de planification"
+            aria-label="Parler à l’agent de planification"
             aria-haspopup="dialog"
             aria-expanded={isAiPanelOpen}
             className="fixed bottom-6 left-[76px] max-lg:left-4 max-lg:bottom-24 z-[110] size-11 rounded-full bg-[#23c3b1] hover:bg-[#1ba898] text-white flex items-center justify-center shadow-lg shadow-[#23c3b1]/35 hover:scale-110 active:scale-95 transition-all cursor-pointer border-2 border-white/40"
@@ -1090,146 +1139,173 @@ export default function DashboardPage() {
               <section
                 role="dialog"
                 aria-modal="true"
-                aria-labelledby="ai-audit-dialog-title"
-                className="flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+                aria-labelledby="planning-assistant-dialog-title"
+                className="flex h-[min(760px,88vh)] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
               >
-                <header className="flex items-center justify-between gap-3 bg-gradient-to-r from-slate-900 via-slate-800 to-indigo-950 px-4 py-3.5 text-white sm:px-5">
+                <header className="flex items-center justify-between gap-3 bg-slate-900 px-4 py-3.5 text-white sm:px-5">
                   <div className="flex min-w-0 items-center gap-3">
-                    <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#23c3b1] text-white">
+                    <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#23c3b1] text-white">
                       <Bot className="size-5" />
                     </div>
                     <div className="min-w-0">
-                      <h2 id="ai-audit-dialog-title" className="truncate text-sm font-bold sm:text-base">
-                        Suivi des candidatures
+                      <h2 id="planning-assistant-dialog-title" className="truncate text-sm font-bold sm:text-base">
+                        Agent de planification
                       </h2>
-                      <p className="text-[11px] text-slate-300">Vérification des champs obligatoires</p>
+                      <p className="text-[11px] text-slate-300">Contrôle des pièces et préparation des rencontres</p>
                     </div>
                   </div>
                   <button
                     type="button"
                     onClick={() => setIsAiPanelOpen(false)}
                     className="flex size-9 shrink-0 items-center justify-center rounded-lg text-slate-300 transition-colors hover:bg-white/10 hover:text-white"
-                    aria-label="Fermer le suivi des candidatures"
+                    aria-label="Fermer l’assistant"
                   >
                     <X className="size-5" />
                   </button>
                 </header>
 
-                <div className="space-y-4 overflow-y-auto p-4 sm:p-5">
-                  <div className="rounded-xl border border-indigo-200 bg-indigo-50/80 p-4">
-                    <div className="mb-1 flex flex-wrap items-center gap-2">
-                      <h3 className="text-sm font-bold text-slate-900">Contrôle de complétude du formulaire</h3>
-                      <span className="rounded-full border border-emerald-300 bg-emerald-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-800">
-                        Automatique
-                      </span>
-                    </div>
-                    <p className="text-xs leading-relaxed text-slate-700">
-                      Le système vérifie uniquement que les champs obligatoires de la candidature sont remplis. Il n’évalue pas la qualité du projet, ne compare pas la candidature aux critères d’une entreprise et n’admet ni ne refuse automatiquement. Les dossiers complets restent à examiner.
-                    </p>
-                  </div>
+                <div className="border-b border-slate-200 p-3 sm:p-4">
+                  <label htmlFor="ai-application-select" className="mb-1.5 block text-xs font-semibold text-slate-700">
+                    Candidature à réceptionner
+                  </label>
+                  <select
+                    id="ai-application-select"
+                    value={selectedAiApplicationId}
+                    onChange={(event) => {
+                      setSelectedAiApplicationId(event.target.value);
+                      setAiChatMessages([]);
+                      setAiChatError('');
+                    }}
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-[#23c3b1] focus:ring-2 focus:ring-[#23c3b1]/20"
+                  >
+                    <option value="">Choisir une candidature…</option>
+                    {submittedApplications.map((application: any) => {
+                      const project = application.projectData || {};
+                      const applicant = application.applicantData || {};
+                      const year = new Date(application.submittedAt || application.createdAt).getFullYear();
+                      const reference = `IML-${year}-${String(application.seqNumber || 0).padStart(4, '0')}`;
+                      return (
+                        <option key={application.id} value={application.id}>
+                          {reference} · {project.title || applicant.companyName || 'Projet entrepreneurial'}
+                        </option>
+                      );
+                    })}
+                  </select>
+                </div>
 
-                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                    <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-                      <div className="text-xl font-bold text-slate-900">{submittedApplications.length}</div>
-                      <div className="text-[11px] text-slate-500">Candidatures reçues</div>
-                    </div>
-                    <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3">
-                      <div className="text-xl font-bold text-emerald-800">{checkedApplicationsCount}</div>
-                      <div className="text-[11px] text-emerald-700">Formulaires vérifiés</div>
-                    </div>
-                    <div className="col-span-2 rounded-xl border border-amber-200 bg-amber-50 p-3 sm:col-span-1">
-                      <div className="text-xl font-bold text-amber-800">{Math.max(0, submittedApplications.length - checkedApplicationsCount)}</div>
-                      <div className="text-[11px] text-amber-700">Vérification en attente</div>
-                    </div>
-                  </div>
-
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
-                    <h3 className="text-sm font-bold text-slate-900">Candidatures reçues</h3>
-                    <Link
-                      to="/candidatures"
-                      onClick={() => setIsAiPanelOpen(false)}
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-teal-700 hover:text-teal-900"
-                    >
-                      Voir tous les dossiers <ArrowRight className="size-3.5" />
-                    </Link>
-                  </div>
-
-                  {submittedApplications.length === 0 ? (
-                    <div className="rounded-xl border border-dashed border-slate-300 px-4 py-8 text-center">
-                      <FileText className="mx-auto mb-2 size-6 text-slate-400" />
-                      <p className="text-sm font-semibold text-slate-700">Aucune candidature reçue pour le moment.</p>
+                <div className="flex-1 space-y-3 overflow-y-auto bg-slate-50 p-4">
+                  {!selectedAiApplication ? (
+                    <p className="pt-8 text-center text-sm text-slate-500">Choisissez une candidature pour commencer la conversation.</p>
+                  ) : selectedAiApplication.projectData?.planningAssistantConsent !== true ? (
+                    <div className="mx-auto mt-8 max-w-md rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-relaxed text-amber-900">
+                      Le candidat n’a pas autorisé l’envoi de ses documents à Gemini. Les pièces doivent être contrôlées par l’équipe; aucune donnée ne sera transmise à Google.
                     </div>
                   ) : (
-                    <div className="space-y-2.5">
-                      {submittedApplications.map((application: any) => {
-                        const applicant = application.applicantData || {};
-                        const project = application.projectData || {};
-                        const name = `${applicant.firstName || ''} ${applicant.lastName || ''}`.trim() || 'Candidat';
-                        const projectName = project.title || applicant.companyName || 'Projet entrepreneurial';
-                        const auditMatch = typeof application.evaluationNotes === 'string'
-                          ? application.evaluationNotes.match(/^\[Candidature • (\d+)% • (A_COMPLETER|A_EVALUER)\]\s*(.*)$/)
-                          : null;
-                        const legacyReview = !auditMatch && typeof application.evaluationNotes === 'string'
-                          && application.evaluationNotes.startsWith('[Agent IA • ');
-                        const verdict = auditMatch?.[2];
-                        const verdictLabel = verdict === 'A_COMPLETER'
-                          ? 'À compléter'
-                          : verdict === 'A_EVALUER'
-                          ? 'À examiner'
-                          : legacyReview
-                          ? 'Ancien contrôle à vérifier'
-                          : 'Vérification en attente';
-                        const verdictStyle = verdict === 'A_COMPLETER'
-                          ? 'border-amber-200 bg-amber-50 text-amber-800'
-                          : verdict === 'A_EVALUER'
-                          ? 'border-blue-200 bg-blue-50 text-blue-800'
-                          : legacyReview
-                          ? 'border-rose-200 bg-rose-50 text-rose-800'
-                          : 'border-slate-200 bg-slate-100 text-slate-600';
-                        const legacySummary = legacyReview
-                          ? application.evaluationNotes.replace(/^\[Agent IA • [^\]]+\]\s*/, '')
-                          : '';
-                        const year = new Date(application.submittedAt || application.createdAt).getFullYear();
-                        const reference = `IML-${year}-${String(application.seqNumber || 0).padStart(4, '0')}`;
-
+                    <>
+                      {(() => {
+                        const review = selectedAiApplication.projectData?.documentReview;
+                        if (!review) {
+                          return <p className="rounded-xl border border-slate-200 bg-white p-3 text-xs text-slate-600">Contrôle des pièces en attente.</p>;
+                        }
+                        const styles: Record<string, string> = {
+                          AUTORISE_A_PROGRAMMER: 'border-emerald-200 bg-emerald-50 text-emerald-900',
+                          A_COMPLETER: 'border-rose-200 bg-rose-50 text-rose-900',
+                          A_VERIFIER_HUMAIN: 'border-amber-200 bg-amber-50 text-amber-900',
+                          ERREUR_TECHNIQUE: 'border-rose-200 bg-rose-50 text-rose-900',
+                          VERIFIE_PAR_AGENT: 'border-blue-200 bg-blue-50 text-blue-900',
+                        };
+                        const labels: Record<string, string> = {
+                          AUTORISE_A_PROGRAMMER: 'Pièces conformes — transmis à la file de planification',
+                          A_COMPLETER: 'Correction requise — programmation bloquée',
+                          A_VERIFIER_HUMAIN: 'Vérification manuelle requise',
+                          ERREUR_TECHNIQUE: 'Contrôle automatique indisponible',
+                          VERIFIE_PAR_AGENT: 'Pièces vérifiées par un agent',
+                        };
                         return (
-                          <article key={application.id} className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm">
-                            <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-                              <div className="min-w-0">
-                                <div className="flex flex-wrap items-center gap-2">
-                                  <h4 className="text-sm font-bold text-slate-900">{name}</h4>
-                                  <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] text-slate-600">{reference}</span>
-                                  <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${verdictStyle}`}>
-                                    {auditMatch ? `${auditMatch[1]}% des champs · ${verdictLabel}` : verdictLabel}
-                                  </span>
-                                </div>
-                                <p className="mt-1 text-xs text-slate-600">{projectName}</p>
-                                {auditMatch?.[3] && (
-                                  <p className="mt-2 text-xs leading-relaxed text-slate-600">{auditMatch[3]}</p>
-                                )}
-                                {legacySummary && (
-                                  <p className="mt-2 text-xs leading-relaxed text-rose-700">
-                                    Ancien résultat automatique à ne pas considérer comme une décision : {legacySummary}
-                                  </p>
-                                )}
-                              </div>
-                              <Link
-                                to={`/candidatures/${application.id}`}
-                                onClick={() => setIsAiPanelOpen(false)}
-                                className="inline-flex shrink-0 items-center justify-center gap-1.5 self-start rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-slate-700"
+                          <div className={`rounded-xl border p-3 text-xs leading-relaxed ${styles[review.status] || 'border-slate-200 bg-white text-slate-700'}`}>
+                            <p className="font-semibold">{labels[review.status] || 'État du contrôle documentaire'}</p>
+                            <p className="mt-1">{review.summary}</p>
+                            {Array.isArray(review.missingItems) && review.missingItems.length > 0 && (
+                              <ul className="mt-2 list-inside list-disc space-y-1">
+                                {review.missingItems.map((item: string, index: number) => <li key={index}>{item}</li>)}
+                              </ul>
+                            )}
+                            {review.status === 'ERREUR_TECHNIQUE' && (
+                              <button
+                                type="button"
+                                disabled={documentReviewMutation.isPending}
+                                onClick={() => documentReviewMutation.mutate(selectedAiApplication.id)}
+                                className="mt-2 rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-rose-800 shadow-sm disabled:opacity-50"
                               >
-                                Ouvrir le dossier <ArrowRight className="size-3.5" />
-                              </Link>
-                            </div>
-                          </article>
+                                {documentReviewMutation.isPending ? 'Vérification…' : 'Relancer le contrôle'}
+                              </button>
+                            )}
+                          </div>
                         );
-                      })}
+                      })()}
+                      {aiChatMessages.length === 0 ? (
+                        <div className="mx-auto mt-5 max-w-md text-center">
+                          <Bot className="mx-auto mb-3 size-8 text-[#23a997]" />
+                          <p className="text-sm font-semibold text-slate-800">Besoin d’aide pour ce dossier ou la rencontre ?</p>
+                          <p className="mt-1 text-xs text-slate-500">L’agent peut proposer des créneaux indicatifs; vérifiez votre agenda avant de confirmer.</p>
+                        </div>
+                      ) : (
+                        aiChatMessages.map((message, index) => (
+                          <div key={`${message.role}-${index}`} className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+                            <p className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${
+                              message.role === 'user'
+                                ? 'rounded-br-md bg-[#23c3b1] text-white'
+                                : 'rounded-bl-md border border-slate-200 bg-white text-slate-800 shadow-sm'
+                            }`}>
+                              {message.content}
+                            </p>
+                          </div>
+                        ))
+                      )}
+                    </>
+                  )}
+                  {aiChatMutation.isPending && (
+                    <div className="flex justify-start">
+                      <p className="rounded-2xl rounded-bl-md border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-500">
+                        Gemini prépare une réponse…
+                      </p>
                     </div>
                   )}
-                  <p className="text-[10px] leading-relaxed text-slate-400">
-                    Cette vérification porte uniquement sur la présence des réponses obligatoires. Elle ne constitue pas une évaluation d’admissibilité.
-                  </p>
+                  {aiChatError && <p role="alert" className="text-sm text-rose-700">{aiChatError}</p>}
                 </div>
+
+                <form
+                  className="flex items-end gap-2 border-t border-slate-200 bg-white p-3 sm:p-4"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    sendAiChatMessage();
+                  }}
+                >
+                  <textarea
+                    value={aiChatInput}
+                    onChange={(event) => setAiChatInput(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' && !event.shiftKey) {
+                        event.preventDefault();
+                        sendAiChatMessage();
+                      }
+                    }}
+                    disabled={!selectedAiApplication || selectedAiApplication.projectData?.planningAssistantConsent !== true || aiChatMutation.isPending}
+                    placeholder="Question sur les pièces ou la rencontre…"
+                    rows={2}
+                    maxLength={2000}
+                    className="min-h-11 flex-1 resize-none rounded-xl border border-slate-300 px-3 py-2.5 text-sm text-slate-800 outline-none focus:border-[#23c3b1] focus:ring-2 focus:ring-[#23c3b1]/20 disabled:bg-slate-100"
+                    aria-label="Votre question à l’assistant"
+                  />
+                  <button
+                    type="submit"
+                    disabled={!aiChatInput.trim() || !selectedAiApplication || selectedAiApplication.projectData?.planningAssistantConsent !== true || aiChatMutation.isPending}
+                    className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#23c3b1] text-white transition-colors hover:bg-[#1ba898] disabled:cursor-not-allowed disabled:opacity-50"
+                    aria-label="Envoyer la question"
+                  >
+                    <Send className="size-4" />
+                  </button>
+                </form>
               </section>
             </div>,
             document.body,
@@ -1466,11 +1542,6 @@ export default function DashboardPage() {
                       const projTitle = projData.title || appData.companyName || 'Projet entrepreneurial';
                       const typeLabel = appData.structureType === 'PME' ? 'PME' : appData.structureType === 'STARTUP' ? 'Start-up' : 'Porteur de projet';
                       const codeRef = a.seqNumber ? `IML-2026-${String(a.seqNumber).padStart(4, '0')}` : 'CANDIDATURE';
-                      const applicationCheckMatch = typeof a.evaluationNotes === 'string'
-                        ? a.evaluationNotes.match(/^\[Candidature • (\d+)% • (A_COMPLETER|A_EVALUER)\]/)
-                        : null;
-                      const applicationCheckVerdict = applicationCheckMatch?.[2];
-
                       return (
                         <div 
                           key={a.id} 
@@ -1481,18 +1552,6 @@ export default function DashboardPage() {
                               <div className="text-xs font-bold text-slate-800 truncate flex flex-wrap items-center gap-2">
                                 <span>{candName}</span>
                                 <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-slate-100 text-slate-600 font-semibold">{codeRef}</span>
-                                {applicationCheckMatch && (
-                                  <span
-                                    title={a.evaluationNotes}
-                                    className={`px-1.5 py-0.5 rounded text-[10px] font-bold border ${
-                                      applicationCheckVerdict === 'A_COMPLETER'
-                                        ? 'bg-amber-50 text-amber-700 border-amber-200'
-                                        : 'bg-blue-50 text-blue-700 border-blue-200'
-                                    }`}
-                                  >
-                                    {applicationCheckMatch[1]}% des champs • {applicationCheckVerdict === 'A_COMPLETER' ? 'À compléter' : 'À examiner'}
-                                  </span>
-                                )}
                               </div>
                               <div className="text-[11px] text-slate-500 truncate flex items-center gap-2 mt-0.5">
                                 <span className="text-slate-700 font-medium truncate">{projTitle}</span>

@@ -618,10 +618,14 @@ export async function addDocumentPublic(query: string, fileData: {
   size?: number;
   mimeType?: string;
   category?: string;
+  replacesFileId?: string;
 }) {
   const q = String(query).trim();
   const rawNum = q.replace(/[^0-9]/g, '');
-  const seq = rawNum ? parseInt(rawNum, 10) : -1;
+  const referenceMatch = q.match(/^IML-\d{4}-(\d+)$/i);
+  const seq = referenceMatch
+    ? parseInt(referenceMatch[1] || '', 10)
+    : rawNum ? parseInt(rawNum, 10) : -1;
 
   let app = await prisma.application.findFirst({
     where: {
@@ -646,7 +650,7 @@ export async function addDocumentPublic(query: string, fileData: {
   }
 
   if (!app) {
-    throw new AppError(404, 'NON_TROUVE', 'Candidature introuvable pour ajouter le document.');
+    throw new AppError(404, 'Candidature introuvable pour ajouter le document.', 'NON_TROUVE');
   }
 
   const newDoc = {
@@ -662,6 +666,21 @@ export async function addDocumentPublic(query: string, fileData: {
   // 1. Mise à jour de projectData dans l'application
   const project = (app.projectData as any) || {};
   const currentDocs = Array.isArray(project.documents) ? [...project.documents] : [];
+  if (fileData.replacesFileId) {
+    const replacementTarget = String(fileData.replacesFileId);
+    const oldDoc = currentDocs.find((doc: any) => String(doc?.fileId || '') === replacementTarget);
+    if (!oldDoc) throw new AppError(404, 'La pièce à remplacer est introuvable dans ce dossier.', 'DOCUMENT_INTROUVABLE');
+    for (let index = currentDocs.length - 1; index >= 0; index--) {
+      if (String(currentDocs[index]?.fileId || '') === replacementTarget) {
+        currentDocs.splice(index, 1);
+      }
+    }
+    if (app.beneficiaryId && oldDoc?.fileId) {
+      await prisma.document.deleteMany({
+        where: { ownerId: app.beneficiaryId, ownerType: 'BENEFICIARY', filePath: String(oldDoc.fileId) },
+      });
+    }
+  }
   currentDocs.push(newDoc);
   const updatedProject = { ...project, documents: currentDocs };
 

@@ -149,6 +149,15 @@ export default function ApplicationDetailPage() {
     }
   });
 
+  const documentReviewMut = useMutation({
+    mutationFn: () => api(`/applications/${id}/document-review`, { method: 'POST' }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['application', id] });
+      queryClient.invalidateQueries({ queryKey: ['applications'] });
+    },
+    onError: (err: any) => alert(err?.message || 'Impossible de relancer le contrôle documentaire.'),
+  });
+
   if (isLoading) {
     return <div className="flex h-[50vh] items-center justify-center"><Loader2 className="size-8 animate-spin text-iml-500" /></div>;
   }
@@ -164,6 +173,7 @@ export default function ApplicationDetailPage() {
 
   const c = app.applicantData || {};
   const p = app.projectData || {};
+  const documentReview = p.documentReview;
   const isDirection = user?.role === 'DIRECTION';
   const isReadOnly = app.status === 'ACCEPTEE' || app.status === 'REFUSEE' || isDirection;
   const structureType = c.structureType || 'PORTEUR_IDEE';
@@ -195,6 +205,16 @@ export default function ApplicationDetailPage() {
           status: nextStatus,
           projectData: {
             ...p,
+            ...(!['AUTORISE_A_PROGRAMMER', 'VERIFIE_PAR_AGENT'].includes(documentReview?.status)
+              ? {
+                  documentReview: {
+                    ...(documentReview || {}),
+                    status: 'VERIFIE_PAR_AGENT',
+                    summary: 'Pièces vérifiées manuellement par un agent avant transmission à la planification.',
+                    checkedAt: new Date().toISOString(),
+                  },
+                }
+              : {}),
             interviewProgramming: {
               status: 'A_PLANIFIER',
               mode: programMode,
@@ -542,7 +562,7 @@ export default function ApplicationDetailPage() {
                     {currentStepNum >= 2 ? "Examen par l'agent" : "En attente d'examen"}
                   </p>
                   <span className="text-[10px] text-slate-500 block truncate">
-                    Vérification des pièces & profil
+                    Vérification des pièces
                   </span>
                 </div>
               </div>
@@ -563,7 +583,7 @@ export default function ApplicationDetailPage() {
                 <div className="flex-1 min-w-0">
                   <div className="font-bold text-slate-900 flex items-center justify-between gap-1">
                     <span className="truncate">3. Entretien & Avis</span>
-                    {!hasInterview && !isProgrammed && !isReadOnly && (
+                    {!hasInterview && !isProgrammed && !isReadOnly && documentReview?.status !== 'A_COMPLETER' && (
                       <button
                         type="button"
                         onClick={openProgramModal}
@@ -607,6 +627,34 @@ export default function ApplicationDetailPage() {
                       ? `En attente de planification (${interviewProgramming?.mode === 'video' ? 'Visio' : 'Présentiel'})`
                       : "Entretien à programmer"}
                   </p>
+                  {documentReview?.status === 'A_COMPLETER' && (
+                    <p className="mt-1 text-[10px] font-semibold text-rose-700">
+                      Programmation bloquée : le candidat doit corriger les pièces signalées.
+                    </p>
+                  )}
+                  {documentReview?.status === 'AUTORISE_A_PROGRAMMER' && (
+                    <p className="mt-1 text-[10px] font-semibold text-emerald-700">
+                      Pièces conformes; dossier transmis à la file de planification.
+                    </p>
+                  )}
+                  {documentReview?.status === 'A_VERIFIER_HUMAIN' && (
+                    <p className="mt-1 text-[10px] font-semibold text-amber-700">
+                      Contrôle manuel des pièces requis avant la programmation.
+                    </p>
+                  )}
+                  {documentReview?.status === 'ERREUR_TECHNIQUE' && (
+                    <div className="mt-1 flex flex-wrap items-center gap-2">
+                      <p className="text-[10px] font-semibold text-rose-700">Contrôle automatique indisponible; vérifiez les pièces ou relancez-le.</p>
+                      <button
+                        type="button"
+                        disabled={documentReviewMut.isPending}
+                        onClick={() => documentReviewMut.mutate()}
+                        className="rounded bg-rose-50 px-2 py-1 text-[10px] font-bold text-rose-800 disabled:opacity-50"
+                      >
+                        {documentReviewMut.isPending ? 'Contrôle…' : 'Relancer'}
+                      </button>
+                    </div>
+                  )}
                   {isProgrammed && !hasInterview && (
                     <Link
                       to="/rendez-vous"
