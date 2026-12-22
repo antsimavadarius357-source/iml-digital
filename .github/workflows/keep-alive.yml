@@ -12,6 +12,12 @@ jobs:
     steps:
       - name: Ping IML Digital Backend Health Endpoint
         run: |
-          curl -fsS --max-time 60 https://iml-digital.onrender.com/api/v1/health
+          curl -fsS \
+            --connect-timeout 15 \
+            --max-time 90 \
+            --retry 3 \
+            --retry-all-errors \
+            --retry-delay 10 \
+            https://iml-digital.onrender.com/api/v1/health
           echo ""
           echo "Backend IML Digital réveillé avec succès à $(date -u)"
