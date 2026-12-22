@@ -76,7 +76,7 @@ export default function CoachBeneficiaryDossier({
     }
   };
 
-  // État de validation de l'étape 3 (Mentorat & Livrables)
+  // État de validation de l'étape 3 (Mentorat & travaux réalisés)
   const [isStep3Validated, setIsStep3Validated] = useState<boolean>(() => {
     try {
       return localStorage.getItem(`iml_dossier_step3_completed_${b.id}`) === 'true';
@@ -94,15 +94,15 @@ export default function CoachBeneficiaryDossier({
       console.error(e);
     }
     if (nextVal) {
-      showToast('✓ Étape 3 validée : Livrables certifiés & alerte transmise à l\'agent');
+      showToast('✓ Étape 3 validée : travaux vérifiés et agent informé');
       try {
         await api(`/beneficiaries/${b.id}/circuit-step-alert`, {
           method: 'POST',
           body: {
             stepNumber: 3,
-            stepName: 'Mentorat & Livrables',
-            statusText: 'Livrables certifiés par le coach',
-            comment: 'Livrables de mentorat validés. Dossier prêt pour la finalisation du Bilan & Sortie par l\'Agent IML.'
+            stepName: 'Mentorat & travaux réalisés',
+            statusText: 'Travaux vérifiés par le coach',
+            comment: 'Le coach a vérifié les travaux. L’agent IML peut maintenant clôturer le dossier.'
           }
         });
         queryClient.invalidateQueries({ queryKey: ['beneficiary-notes', b.id] });
@@ -630,7 +630,7 @@ export default function CoachBeneficiaryDossier({
             </div>
             <div className="flex-1 min-w-0">
               <div className="font-bold text-slate-700 flex items-center justify-between gap-1">
-                <span className="truncate">3. Mentorat & Livrables</span>
+                <span className="truncate">3. Mentorat & travaux réalisés</span>
                 <button
                   type="button"
                   onClick={handleToggleStep3}
@@ -639,13 +639,13 @@ export default function CoachBeneficiaryDossier({
                       ? 'bg-emerald-100 text-emerald-800 border-emerald-300 hover:bg-emerald-200'
                       : 'bg-white text-teal-700 border-teal-200 hover:bg-teal-50 shadow-2xs'
                   }`}
-                  title={isStep3Validated ? 'Cliquer pour révoquer' : 'Valider les livrables examinés'}
+                  title={isStep3Validated ? 'Cliquer pour révoquer' : 'Valider les travaux réalisés'}
                 >
                   {isStep3Validated ? 'Validé ✓' : 'Valider'}
                 </button>
               </div>
               <p className="text-[11px] text-slate-500 mt-0.5 truncate">
-                {isStep3Validated ? 'Livrables certifiés par le coach' : `${notes.length} note(s) rédigée(s)`}
+                {isStep3Validated ? 'Travaux vérifiés par le coach' : `${notes.length} note(s) rédigée(s)`}
               </p>
             </div>
           </div>
@@ -697,9 +697,9 @@ export default function CoachBeneficiaryDossier({
                               method: 'POST',
                               body: {
                                 stepNumber: 3,
-                                stepName: 'Mentorat & Livrables',
-                                statusText: 'Demande de Bilan final transmise par le coach',
-                                comment: 'Le coach sollicite la finalisation du bilan officiel et la délivrance de l\'attestation.'
+                                stepName: 'Mentorat & travaux réalisés',
+                                statusText: 'Le coach demande la clôture du dossier',
+                                comment: 'Le coach confirme que les travaux sont terminés et demande à l’agent IML de clôturer le dossier.'
                               }
                             });
                             showToast('✓ Alerte transmise à l\'agent de planification pour finaliser le Bilan !');
