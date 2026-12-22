@@ -1301,6 +1301,13 @@ export default function DashboardPage() {
                                 <span className="text-slate-500 shrink-0">{typeLabel}</span>
                               </div>
                             </div>
+                            <Link
+                              to={`/candidatures/${a.id}`}
+                              className="px-3 py-1.5 rounded-lg bg-[#f06553] hover:bg-[#e05341] text-white text-xs font-semibold flex items-center gap-1.5 shrink-0 transition-all cursor-pointer shadow-2xs active:scale-95"
+                            >
+                              <span>Examiner</span>
+                              <ArrowRight className="size-3.5" />
+                            </Link>
                           </div>
                         </div>
                       );
@@ -1340,10 +1347,11 @@ export default function DashboardPage() {
                       const projData = a.projectData || {};
                       const candName = `${appData.firstName || ''} ${appData.lastName || ''}`.trim() || 'Bénéficiaire';
                       const projTitle = projData.title || appData.companyName || 'Projet admis';
+                      const beneficiaryId = a.beneficiaryId;
                       return (
                         <div 
                           key={a.id} 
-                          className="p-3 rounded-lg border border-slate-200 bg-white hover:border-emerald-500 hover:shadow-xs transition-all flex items-center gap-3 shadow-2xs"
+                          className="p-3 rounded-lg border border-slate-200 bg-white hover:border-emerald-500 hover:shadow-xs transition-all flex items-center justify-between gap-3 shadow-2xs"
                         >
                           <div className="min-w-0 flex-1">
                             <div className="text-xs font-bold text-slate-800 truncate flex items-center gap-2">
@@ -1352,6 +1360,13 @@ export default function DashboardPage() {
                             </div>
                             <div className="text-[11px] text-slate-500 truncate mt-0.5">{projTitle}</div>
                           </div>
+                          <Link
+                            to={beneficiaryId ? `/beneficiaires/${beneficiaryId}` : `/candidatures/${a.id}`}
+                            className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5 shrink-0 transition-all cursor-pointer active:scale-95 shadow-2xs"
+                          >
+                            <span>Dossier</span>
+                            <ArrowRight className="size-3.5" />
+                          </Link>
                         </div>
                       );
                     })}
