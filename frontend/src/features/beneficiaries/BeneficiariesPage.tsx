@@ -23,6 +23,7 @@ import { api } from '../../lib/api';
 import { useAuth } from '../auth/AuthContext';
 import CreateBeneficiaryModal from './CreateBeneficiaryModal';
 import BatchActionModals, { type BatchActionType } from './BatchActionModals';
+import ProfileAvatar from '../../components/common/ProfileAvatar';
 
 interface BeneficiaryItem {
   id: string;
@@ -48,6 +49,7 @@ interface BeneficiaryItem {
   companyName?: string;
   assignments?: { id: string; user?: { id: string; firstName: string; lastName: string; email?: string } }[];
   assignedAgent?: { id: string; firstName: string; lastName: string };
+  photoUrl?: string | null;
   createdAt?: string;
 }
 
@@ -665,12 +667,19 @@ export default function BeneficiariesPage() {
                     {typeLabel}
                   </span>
                 </div>
-                <div>
-                  <h4 className="font-bold text-slate-900 text-xs sm:text-sm">{b.firstName} {b.lastName}</h4>
-                  <p className="text-[11px] text-slate-500 flex items-center gap-1 mt-0.5">
-                    <span className="font-medium text-slate-700">{projectName}</span>
-                    <span>• {sectorName}</span>
-                  </p>
+                <div className="flex items-center gap-2.5">
+                  <ProfileAvatar
+                    src={b.photoUrl}
+                    name={`${b.firstName} ${b.lastName}`}
+                    className="size-9 text-[10px] font-bold"
+                  />
+                  <div className="min-w-0">
+                    <h4 className="font-bold text-slate-900 text-xs sm:text-sm">{b.firstName} {b.lastName}</h4>
+                    <p className="text-[11px] text-slate-500 flex items-center gap-1 mt-0.5">
+                      <span className="font-medium text-slate-700">{projectName}</span>
+                      <span>• {sectorName}</span>
+                    </p>
+                  </div>
                 </div>
                 <div className="flex items-center justify-between pt-1 text-[10.5px] text-slate-400">
                   <span>Phase : {b.status || 'Actif'}</span>
@@ -811,16 +820,23 @@ export default function BeneficiariesPage() {
                   {/* 2. Bénéficiaire */}
                   {visibleColumns.nom && (
                     <td className="py-2.5 px-3 border-r border-slate-100">
-                      <div className="flex items-start justify-between group">
-                        <div>
-                          <span className="font-bold text-slate-900 group-hover:text-[#23c3b1] transition-colors text-xs sm:text-[12.5px] block">
-                            {b.firstName} {b.lastName}
-                          </span>
-                          {projectName && (
-                            <p className="text-[11px] text-slate-500 font-medium mt-0.5">
-                              {projectName}
-                            </p>
-                          )}
+                      <div className="flex items-center justify-between group">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <ProfileAvatar
+                            src={b.photoUrl}
+                            name={`${b.firstName} ${b.lastName}`}
+                            className="size-8 text-[9px] font-bold"
+                          />
+                          <div className="min-w-0">
+                            <span className="font-bold text-slate-900 group-hover:text-[#23c3b1] transition-colors text-xs sm:text-[12.5px] block">
+                              {b.firstName} {b.lastName}
+                            </span>
+                            {projectName && (
+                              <p className="text-[11px] text-slate-500 font-medium mt-0.5 truncate">
+                                {projectName}
+                              </p>
+                            )}
+                          </div>
                         </div>
                         <ChevronRight className="size-3.5 text-slate-400 group-hover:text-[#23c3b1] transition-transform group-hover:translate-x-0.5 ml-2 shrink-0 self-center" />
                       </div>

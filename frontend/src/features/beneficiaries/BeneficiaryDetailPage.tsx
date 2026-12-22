@@ -35,6 +35,7 @@ import {
 import { createPortal } from 'react-dom';
 import { api } from '../../lib/api';
 import { TYPE_LABELS, STATUS_LABELS, STATUS_STYLE, PRIORITY_LABELS, STAGE_LABELS, SIZE_LABELS, type BeneficiaryDetail } from './types';
+import ProfileAvatar from '../../components/common/ProfileAvatar';
 import { useSetBreadcrumbs } from '../../components/layout/AppBreadcrumb';
 import { useAuth } from '../auth/AuthContext';
 import CoachBeneficiaryDossier from './CoachBeneficiaryDossier';
@@ -297,7 +298,12 @@ export default function BeneficiaryDetailPage() {
   // Détection de la photo d'identité / portrait du bénéficiaire
   const photoDoc = docsRes?.items?.find(d => d.category === 'PHOTO_IDENTITE' || d.title.toLowerCase().includes('photo'));
   const storedPhoto = typeof window !== 'undefined' && id ? localStorage.getItem(`iml_beneficiary_photo_${id}`) : null;
-  const beneficiaryPhotoUrl = storedPhoto || (photoDoc ? `/api/v1/documents/${photoDoc.id}/download` : null);
+  const applicationPhoto = typeof res?.beneficiary.application?.applicantData?.photo === 'string'
+    ? res.beneficiary.application.applicantData.photo
+    : null;
+  const beneficiaryPhotoUrl = photoDoc
+    ? `/api/v1/documents/${photoDoc.id}/download?inline=1`
+    : applicationPhoto || storedPhoto;
 
   const [isUploadingBeneficiaryDoc, setIsUploadingBeneficiaryDoc] = useState(false);
   const handleBeneficiaryDocUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -729,17 +735,11 @@ export default function BeneficiaryDetailPage() {
 
             {/* Avatar circulaire silhouette ou Photo de profil + Drapeau + Nom complet + Badge type + Entreprise/Structure */}
             <div className="flex items-start gap-3.5 pt-1">
-              <div className="size-16 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-400 shrink-0 shadow-inner overflow-hidden">
-                {beneficiaryPhotoUrl ? (
-                  <img 
-                    src={beneficiaryPhotoUrl} 
-                    alt={`${b.firstName} ${b.lastName}`} 
-                    className="size-full object-cover" 
-                  />
-                ) : (
-                  <User className="size-9 stroke-[1.5]" />
-                )}
-              </div>
+              <ProfileAvatar
+                src={beneficiaryPhotoUrl}
+                name={`${b.firstName} ${b.lastName}`}
+                className="size-16 border border-slate-200 shadow-inner"
+              />
               <div>
                 <div className="flex items-center gap-2 flex-wrap">
                   <h1 className="text-xl font-bold text-slate-800 leading-tight">

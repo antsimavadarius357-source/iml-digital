@@ -112,7 +112,25 @@ export async function listBeneficiaries(q: z.infer<typeof listBeneficiariesSchem
     prisma.beneficiary.findMany({ where, select: listSelect, orderBy: orderBy(q.sort), skip: (q.page - 1) * q.pageSize, take: q.pageSize }),
     prisma.beneficiary.count({ where }),
   ]);
-  return { items: items.map(withNumber), total, page: q.page, pageSize: q.pageSize };
+  const photos = items.length
+    ? await prisma.document.findMany({
+        where: { ownerType: 'BENEFICIARY', ownerId: { in: items.map(item => item.id) }, category: 'PHOTO_IDENTITE' },
+        select: { id: true, ownerId: true, createdAt: true },
+        orderBy: { createdAt: 'desc' },
+      })
+    : [];
+  const photoByBeneficiary = new Map<string, string>();
+  for (const photo of photos) {
+    if (!photoByBeneficiary.has(photo.ownerId)) {
+      photoByBeneficiary.set(photo.ownerId, `/api/v1/documents/${photo.id}/download?inline=1`);
+    }
+  }
+  return {
+    items: items.map(item => ({ ...withNumber(item), photoUrl: photoByBeneficiary.get(item.id) ?? null })),
+    total,
+    page: q.page,
+    pageSize: q.pageSize,
+  };
 }
 
 async function assertReferences(refs: { programId?: string | null; assignedAgentId?: string | null; coachId?: string | null; sectorId?: string | null }) {

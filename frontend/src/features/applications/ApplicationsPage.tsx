@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { api } from '../../lib/api';
 import { useAuth } from '../auth/AuthContext';
+import ProfileAvatar from '../../components/common/ProfileAvatar';
 
 export const APP_STATUS_LABELS: Record<string, string> = {
   BROUILLON: 'Brouillon',
@@ -360,13 +361,20 @@ export default function ApplicationsPage() {
                     {APP_STATUS_LABELS[app.status]}
                   </span>
                 </div>
-                <div>
-                  <h4 className="font-bold text-slate-900 text-xs sm:text-sm">{name}</h4>
-                  <p className="text-[11px] sm:text-xs text-slate-500 flex items-center gap-1 mt-0.5">
-                    <Building2 className="size-3 text-slate-400 shrink-0" />
-                    <span className="truncate">{projectName}</span>
-                    {p.sector && <span className="shrink-0">• {p.sector}</span>}
-                  </p>
+                <div className="flex items-center gap-2.5">
+                  <ProfileAvatar
+                    src={c.photo}
+                    name={name}
+                    className="size-9 text-[10px] font-bold"
+                  />
+                  <div className="min-w-0">
+                    <h4 className="font-bold text-slate-900 text-xs sm:text-sm">{name}</h4>
+                    <p className="text-[11px] sm:text-xs text-slate-500 flex items-center gap-1 mt-0.5">
+                      <Building2 className="size-3 text-slate-400 shrink-0" />
+                      <span className="truncate">{projectName}</span>
+                      {p.sector && <span className="shrink-0">• {p.sector}</span>}
+                    </p>
+                  </div>
                 </div>
                 <div className="flex items-center justify-between pt-1 text-[10.5px] text-slate-400">
                   <span className={`px-2 py-0.5 rounded-full text-[9.5px] font-semibold border ${STRUCTURE_LABELS[structureType]?.style || "bg-slate-100 text-slate-600 border-slate-200"}`}>
@@ -469,9 +477,11 @@ export default function ApplicationsPage() {
                     {/* Candidat (Avatar + Nom + Contact) */}
                     <td className="py-2.5 px-3">
                       <Link to={`/candidatures/${app.id}`} className="flex items-center gap-2.5">
-                        <div className="size-7 rounded-full bg-gradient-to-tr from-slate-700 to-slate-900 text-white font-bold text-[10px] flex items-center justify-center shrink-0 shadow-2xs group-hover:from-[#23c3b1] group-hover:to-[#178578] transition-colors">
-                          {c.firstName?.[0] || 'C'}{c.lastName?.[0] || 'D'}
-                        </div>
+                        <ProfileAvatar
+                          src={c.photo}
+                          name={name}
+                          className="size-7 bg-gradient-to-tr from-slate-700 to-slate-900 text-white font-bold text-[10px] shadow-2xs group-hover:from-[#23c3b1] group-hover:to-[#178578] transition-colors"
+                        />
                         <div className="min-w-0">
                           <div className="font-bold text-slate-900 group-hover:text-[#116d63] transition-colors truncate max-w-[150px]">
                             {name}

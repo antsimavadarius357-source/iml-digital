@@ -30,6 +30,7 @@ import {
 } from 'lucide-react';
 import { api } from '../../lib/api';
 import { useAuth } from '../auth/AuthContext';
+import ProfileAvatar from '../../components/common/ProfileAvatar';
 import RoomBookingDetailModal, { type RoomBookingItem } from '../rooms/RoomBookingDetailModal';
 import CreateBeneficiaryModal from '../beneficiaries/CreateBeneficiaryModal';
 import BeneficiaryRequiredModal from '../beneficiaries/BeneficiaryRequiredModal';
@@ -1290,15 +1291,22 @@ export default function DashboardPage() {
                           className="p-3 rounded-lg border border-orange-200/80 bg-white hover:border-[#f06553] hover:shadow-xs transition-all flex flex-col gap-2.5 shadow-2xs"
                         >
                           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                            <div className="min-w-0 flex-1">
-                              <div className="text-xs font-bold text-slate-800 truncate flex flex-wrap items-center gap-2">
-                                <span>{candName}</span>
-                                <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-slate-100 text-slate-600 font-semibold">{codeRef}</span>
-                              </div>
-                              <div className="text-[11px] text-slate-500 truncate flex items-center gap-2 mt-0.5">
-                                <span className="text-slate-700 font-medium truncate">{projTitle}</span>
-                                <span>•</span>
-                                <span className="text-slate-500 shrink-0">{typeLabel}</span>
+                            <div className="flex items-center gap-2 min-w-0 flex-1">
+                              <ProfileAvatar
+                                src={appData.photo}
+                                name={candName}
+                                className="size-9 text-[10px] font-bold"
+                              />
+                              <div className="min-w-0">
+                                <div className="text-xs font-bold text-slate-800 truncate flex flex-wrap items-center gap-2">
+                                  <span>{candName}</span>
+                                  <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-slate-100 text-slate-600 font-semibold">{codeRef}</span>
+                                </div>
+                                <div className="text-[11px] text-slate-500 truncate flex items-center gap-2 mt-0.5">
+                                  <span className="text-slate-700 font-medium truncate">{projTitle}</span>
+                                  <span>•</span>
+                                  <span className="text-slate-500 shrink-0">{typeLabel}</span>
+                                </div>
                               </div>
                             </div>
                             <Link
@@ -1353,12 +1361,19 @@ export default function DashboardPage() {
                           key={a.id} 
                           className="p-3 rounded-lg border border-slate-200 bg-white hover:border-emerald-500 hover:shadow-xs transition-all flex items-center justify-between gap-3 shadow-2xs"
                         >
-                          <div className="min-w-0 flex-1">
-                            <div className="text-xs font-bold text-slate-800 truncate flex items-center gap-2">
-                              <span>{candName}</span>
-                              <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Admis</span>
+                          <div className="flex items-center gap-2 min-w-0 flex-1">
+                            <ProfileAvatar
+                              src={appData.photo}
+                              name={candName}
+                              className="size-9 text-[10px] font-bold"
+                            />
+                            <div className="min-w-0">
+                              <div className="text-xs font-bold text-slate-800 truncate flex items-center gap-2">
+                                <span>{candName}</span>
+                                <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Admis</span>
+                              </div>
+                              <div className="text-[11px] text-slate-500 truncate mt-0.5">{projTitle}</div>
                             </div>
-                            <div className="text-[11px] text-slate-500 truncate mt-0.5">{projTitle}</div>
                           </div>
                           <Link
                             to={beneficiaryId ? `/beneficiaires/${beneficiaryId}` : `/candidatures/${a.id}`}

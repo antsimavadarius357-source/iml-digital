@@ -118,7 +118,9 @@ export default function BeneficiaryFormPage() {
 
   // Photo du bénéficiaire en présentiel
   const [photoFile, setPhotoFile] = useState<File | null>(null);
-  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
+  const [photoPreview, setPhotoPreview] = useState<string | null>(
+    typeof applicant?.photo === 'string' ? applicant.photo : null
+  );
 
   // Documents physiques apportés
   const [attachedDocs, setAttachedDocs] = useState<AttachedDocumentItem[]>([]);
@@ -184,24 +186,35 @@ export default function BeneficiaryFormPage() {
 
       if (bId) {
         setIsUploadingFiles(true);
+        let photoUploadError: string | null = null;
         try {
-          if (photoPreview) {
-            localStorage.setItem(`iml_beneficiary_photo_${bId}`, photoPreview);
+          let uploadPhoto = photoFile;
+          if (!uploadPhoto && photoPreview?.startsWith('data:image/')) {
+            const response = await fetch(photoPreview);
+            const image = await response.blob();
+            if (!image.type.startsWith('image/')) {
+              throw new Error('Le format de la photo de candidature est invalide.');
+            }
+            const extension = image.type.split('/')[1]?.replace('jpeg', 'jpg').replace(/[^\w]/g, '') || 'jpg';
+            uploadPhoto = new File([image], `photo-candidature.${extension}`, { type: image.type });
           }
 
-          if (photoFile) {
+          if (uploadPhoto) {
             const photoData = new FormData();
-            photoData.append('file', photoFile);
+            photoData.append('file', uploadPhoto);
             photoData.append('title', `Photo portrait • ${newBeneficiary.firstName} ${newBeneficiary.lastName}`);
             photoData.append('category', 'PHOTO_IDENTITE');
             photoData.append('ownerType', 'BENEFICIARY');
             photoData.append('ownerId', bId);
 
-            await fetch('/api/v1/documents', {
+            const response = await fetch('/api/v1/documents', {
               method: 'POST',
               headers: { 'X-Requested-With': 'iml-digital' },
               body: photoData,
-            }).catch(console.warn);
+            });
+            if (!response.ok) {
+              throw new Error('Le serveur n’a pas pu enregistrer la photo.');
+            }
           }
 
           for (const doc of attachedDocs) {
@@ -218,8 +231,16 @@ export default function BeneficiaryFormPage() {
               body: docData,
             }).catch(console.warn);
           }
+        } catch (error) {
+          photoUploadError = error instanceof Error ? error.message : 'Erreur inconnue.';
+          console.error('Échec de l’enregistrement de la photo du bénéficiaire :', error);
         } finally {
           setIsUploadingFiles(false);
+        }
+
+        if (photoUploadError) {
+          setApiError(`Le dossier a été créé, mais la photo n’a pas pu être enregistrée (${photoUploadError}). Ne soumettez pas de nouveau le formulaire ; ouvrez le dossier depuis la liste pour réessayer.`);
+          return;
         }
       }
 
