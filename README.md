@@ -50,10 +50,5 @@ Puis `cd frontend && npm install && npm run dev` (terminal 3) et ouvrir http://l
 - `cd backend && npm run typecheck && npm test`
 - `cd frontend && npm run build`
 
-## Analyse IA des candidatures
-L’analyse utilise Gemini depuis le backend uniquement. Le backend requiert Node.js 22 ou plus récent. Configurez `GEMINI_API_KEY` comme variable secrète du serveur (par exemple dans les variables d’environnement Render), jamais dans le frontend. `GEMINI_MODEL` est facultative et vaut par défaut `gemini-3.5-flash-lite`.
-
-L’analyse externe ne s’exécute que si le candidat coche l’accord facultatif du formulaire. Sans accord, la candidature est conservée pour examen par l’équipe. L’offre gratuite de Google peut utiliser les contenus transmis pour améliorer ses services; les candidats en sont informés avant de consentir.
-
 ## Sécurité
 Ne jamais committer `.env`. Le seed ne crée que les rôles : aucune donnée ni compte de démonstration.

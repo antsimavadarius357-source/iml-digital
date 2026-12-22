@@ -1180,50 +1180,6 @@ export async function sendApplicationSubmittedEmail(data: ApplicationSubmittedEm
   });
 }
 
-export interface ApplicationMissingInformationEmailData {
-  recipientEmail: string;
-  recipientName: string;
-  companyName: string;
-  referenceCode: string;
-  missingItems: string[];
-}
-
-export async function sendApplicationMissingInformationEmail(
-  data: ApplicationMissingInformationEmailData,
-): Promise<SendEmailResult> {
-  const subject = `Documents à corriger - Candidature IML Digit (${data.referenceCode})`;
-
-  if (!isSmtpConfigured()) {
-    console.log(`[SIMULATION EMAIL DOCUMENTS À CORRIGER] Destinataire: ${data.recipientEmail} | Référence: ${data.referenceCode}`);
-    return { success: true, simulated: true, message: 'SMTP non configuré : e-mail de correction documentaire simulé.' };
-  }
-
-  const trackUrl = `${getAppBaseUrl()}/suivi?code=${encodeURIComponent(data.referenceCode)}`;
-  const safeName = escapeEmailHtml(data.recipientName);
-  const safeCompany = escapeEmailHtml(data.companyName);
-  const safeReference = escapeEmailHtml(data.referenceCode);
-  const missingItemsHtml = data.missingItems
-    .map((item) => `<li>${escapeEmailHtml(item)}</li>`)
-    .join('');
-  const html = wrapCleanEmailHtml(`
-    <p>Bonjour <strong>${safeName}</strong>,</p>
-    <p>Lors de la vérification des pièces de votre candidature pour <strong>${safeCompany}</strong> (${safeReference}), certains documents doivent être corrigés avant la programmation de votre rencontre.</p>
-    <ul style="padding-left: 18px; margin: 12px 0;">${missingItemsHtml}</ul>
-    <p>Ajoutez les documents corrigés au suivi de votre dossier :
-      <a href="${trackUrl}">${trackUrl}</a>.
-    </p>
-    <p>La programmation de votre rencontre reprendra après réception et vérification des pièces corrigées.</p>
-  `);
-
-  return deliverMail({
-    fromLabel: 'IML Digit',
-    to: data.recipientEmail,
-    subject,
-    text: `Bonjour ${data.recipientName},\n\nLors de la vérification des pièces de votre candidature ${data.referenceCode} pour ${data.companyName}, les documents suivants doivent être corrigés avant la programmation de votre rencontre :\n${data.missingItems.map((item) => `- ${item}`).join('\n')}\n\nAjoutez les documents corrigés au suivi : ${trackUrl}\nLa programmation reprendra après réception et vérification des pièces.`,
-    html,
-  });
-}
-
 export interface DocumentStatusEmailData {
   recipientEmail: string;
   recipientName: string;

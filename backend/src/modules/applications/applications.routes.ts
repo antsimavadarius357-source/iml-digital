@@ -4,13 +4,9 @@ import path from 'path';
 import fs from 'fs';
 import { requireAuth, requirePermission } from '../../middleware/auth';
 import { AppError } from '../../middleware/error';
-import { logger } from '../../utils/logger';
 import { createApplicationSchema, idParam, listApplicationsSchema, updateApplicationSchema } from './applications.schemas';
 import { createApplication, getApplication, listApplications, updateApplication, trackApplicationPublic, resendDossierSummaryEmail, addDocumentPublic } from './applications.service';
-import { canTransmitApplicationToPlanning, getDocumentReviewForPlanning, reviewApplicationDocuments, reviewApplicationDocumentsAutomatically } from './document-review.service';
-import { answerPlanningQuestion } from './gemini-ai.service';
 import { uploadToCloudStorage, ensureLocalFile } from '../../services/storage.service';
-import { z } from 'zod';
 
 export const applicationsRouter = Router();
 
@@ -82,9 +78,6 @@ applicationsRouter.post('/submit', async (req, res, next) => {
     const data = createApplicationSchema.parse(req.body);
     const app = await createApplication(data, req.ip);
     res.status(201).json({ application: app });
-    void reviewApplicationDocumentsAutomatically(app.id).catch((error) => {
-      logger.error({ err: error, applicationId: app.id }, 'Échec du contrôle documentaire après réception');
-    });
   } catch (e) { next(e); }
 });
 
@@ -107,9 +100,6 @@ applicationsRouter.post('/public/add-document', async (req, res, next) => {
     }
     const result = await addDocumentPublic(q, attachment);
     res.status(201).json(result);
-    void reviewApplicationDocumentsAutomatically(result.applicationId).catch((error) => {
-      logger.error({ err: error, applicationId: result.applicationId }, 'Échec du contrôle après réception d’une pièce complémentaire');
-    });
   } catch (e) { next(e); }
 });
 
@@ -164,76 +154,13 @@ applicationsRouter.get('/:id', async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
-applicationsRouter.post('/:id/document-review', async (req, res, next) => {
-  try {
-    if (!['ADMIN', 'AGENT', 'DIRECTION'].includes(req.auth!.role)) {
-      throw new AppError(403, 'Le contrôle des pièces est réservé à l’équipe de planification IML.', 'INTERDIT');
-    }
-    const id = idParam.parse(req.params.id);
-    const review = await reviewApplicationDocuments(id, req.auth!, { force: true });
-    res.json({ review });
-  } catch (e) { next(e); }
-});
-
-const applicationChatSchema = z.object({
-  message: z.string().trim().min(1).max(2000),
-  history: z.array(z.object({
-    role: z.enum(['user', 'assistant']),
-    content: z.string().max(2000),
-  })).max(12).default([]),
-});
-
-applicationsRouter.post('/:id/planning-chat', async (req, res, next) => {
-  try {
-    if (!['ADMIN', 'AGENT', 'DIRECTION'].includes(req.auth!.role)) {
-      throw new AppError(403, 'L’assistant de planification est réservé à l’équipe de planification IML.', 'INTERDIT');
-    }
-    const id = idParam.parse(req.params.id);
-    const { message, history } = applicationChatSchema.parse(req.body);
-    const application = await getApplication(id, req.auth!);
-    const project = application.projectData && typeof application.projectData === 'object'
-      ? application.projectData as Record<string, any>
-      : {};
-    if (project.planningAssistantConsent !== true) {
-      throw new AppError(409, 'Le candidat n’a pas autorisé l’assistant Gemini. Vérification humaine requise.', 'CONSENTEMENT_GEMINI_REQUIS');
-    }
-    const applicant = application.applicantData && typeof application.applicantData === 'object'
-      ? application.applicantData as Record<string, any>
-      : {};
-    const answer = await answerPlanningQuestion({
-      interviewMode: applicant.interviewPreference === 'VIDEO' ? 'visioconférence' : 'présentiel',
-      timePreference: String(applicant.timeSlotPreference || 'INDIFFERENT'),
-      documentReview: getDocumentReviewForPlanning(application),
-    }, message, history);
-    res.json({ answer });
-  } catch (e) { next(e); }
-});
-
 applicationsRouter.patch('/:id', async (req, res, next) => {
   try {
     if (!['ADMIN', 'AGENT', 'DIRECTION'].includes(req.auth!.role)) {
       throw new AppError(403, 'Évaluation et modification des candidatures réservées aux administrateurs et agents IML.', 'INTERDIT');
     }
     const data = updateApplicationSchema.parse(req.body);
-    const id = idParam.parse(req.params.id);
-    const currentApplication = await getApplication(id, req.auth!);
-    const currentProject = currentApplication.projectData && typeof currentApplication.projectData === 'object'
-      ? currentApplication.projectData as Record<string, any>
-      : {};
-    const nextProject = { ...currentProject, ...(data.projectData || {}) };
-    const isTransmittingToPlanning = nextProject.interviewProgramming?.status === 'A_PLANIFIER';
-    if (isTransmittingToPlanning && !canTransmitApplicationToPlanning({ projectData: nextProject })) {
-      throw new AppError(409, 'La programmation est bloquée jusqu’à la validation du contrôle documentaire ou à sa confirmation manuelle.', 'CONTROLE_DOCUMENTAIRE_REQUIS');
-    }
-    const documentsChanged = Boolean(data.projectData)
-      && JSON.stringify(nextProject.documents || currentProject.documents || [])
-        !== JSON.stringify(currentProject.documents || []);
-    const application = await updateApplication(id, data, req.auth!, req.ip);
+    const application = await updateApplication(idParam.parse(req.params.id), data, req.auth!, req.ip);
     res.json({ application });
-    if (documentsChanged || data.status === 'SOUMISE') {
-      void reviewApplicationDocumentsAutomatically(application.id).catch((error) => {
-        logger.error({ err: error, applicationId: application.id }, 'Échec du contrôle documentaire de candidature');
-      });
-    }
   } catch (e) { next(e); }
 });

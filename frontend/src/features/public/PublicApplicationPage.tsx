@@ -175,7 +175,6 @@ export default function PublicApplicationPage() {
   const [submitted, setSubmitted] = useState(false);
   const [currentStep, setCurrentStep] = useState<number>(1);
   const [referenceCode, setReferenceCode] = useState('');
-  const [planningAssistantConsent, setPlanningAssistantConsent] = useState(false);
   
   // Étape 1 : Profil & Stade
   const [structureType, setStructureType] = useState<'PORTEUR_IDEE' | 'STARTUP' | 'PME' | 'ORGANISATION' | ''>('');
@@ -577,7 +576,6 @@ export default function PublicApplicationPage() {
         marketTest: isIndividualOrStartup ? marketTest : undefined,
         oapiProtection: isIndividualOrStartup ? oapiProtection : undefined,
         targetMarket: isIndividualOrStartup ? targetMarket : undefined,
-        planningAssistantConsent,
       }
     });
   };
@@ -687,15 +685,15 @@ export default function PublicApplicationPage() {
               <ul className="text-xs sm:text-sm text-slate-700 space-y-2.5">
                 <li className="flex items-start gap-2.5">
                   <span className="size-5 rounded-full bg-[#14233c] text-white flex items-center justify-center text-[10px] font-bold shrink-0 mt-0.5">1</span>
-                  <span>Vérification des pièces jointes; si une correction est nécessaire, vous serez contacté.</span>
+                  <span>Examen de recevabilité de votre dossier sous <strong>48 à 72 heures</strong>.</span>
                 </li>
                 <li className="flex items-start gap-2.5">
                   <span className="size-5 rounded-full bg-[#14233c] text-white flex items-center justify-center text-[10px] font-bold shrink-0 mt-0.5">2</span>
-                  <span>Après validation des pièces, l’agent de planification vous proposera une rencontre et confirmera le créneau avec vous.</span>
+                  <span>Envoi automatique d'une convocation officielle pour votre entretien d'évaluation (Présentiel à B2 ou Visioconférence).</span>
                 </li>
                 <li className="flex items-start gap-2.5">
                   <span className="size-5 rounded-full bg-[#14233c] text-white flex items-center justify-center text-[10px] font-bold shrink-0 mt-0.5">3</span>
-                  <span>Les détails de la rencontre confirmée vous seront transmis par e-mail.</span>
+                  <span>Restitution du diagnostic de maturité et intégration dans la promotion d'incubation.</span>
                 </li>
               </ul>
             </div>
@@ -1750,7 +1748,7 @@ export default function PublicApplicationPage() {
                           <div className="space-y-2 pt-1">
                             <div className="flex items-center justify-between text-xs font-semibold text-slate-700 px-1">
                               <span>{documents.length} document{documents.length > 1 ? 's' : ''} joint{documents.length > 1 ? 's' : ''} au dossier :</span>
-                              <span className="text-[11px] text-emerald-600 font-bold">✓ Téléversé, en attente de vérification</span>
+                              <span className="text-[11px] text-emerald-600 font-bold">✓ Prêt pour l'analyse</span>
                             </div>
 
                             <div className="grid sm:grid-cols-2 gap-2.5">
@@ -1989,22 +1987,6 @@ export default function PublicApplicationPage() {
                   {/* ===================================================================
                       BARRE DE NAVIGATION DU STEPPER (Boutons Précédent / Suivant / Valider)
                      =================================================================== */}
-                  {currentStep === 4 && (
-                    <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
-                      <label className="flex cursor-pointer items-start gap-3 text-xs leading-relaxed text-slate-700">
-                        <input
-                          type="checkbox"
-                          checked={planningAssistantConsent}
-                          onChange={(event) => setPlanningAssistantConsent(event.target.checked)}
-                          className="mt-0.5 size-4 shrink-0 accent-[#23c3b1]"
-                        />
-                        <span>
-                          <strong className="text-slate-900">Autoriser la vérification de mes documents par Gemini (facultatif).</strong>{' '}
-                          Les documents joints, sauf les pièces d’identité, pourront être transmis à Google afin de vérifier leur lisibilité, leurs dates, signatures et cohérence. Mes préférences de rencontre peuvent aussi être utilisées pour préparer des propositions de créneaux. Sur l’offre gratuite, Google peut utiliser les contenus envoyés pour améliorer ses services. Sans cet accord, ma candidature sera tout de même reçue et les documents seront vérifiés manuellement.
-                        </span>
-                      </label>
-                    </div>
-                  )}
                   <div className="pt-6 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3">
                     {currentStep > 1 ? (
                       <button
@@ -2052,7 +2034,7 @@ export default function PublicApplicationPage() {
                   </div>
 
                   <p className="text-center text-[11px] text-slate-400">
-                    Vos données sont traitées par l’Incubateur Multisectoriel de Libreville. Les pièces d’identité ne sont jamais envoyées à Gemini; les autres documents ne le sont qu’avec votre accord ci-dessus.
+                    Vos données sont confidentielles et transmises uniquement aux conseillers certifiés de l'Incubateur Multisectoriel de Libreville.
                   </p>
 
                 </form>

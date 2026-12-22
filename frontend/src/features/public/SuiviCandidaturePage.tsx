@@ -112,7 +112,6 @@ export default function SuiviCandidaturePage() {
   // États pour l'ajout de documents complémentaires en ligne
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState('DOCUMENT_COMPLEMENTAIRE');
-  const [replacesFileId, setReplacesFileId] = useState('');
   const [uploadFile, setUploadFile] = useState<File | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadSuccessMessage, setUploadSuccessMessage] = useState<string | null>(null);
@@ -167,13 +166,11 @@ export default function SuiviCandidaturePage() {
           size: uploadFile.size,
           mimeType: uploadFile.type,
           category: selectedCategory,
-          ...(replacesFileId ? { replacesFileId } : {}),
         }
       });
 
       setUploadSuccessMessage(`✓ Le document "${uploadFile.name}" a été ajouté avec succès à votre dossier !`);
       setUploadFile(null);
-      setReplacesFileId('');
       await refetch();
       setTimeout(() => {
         setIsUploadModalOpen(false);
@@ -303,34 +300,6 @@ export default function SuiviCandidaturePage() {
           </div>
 
           <form onSubmit={handleUploadDocument} className="space-y-4">
-            {app.documents?.some((document) => document.fileId) && (
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Pièce remplacée (facultatif) :
-                </label>
-                <select
-                  value={replacesFileId}
-                  onChange={(e) => {
-                    setReplacesFileId(e.target.value);
-                    const replacedDocument = app.documents?.find((document) => document.fileId === e.target.value);
-                    if (replacedDocument?.category) setSelectedCategory(replacedDocument.category);
-                  }}
-                  disabled={isUploading}
-                  className="w-full rounded-xl border border-slate-300 shadow-2xs focus:border-[#23c3b1] focus:ring-2 focus:ring-[#23c3b1]/20 text-xs font-medium text-slate-800 p-2.5 bg-white cursor-pointer"
-                >
-                  <option value="">Ajouter une nouvelle pièce</option>
-                  {app.documents?.filter((document) => document.fileId).map((document) => (
-                    <option key={document.fileId} value={document.fileId}>
-                      {document.title}
-                    </option>
-                  ))}
-                </select>
-                <p className="mt-1 text-[11px] text-slate-500">
-                  Si vous envoyez une version corrigée, sélectionnez ici l’ancienne pièce.
-                </p>
-              </div>
-            )}
-
             {/* Choix de la catégorie */}
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1.5">
