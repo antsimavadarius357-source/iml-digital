@@ -593,14 +593,6 @@ export default function CreateAppointmentWizardModal({
                     </button>
                   </div>
 
-                  <div className="p-2.5 rounded-lg bg-teal-50/80 border border-teal-200 text-[11px] text-teal-900 leading-snug space-y-1">
-                    <div className="font-bold flex items-center gap-1 text-teal-950">
-                      <span>Salon Visio intégré IML Digit (iPhone Safari, Android &amp; PC) :</span>
-                    </div>
-                    <p>
-                      Le lien généré ci-dessus ouvre directement le salon vidéo intégré IML Digit <strong>sans compte ni application à installer</strong> (contrairement à Jitsi/Google Meet sur iPhone). Sur iPhone depuis Gmail, il suffit d&apos;ouvrir le lien dans <strong>Safari</strong> puis d&apos;autoriser la caméra et le micro.
-                    </p>
-                  </div>
                 </div>
               )}
 
