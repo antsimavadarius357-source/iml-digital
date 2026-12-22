@@ -40,6 +40,8 @@ import CreateAppointmentWizardModal from '../appointments/CreateAppointmentWizar
 import IssueCertificateModal from '../certificates/IssueCertificateModal';
 import DirectorDashboardPage from '../director/DirectorDashboardPage';
 
+const EMPTY_APPLICATIONS: never[] = [];
+
 export default function DashboardPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -105,7 +107,13 @@ export default function DashboardPage() {
     queryFn: () => api<{ items: any[]; total: number }>('/applications?pageSize=50').catch(() => ({ items: [], total: 0 })),
     refetchInterval: 6_000,
   });
-  const applicationsList = applicationsRes?.items || [];
+  const applicationsList = applicationsRes?.items || EMPTY_APPLICATIONS;
+  const aiApplications = useMemo(() => applicationsList
+    .filter((application: any) => application.status !== 'BROUILLON')
+    .sort((a: any, b: any) => new Date(b.submittedAt || b.createdAt).getTime() - new Date(a.submittedAt || a.createdAt).getTime()), [applicationsList]);
+  const aiReviewedCount = useMemo(() => aiApplications.filter((application: any) =>
+    typeof application.evaluationNotes === 'string' && application.evaluationNotes.startsWith('[Agent IA • ')
+  ).length, [aiApplications]);
 
   // 1. Candidatures à traiter : en attente d'évaluation ou d'entretien
   const candidaturesEnAttente = useMemo(() => {
@@ -139,6 +147,16 @@ export default function DashboardPage() {
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>('');
   const [isCreatingPathway, setIsCreatingPathway] = useState(false);
   const [dashboardToast, setDashboardToast] = useState<string | null>(null);
+  const [isAiPanelOpen, setIsAiPanelOpen] = useState(false);
+
+  useEffect(() => {
+    if (!isAiPanelOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setIsAiPanelOpen(false);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isAiPanelOpen]);
 
   // Gestion stricte et étanche de la vue selon le rôle du compte connecté :
   const userRole = user?.role || 'AGENT';
@@ -1052,13 +1070,160 @@ export default function DashboardPage() {
         <div className="space-y-6 w-full">
           <button
             type="button"
-            onClick={() => document.getElementById('agent-ia')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-            title="Accéder à l’Agent IA"
-            aria-label="Accéder à l’Agent IA"
+            onClick={() => setIsAiPanelOpen(true)}
+            title="Ouvrir les détails de l’Agent IA"
+            aria-label="Ouvrir les détails de l’Agent IA"
+            aria-haspopup="dialog"
+            aria-expanded={isAiPanelOpen}
             className="fixed bottom-6 left-[76px] max-lg:left-4 max-lg:bottom-24 z-[110] size-11 rounded-full bg-[#23c3b1] hover:bg-[#1ba898] text-white flex items-center justify-center shadow-lg shadow-[#23c3b1]/35 hover:scale-110 active:scale-95 transition-all cursor-pointer border-2 border-white/40"
           >
             <Bot className="size-5 text-white stroke-[2]" />
           </button>
+
+          {isAiPanelOpen && typeof document !== 'undefined' && createPortal(
+            <div
+              className="fixed inset-0 z-[200] flex items-center justify-center bg-slate-950/60 p-3 backdrop-blur-sm sm:p-6"
+              onMouseDown={(event) => {
+                if (event.target === event.currentTarget) setIsAiPanelOpen(false);
+              }}
+            >
+              <section
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="ai-audit-dialog-title"
+                className="flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+              >
+                <header className="flex items-center justify-between gap-3 bg-gradient-to-r from-slate-900 via-slate-800 to-indigo-950 px-4 py-3.5 text-white sm:px-5">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#23c3b1] text-white">
+                      <Bot className="size-5" />
+                    </div>
+                    <div className="min-w-0">
+                      <h2 id="ai-audit-dialog-title" className="truncate text-sm font-bold sm:text-base">
+                        Agent IA — Suivi des dossiers
+                      </h2>
+                      <p className="text-[11px] text-slate-300">Résultats du contrôle automatique</p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setIsAiPanelOpen(false)}
+                    className="flex size-9 shrink-0 items-center justify-center rounded-lg text-slate-300 transition-colors hover:bg-white/10 hover:text-white"
+                    aria-label="Fermer les détails de l’Agent IA"
+                  >
+                    <X className="size-5" />
+                  </button>
+                </header>
+
+                <div className="space-y-4 overflow-y-auto p-4 sm:p-5">
+                  <div className="rounded-xl border border-indigo-200 bg-indigo-50/80 p-4">
+                    <div className="mb-1 flex flex-wrap items-center gap-2">
+                      <h3 className="text-sm font-bold text-slate-900">Contrôle automatique des candidatures</h3>
+                      <span className="rounded-full border border-emerald-300 bg-emerald-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-800">
+                        Automatique
+                      </span>
+                    </div>
+                    <p className="text-xs leading-relaxed text-slate-700">
+                      À réception d’une candidature, le système vérifie les informations du formulaire et les pièces jointes (présence, format et disponibilité). Les dossiers conformes sont admis automatiquement; si des éléments requis manquent, un e-mail demande les compléments.
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                    <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                      <div className="text-xl font-bold text-slate-900">{aiApplications.length}</div>
+                      <div className="text-[11px] text-slate-500">Dossiers affichés</div>
+                    </div>
+                    <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3">
+                      <div className="text-xl font-bold text-emerald-800">{aiReviewedCount}</div>
+                      <div className="text-[11px] text-emerald-700">Résultats IA disponibles</div>
+                    </div>
+                    <div className="col-span-2 rounded-xl border border-amber-200 bg-amber-50 p-3 sm:col-span-1">
+                      <div className="text-xl font-bold text-amber-800">{Math.max(0, aiApplications.length - aiReviewedCount)}</div>
+                      <div className="text-[11px] text-amber-700">Sans résultat IA disponible</div>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2">
+                    <h3 className="text-sm font-bold text-slate-900">Détails des dossiers</h3>
+                    <Link
+                      to="/candidatures"
+                      onClick={() => setIsAiPanelOpen(false)}
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-teal-700 hover:text-teal-900"
+                    >
+                      Voir tous les dossiers <ArrowRight className="size-3.5" />
+                    </Link>
+                  </div>
+
+                  {aiApplications.length === 0 ? (
+                    <div className="rounded-xl border border-dashed border-slate-300 px-4 py-8 text-center">
+                      <FileText className="mx-auto mb-2 size-6 text-slate-400" />
+                      <p className="text-sm font-semibold text-slate-700">Aucun dossier soumis pour le moment.</p>
+                    </div>
+                  ) : (
+                    <div className="space-y-2.5">
+                      {aiApplications.map((application: any) => {
+                        const applicant = application.applicantData || {};
+                        const project = application.projectData || {};
+                        const name = `${applicant.firstName || ''} ${applicant.lastName || ''}`.trim() || 'Candidat';
+                        const projectName = project.title || applicant.companyName || 'Projet entrepreneurial';
+                        const auditMatch = typeof application.evaluationNotes === 'string'
+                          ? application.evaluationNotes.match(/^\[Agent IA • (\d+)% • (CONFORME|A_COMPLETER|NON_CONFORME)\]\s*(.*)$/)
+                          : null;
+                        const verdict = auditMatch?.[2];
+                        const verdictLabel = verdict === 'CONFORME'
+                          ? 'Conforme'
+                          : verdict === 'A_COMPLETER'
+                          ? 'À compléter'
+                          : verdict === 'NON_CONFORME'
+                          ? 'Non conforme'
+                          : 'Résultat IA indisponible';
+                        const verdictStyle = verdict === 'CONFORME'
+                          ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                          : verdict === 'A_COMPLETER'
+                          ? 'border-amber-200 bg-amber-50 text-amber-800'
+                          : verdict === 'NON_CONFORME'
+                          ? 'border-rose-200 bg-rose-50 text-rose-800'
+                          : 'border-slate-200 bg-slate-100 text-slate-600';
+                        const year = new Date(application.submittedAt || application.createdAt).getFullYear();
+                        const reference = `IML-${year}-${String(application.seqNumber || 0).padStart(4, '0')}`;
+
+                        return (
+                          <article key={application.id} className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm">
+                            <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                              <div className="min-w-0">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <h4 className="text-sm font-bold text-slate-900">{name}</h4>
+                                  <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] text-slate-600">{reference}</span>
+                                  <span className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${verdictStyle}`}>
+                                    {auditMatch ? `IA ${auditMatch[1]}% · ${verdictLabel}` : verdictLabel}
+                                  </span>
+                                </div>
+                                <p className="mt-1 text-xs text-slate-600">{projectName}</p>
+                                {auditMatch?.[3] && (
+                                  <p className="mt-2 text-xs leading-relaxed text-slate-600">{auditMatch[3]}</p>
+                                )}
+                              </div>
+                              <Link
+                                to={`/candidatures/${application.id}`}
+                                onClick={() => setIsAiPanelOpen(false)}
+                                className="inline-flex shrink-0 items-center justify-center gap-1.5 self-start rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-slate-700"
+                              >
+                                Ouvrir le dossier <ArrowRight className="size-3.5" />
+                              </Link>
+                            </div>
+                          </article>
+                        );
+                      })}
+                    </div>
+                  )}
+                  <p className="text-[10px] leading-relaxed text-slate-400">
+                    L’évaluation automatique porte sur les champs et pièces jointes disponibles; elle ne lit pas le contenu des documents.
+                  </p>
+                </div>
+              </section>
+            </div>,
+            document.body,
+          )}
 
           {/* Bannière Alerte : Nouvelles demandes de contact reçues depuis le site web */}
           {unreadContactMessages.length > 0 && (
@@ -1252,25 +1417,6 @@ export default function DashboardPage() {
           {/* 2. GESTION OPÉRATIONNELLE : Les 5 blocs de tâches Teasio (Plein format élargi) */}
           <div className="w-full bg-white rounded-xl border border-slate-200/90 p-5 sm:p-6 shadow-2xs space-y-6">
             
-            {/* Bandeau Agent IA : Contrôle d'authenticité & Accord des dossiers */}
-            <div id="agent-ia" className="scroll-mt-6 rounded-xl border border-indigo-200/80 bg-gradient-to-r from-slate-900 via-slate-800 to-indigo-950 text-white p-4 sm:p-5 shadow-sm">
-              <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="text-sm sm:text-base font-bold text-white">
-                      Agent IA — Contrôle d&apos;Authenticité &amp; Accord des Dossiers
-                    </h3>
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
-                      Automatique
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-300 mt-1 leading-relaxed">
-                    À chaque nouvelle candidature, l&apos;Agent IA vérifie automatiquement le profil, les champs du formulaire et la présence, le format et l&apos;intégrité des pièces jointes. Il admet les dossiers conformes et demande par e-mail les éléments à compléter.
-                  </p>
-                </div>
-              </div>
-            </div>
-
             {/* Ligne 1 : Candidatures à instruire & Candidatures admises (Remplace les étapes de parcours) */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               
