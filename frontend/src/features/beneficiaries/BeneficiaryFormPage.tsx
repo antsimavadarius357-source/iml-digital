@@ -490,27 +490,20 @@ export default function BeneficiaryFormPage() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-slate-700">Référent assigné (Coach, Agent IML, Direction)</label>
+              <label className="block text-sm font-medium text-slate-700">Référent assigné (Chargé de dossier ou Coach)</label>
               <select {...register('assignedAgentId')} className={inp}>
                 <option value="">Non assigné (Attribution ultérieure)</option>
                 {options.data?.agents?.filter(a => a.role?.code === 'COACH').length ? (
-                  <optgroup label="🎯 Coachs & Mentors">
+                  <optgroup label="Coachs">
                     {options.data.agents.filter(a => a.role?.code === 'COACH').map(a => (
-                      <option key={a.id} value={a.id}>Coach : {a.firstName} {a.lastName}</option>
+                      <option key={a.id} value={a.id}>{a.firstName} {a.lastName}</option>
                     ))}
                   </optgroup>
                 ) : null}
-                {options.data?.agents?.filter(a => a.role?.code === 'AGENT' || !a.role?.code).length ? (
-                  <optgroup label="📋 Agents IML (Coordination)">
-                    {options.data.agents.filter(a => a.role?.code === 'AGENT' || !a.role?.code).map(a => (
-                      <option key={a.id} value={a.id}>Agent : {a.firstName} {a.lastName}</option>
-                    ))}
-                  </optgroup>
-                ) : null}
-                {options.data?.agents?.filter(a => a.role?.code === 'ADMIN' || a.role?.code === 'DIRECTION').length ? (
-                  <optgroup label="👑 Direction du Programme">
-                    {options.data.agents.filter(a => a.role?.code === 'ADMIN' || a.role?.code === 'DIRECTION').map(a => (
-                      <option key={a.id} value={a.id}>Direction : {a.firstName} {a.lastName}</option>
+                {options.data?.agents?.filter(a => a.role?.code === 'AGENT').length ? (
+                  <optgroup label="Chargés de dossier">
+                    {options.data.agents.filter(a => a.role?.code === 'AGENT').map(a => (
+                      <option key={a.id} value={a.id}>{a.firstName} {a.lastName}</option>
                     ))}
                   </optgroup>
                 ) : null}

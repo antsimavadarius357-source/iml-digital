@@ -356,7 +356,8 @@ export async function getOptions() {
     prisma.user.findMany({
       where: {
         isActive: true,
-        role: { code: { in: ['AGENT', 'COACH', 'ADMIN', 'DIRECTION'] } },
+        email: { notIn: ['agent@imldigit.com', 'directeur@imldigit.com'] },
+        role: { code: { in: ['AGENT', 'COACH'] } },
       },
       orderBy: [{ role: { code: 'asc' } }, { lastName: 'asc' }],
       select: {

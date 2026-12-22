@@ -1516,7 +1516,6 @@ export default function CoachBeneficiaryDossier({
       <AddDocumentWizardModal
         isOpen={isAddDocOpen}
         onClose={() => setIsAddDocOpen(false)}
-        defaultBeneficiaryId={b.id}
         onSuccess={() => {
           setIsAddDocOpen(false);
           refetchDocs();

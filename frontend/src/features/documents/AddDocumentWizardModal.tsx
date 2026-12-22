@@ -1,4 +1,4 @@
-import { useState, useId, useEffect } from 'react';
+import { useState, useId } from 'react';
 import { createPortal } from 'react-dom';
 import { 
   X, 
@@ -16,7 +16,6 @@ interface AddDocumentModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess?: () => void;
-  defaultBeneficiaryId?: string;
 }
 
 const DEFAULT_CATEGORIES = [
@@ -34,15 +33,14 @@ const DEFAULT_CATEGORIES = [
 export default function AddDocumentWizardModal({ 
   isOpen, 
   onClose, 
-  onSuccess,
-  defaultBeneficiaryId 
+  onSuccess
 }: AddDocumentModalProps) {
   const queryClient = useQueryClient();
   const fileInputId = useId();
 
-  const [selectedBeneficiaryId, setSelectedBeneficiaryId] = useState<string>(defaultBeneficiaryId || '');
+  const [selectedBeneficiaryId, setSelectedBeneficiaryId] = useState<string>('');
   const [beneficiaryInput, setBeneficiaryInput] = useState<string>('');
-  const [fileCategory, setFileCategory] = useState<string>('Business Plan / Modèle économique');
+  const [fileCategory, setFileCategory] = useState<string>('');
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
   const [fileTitle, setFileTitle] = useState<string>('');
   const [isDragging, setIsDragging] = useState<boolean>(false);
@@ -56,23 +54,13 @@ export default function AddDocumentWizardModal({
   });
   const beneficiaries = bRes?.items || [];
 
-  // Initialiser le bénéficiaire sélectionné et le texte affiché
-  useEffect(() => {
-    if (defaultBeneficiaryId && beneficiaries.length > 0) {
-      setSelectedBeneficiaryId(defaultBeneficiaryId);
-      const b = beneficiaries.find((item: any) => item.id === defaultBeneficiaryId);
-      if (b) {
-        setBeneficiaryInput(`${b.firstName} ${b.lastName} (${b.fileNumber || 'IML'})`);
-      }
-    } else if (beneficiaries.length > 0 && !selectedBeneficiaryId) {
-      const first = beneficiaries[0];
-      setSelectedBeneficiaryId(first.id);
-      setBeneficiaryInput(`${first.firstName} ${first.lastName} (${first.fileNumber || 'IML'})`);
-    }
-  }, [defaultBeneficiaryId, beneficiaries]);
-
   const handleBeneficiaryInputChange = (val: string) => {
     setBeneficiaryInput(val);
+    if (!val.trim()) {
+      setSelectedBeneficiaryId('');
+      return;
+    }
+
     const lower = val.toLowerCase().trim();
     const found = beneficiaries.find((b: any) => {
       const full = `${b.firstName} ${b.lastName}`.toLowerCase();
@@ -87,19 +75,19 @@ export default function AddDocumentWizardModal({
 
     if (found) {
       setSelectedBeneficiaryId(found.id);
+    } else {
+      setSelectedBeneficiaryId('');
     }
   };
 
   const handleReset = () => {
+    setSelectedBeneficiaryId('');
+    setBeneficiaryInput('');
     setUploadedFile(null);
     setFileTitle('');
-    setFileCategory('Business Plan / Modèle économique');
+    setFileCategory('');
     setErrorMessage(null);
     setIsDragging(false);
-    if (!defaultBeneficiaryId && beneficiaries.length > 0) {
-      setSelectedBeneficiaryId(beneficiaries[0].id);
-      setBeneficiaryInput(`${beneficiaries[0].firstName} ${beneficiaries[0].lastName} (${beneficiaries[0].fileNumber || 'IML'})`);
-    }
   };
 
   const handleClose = () => {
@@ -404,7 +392,7 @@ export default function AddDocumentWizardModal({
             </button>
             <button
               type="submit"
-              disabled={uploadMut.isPending || !uploadedFile || !fileTitle.trim() || !selectedBeneficiaryId}
+              disabled={uploadMut.isPending || !uploadedFile || !fileTitle.trim() || !fileCategory.trim() || !selectedBeneficiaryId}
               className="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-2xs hover:shadow-sm transition-all cursor-pointer disabled:opacity-50 flex items-center gap-1.5"
             >
               {uploadMut.isPending ? (
