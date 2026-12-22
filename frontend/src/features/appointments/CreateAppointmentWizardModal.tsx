@@ -543,56 +543,54 @@ export default function CreateAppointmentWizardModal({
 
               {/* Champs spécifiques à la VISIOCONFÉRENCE : Lien direct */}
               {sessionType === 'video' && (
-                <div className="space-y-2.5 p-3.5 rounded-xl bg-orange-50/50 border border-orange-200/70 animate-in fade-in duration-150">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
-                    <label className="block text-xs font-semibold text-slate-800">
+                <div className="space-y-3 p-3.5 rounded-xl bg-slate-50/70 border border-slate-200 animate-in fade-in duration-150">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-800 mb-1.5">
                       Lien de visioconférence <span className="text-[#f06553]">*</span>
                     </label>
-                    <div className="flex items-center gap-2">
+                    <div className="flex gap-2">
+                      <input
+                        type="url"
+                        value={videoUrl}
+                        onChange={(e) => setVideoUrl(e.target.value)}
+                        placeholder="Collez un lien de visioconférence"
+                        className="w-full min-w-0 text-xs p-2.5 rounded-lg border border-slate-200 bg-white focus:outline-none focus:border-[#23c3b1] focus:ring-1 focus:ring-[#23c3b1] text-slate-800 font-mono shadow-2xs"
+                      />
                       <button
                         type="button"
-                        onClick={() => setVideoUrl(generateImlVisioUrl())}
-                        className="text-[10.5px] font-bold text-teal-800 bg-teal-100 hover:bg-teal-200 px-2 py-0.5 rounded-md border border-teal-300 transition-colors flex items-center gap-1 cursor-pointer"
-                        title="Générer un nouveau lien de salon vidéo IML Digit"
+                        onClick={() => {
+                          navigator.clipboard.writeText(videoUrl);
+                          setCopiedLink(true);
+                          setTimeout(() => setCopiedLink(false), 2000);
+                        }}
+                        className="px-3 py-2 bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 rounded-lg text-xs font-semibold shrink-0 cursor-pointer flex items-center gap-1 shadow-2xs"
+                        title="Copier le lien"
                       >
-                        <span>Nouveau lien Visio IML</span>
+                        {copiedLink ? <Check className="size-3.5 text-emerald-600" /> : <Copy className="size-3.5" />}
+                        <span>{copiedLink ? 'Copié' : 'Copier'}</span>
                       </button>
-                      <a
-                        href="https://meet.google.com/new"
-                        target="_blank"
-                        rel="noreferrer"
-                        className="text-[10.5px] font-medium text-slate-600 bg-white hover:bg-slate-100 px-2 py-0.5 rounded-md border border-slate-200 transition-colors flex items-center gap-1 cursor-pointer"
-                        title="Ouvrir Google Meet en option"
-                      >
-                        <span>Google Meet</span>
-                        <ExternalLink className="size-3" />
-                      </a>
                     </div>
                   </div>
-
-                  <div className="flex gap-2">
-                    <input
-                      type="url"
-                      value={videoUrl}
-                      onChange={(e) => setVideoUrl(e.target.value)}
-                      placeholder="https://iml-digital.vercel.app/visio/iml-... (ou lien externe)"
-                      className="w-full text-xs p-2.5 rounded-lg border border-slate-200 bg-white focus:outline-none focus:border-[#f06553] focus:ring-1 focus:ring-[#f06553] text-slate-800 font-mono shadow-2xs"
-                    />
+                  <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
-                      onClick={() => {
-                        navigator.clipboard.writeText(videoUrl);
-                        setCopiedLink(true);
-                        setTimeout(() => setCopiedLink(false), 2000);
-                      }}
-                      className="px-3 py-2 bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 rounded-lg text-xs font-semibold shrink-0 cursor-pointer flex items-center gap-1 shadow-2xs"
-                      title="Copier le lien"
+                      onClick={() => setVideoUrl(generateImlVisioUrl())}
+                      className="text-xs font-semibold text-teal-800 bg-teal-100 hover:bg-teal-200 px-3 py-2 rounded-lg border border-teal-200 transition-colors cursor-pointer"
+                      title="Générer un nouveau lien de salon vidéo IML Digit"
                     >
-                      {copiedLink ? <Check className="size-3.5 text-emerald-600" /> : <Copy className="size-3.5" />}
-                      <span>{copiedLink ? 'Copié' : 'Copier'}</span>
+                      Générer un lien IML
                     </button>
+                    <a
+                      href="https://meet.google.com/new"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-xs font-medium text-slate-700 bg-white hover:bg-slate-100 px-3 py-2 rounded-lg border border-slate-200 transition-colors flex items-center gap-1.5 cursor-pointer"
+                      title="Créer un lien avec Google Meet"
+                    >
+                      <span>Créer un lien Google Meet</span>
+                      <ExternalLink className="size-3" />
+                    </a>
                   </div>
-
                 </div>
               )}
 
