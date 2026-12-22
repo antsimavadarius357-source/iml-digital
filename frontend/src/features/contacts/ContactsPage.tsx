@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../lib/api';
+import ProfileAvatar from '../../components/common/ProfileAvatar';
 
 
 export type ContactCategory = 'Bénéficiaire' | 'Coach' | 'Partenaire' | 'Financeur' | 'Externe';
@@ -28,6 +29,7 @@ export interface ContactItem {
   company?: string;
   email: string;
   phone?: string;
+  photo?: string | null;
   category: ContactCategory;
   roleDescription?: string;
   source: 'database_beneficiary' | 'database_user' | 'partner_preset' | 'custom';
@@ -224,6 +226,7 @@ export default function ContactsPage() {
           company: displayCompany,
           email: b.email || `${displayName.toLowerCase().replace(/[^a-z0-9]/g, '.')}@contact-pme.ga`,
           phone: b.phone || '+241 07 45 88 12',
+          photo: b.photoUrl || null,
           category: 'Bénéficiaire',
           roleDescription: b.type ? `Porteur / Dirigeant (${b.type})` : 'Bénéficiaire accompagné',
           source: 'database_beneficiary',
@@ -905,14 +908,17 @@ export default function ContactsPage() {
                     {visibleColumns.name && (
                       <td className="py-2.5 px-3 font-medium text-slate-800 border-r border-slate-100">
                         <div className="flex items-center gap-2.5">
-                          <div className={`size-7 rounded-full flex items-center justify-center text-[11px] font-bold text-white shrink-0 shadow-2xs ${
+                          <ProfileAvatar
+                            src={c.photo}
+                            name={c.name}
+                            initials={c.name.slice(0, 2).toUpperCase()}
+                            className={`size-7 text-[11px] font-bold text-white shadow-2xs ${
                             c.category === 'Coach' ? 'bg-[#101f2e]' :
                             c.category === 'Bénéficiaire' ? 'bg-[#23c3b1]' :
                             c.category === 'Partenaire' ? 'bg-purple-600' :
                             c.category === 'Financeur' ? 'bg-blue-600' : 'bg-slate-600'
-                          }`}>
-                            {c.name.slice(0, 2).toUpperCase()}
-                          </div>
+                          }`}
+                          />
                           <div>
                             <span className="font-semibold text-slate-800 block">{c.name}</span>
                             {c.roleDescription && (

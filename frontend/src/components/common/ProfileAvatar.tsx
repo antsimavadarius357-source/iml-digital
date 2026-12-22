@@ -3,12 +3,13 @@ import { useState } from 'react';
 interface ProfileAvatarProps {
   src?: string | null;
   name: string;
+  initials?: string;
   className?: string;
 }
 
-export default function ProfileAvatar({ src, name, className = '' }: ProfileAvatarProps) {
+export default function ProfileAvatar({ src, name, initials, className = '' }: ProfileAvatarProps) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
-  const initials = name.trim().split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join('').toUpperCase() || '?';
+  const fallbackInitials = initials || name.trim().split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join('').toUpperCase() || '?';
 
   return (
     <div
@@ -23,7 +24,7 @@ export default function ProfileAvatar({ src, name, className = '' }: ProfileAvat
           onError={() => setFailedSrc(src)}
         />
       ) : (
-        <span aria-hidden="true">{initials}</span>
+        <span aria-hidden="true">{fallbackInitials}</span>
       )}
     </div>
   );

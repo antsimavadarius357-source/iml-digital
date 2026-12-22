@@ -60,7 +60,7 @@ const listSelect = {
       user: { select: { id: true, firstName: true, lastName: true, email: true } },
     },
   },
-  application: { select: { id: true, seqNumber: true } },
+  application: { select: { id: true, seqNumber: true, applicantData: true } },
   appointments: { select: { id: true, datetime: true, status: true }, take: 3, orderBy: { datetime: 'desc' } }
 } satisfies Prisma.BeneficiarySelect;
 
@@ -125,8 +125,27 @@ export async function listBeneficiaries(q: z.infer<typeof listBeneficiariesSchem
       photoByBeneficiary.set(photo.ownerId, `/api/v1/documents/${photo.id}/download?inline=1`);
     }
   }
+  const applicationPhotoByBeneficiary = new Map<string, string>();
+  for (const item of items) {
+    const applicantData = item.application?.applicantData;
+    const photo = applicantData && typeof applicantData === 'object' && !Array.isArray(applicantData)
+      ? applicantData.photo
+      : null;
+    if (typeof photo === 'string' && photo) {
+      applicationPhotoByBeneficiary.set(item.id, photo);
+    }
+  }
   return {
-    items: items.map(item => ({ ...withNumber(item), photoUrl: photoByBeneficiary.get(item.id) ?? null })),
+    items: items.map(item => {
+      const { application, ...beneficiary } = item;
+      return {
+        ...withNumber({
+          ...beneficiary,
+          application: application ? { id: application.id, seqNumber: application.seqNumber } : null,
+        }),
+        photoUrl: photoByBeneficiary.get(item.id) ?? applicationPhotoByBeneficiary.get(item.id) ?? null,
+      };
+    }),
     total,
     page: q.page,
     pageSize: q.pageSize,
