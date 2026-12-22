@@ -11,8 +11,7 @@ import {
   Check,
   Send,
   UserCheck,
-  Users,
-  ExternalLink
+  Users
 } from 'lucide-react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../lib/api';
@@ -570,26 +569,6 @@ export default function CreateAppointmentWizardModal({
                         <span>{copiedLink ? 'Copié' : 'Copier'}</span>
                       </button>
                     </div>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setVideoUrl(generateImlVisioUrl())}
-                      className="text-xs font-semibold text-teal-800 bg-teal-100 hover:bg-teal-200 px-3 py-2 rounded-lg border border-teal-200 transition-colors cursor-pointer"
-                      title="Générer un nouveau lien de salon vidéo IML Digit"
-                    >
-                      Générer un lien IML
-                    </button>
-                    <a
-                      href="https://meet.google.com/new"
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-xs font-medium text-slate-700 bg-white hover:bg-slate-100 px-3 py-2 rounded-lg border border-slate-200 transition-colors flex items-center gap-1.5 cursor-pointer"
-                      title="Créer un lien avec Google Meet"
-                    >
-                      <span>Créer un lien Google Meet</span>
-                      <ExternalLink className="size-3" />
-                    </a>
                   </div>
                 </div>
               )}
