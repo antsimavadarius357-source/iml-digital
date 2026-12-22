@@ -7,9 +7,6 @@ const { prismaMock, updateApplicationMock, sendMissingInfoEmailMock } = vi.hoist
       findMany: vi.fn(),
       update: vi.fn(),
     },
-    document: {
-      findMany: vi.fn(),
-    },
     auditLog: {
       create: vi.fn(),
     },
@@ -51,6 +48,7 @@ function makeApplication(overrides: Record<string, unknown> = {}) {
       title: 'Analytical Engines',
       description: 'Un projet détaillé de développement et de commercialisation.',
       sector: 'Technologie',
+      stage: 'DEMARRAGE',
       needs: ['financement'],
       documents: [{
         originalName: 'statuts.pdf',
@@ -62,10 +60,9 @@ function makeApplication(overrides: Record<string, unknown> = {}) {
   };
 }
 
-describe('Audit automatique des candidatures', () => {
+describe('Contrôle automatique de complétude des candidatures', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    prismaMock.document.findMany.mockResolvedValue([]);
     prismaMock.application.findMany.mockResolvedValue([]);
     prismaMock.application.update.mockResolvedValue({});
     prismaMock.auditLog.create.mockResolvedValue({});
@@ -73,42 +70,56 @@ describe('Audit automatique des candidatures', () => {
     sendMissingInfoEmailMock.mockResolvedValue({ success: true, simulated: false });
   });
 
-  it('admet automatiquement un dossier conforme sans session utilisateur', async () => {
+  it('ne transforme pas une candidature complète en admission automatique', async () => {
     prismaMock.application.findUnique.mockResolvedValue(makeApplication());
 
-    const result = await auditApplicationWithAi('application-id', null, { autoApprove: true });
+    const result = await auditApplicationWithAi('application-id', null);
 
-    expect(result.approved).toBe(true);
-    expect(result.newStatus).toBe('ACCEPTEE');
-    expect(updateApplicationMock).toHaveBeenCalledWith(
-      'application-id',
-      expect.objectContaining({ status: 'ACCEPTEE' }),
-      undefined,
-      undefined,
-    );
+    expect(result.approved).toBe(false);
+    expect(result.autoApproveEligible).toBe(false);
+    expect(result.verdict).toBe('A_EVALUER');
+    expect(result.newStatus).toBe('EN_COURS_EXAMEN');
+    expect(updateApplicationMock).not.toHaveBeenCalled();
     expect(sendMissingInfoEmailMock).not.toHaveBeenCalled();
   });
 
-  it('demande les pièces manquantes par e-mail au lieu d’admettre le dossier', async () => {
+  it('demande par e-mail les réponses obligatoires manquantes dans la candidature', async () => {
     prismaMock.application.findUnique.mockResolvedValue(makeApplication({
       projectData: {
         title: 'Analytical Engines',
-        description: 'Un projet détaillé de développement et de commercialisation.',
+        description: '',
         sector: 'Technologie',
+        stage: 'DEMARRAGE',
         needs: ['financement'],
         documents: [],
       },
     }));
 
-    const result = await auditApplicationWithAi('application-id', null, { autoApprove: true });
+    const result = await auditApplicationWithAi('application-id', null);
 
     expect(result.approved).toBe(false);
     expect(result.verdict).toBe('A_COMPLETER');
     expect(result.newStatus).toBe('EN_COURS_EXAMEN');
     expect(sendMissingInfoEmailMock).toHaveBeenCalledWith(expect.objectContaining({
       recipientEmail: 'ada@example.org',
-      missingItems: expect.arrayContaining([expect.stringContaining('Pièces justificatives jointes')]),
+      missingItems: expect.arrayContaining([expect.stringContaining('Présentation des activités et défis')]),
     }));
     expect(updateApplicationMock).not.toHaveBeenCalled();
+  });
+
+  it('n’évalue pas l’identité ni les coordonnées comme critères de candidature', async () => {
+    prismaMock.application.findUnique.mockResolvedValue(makeApplication({
+      applicantData: {
+        structureType: 'PME',
+        companyName: 'Analytical Engines',
+      },
+    }));
+
+    const result = await auditApplicationWithAi('application-id', null);
+
+    expect(result.verdict).toBe('A_EVALUER');
+    expect(result.checks.map((check) => check.id)).not.toContain('identity_name');
+    expect(result.checks.map((check) => check.id)).not.toContain('contact_valid');
+    expect(sendMissingInfoEmailMock).not.toHaveBeenCalled();
   });
 });

@@ -81,7 +81,7 @@ applicationsRouter.post('/submit', async (req, res, next) => {
     const app = await createApplication(data, req.ip);
     res.status(201).json({ application: app });
     void auditApplicationAutomatically(app.id, req.ip).catch((error) => {
-      logger.error({ err: error, applicationId: app.id }, 'Échec de l’analyse IA après soumission');
+      logger.error({ err: error, applicationId: app.id }, 'Échec du contrôle de complétude après soumission');
     });
   } catch (e) { next(e); }
 });
@@ -95,7 +95,7 @@ applicationsRouter.get('/public/track', async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
-// Route publique : ajouter une pièce justificative complémentaire au dossier
+// Route publique : ajouter une pièce justificative complémentaire à la candidature
 applicationsRouter.post('/public/add-document', async (req, res, next) => {
   try {
     const q = String(req.body?.q || req.body?.code || '');
@@ -105,9 +105,6 @@ applicationsRouter.post('/public/add-document', async (req, res, next) => {
     }
     const result = await addDocumentPublic(q, attachment);
     res.status(201).json(result);
-    void auditApplicationAutomatically(result.applicationId, req.ip).catch((error) => {
-      logger.error({ err: error, applicationId: result.applicationId }, 'Échec de la réanalyse IA après ajout de document');
-    });
   } catch (e) { next(e); }
 });
 
@@ -165,23 +162,21 @@ applicationsRouter.get('/:id', async (req, res, next) => {
 applicationsRouter.post('/ai-audit-pending', async (req, res, next) => {
   try {
     if (!['ADMIN', 'AGENT', 'DIRECTION'].includes(req.auth!.role)) {
-      throw new AppError(403, 'L’audit IA des candidatures est réservé aux agents et administrateurs IML.', 'INTERDIT');
+      throw new AppError(403, 'Le contrôle des candidatures est réservé aux agents et administrateurs IML.', 'INTERDIT');
     }
-    const autoApprove = req.body?.autoApprove !== false;
-    res.json(await auditPendingApplicationsWithAi(req.auth!, { autoApprove, ip: req.ip }));
+    res.json(await auditPendingApplicationsWithAi(req.auth!, { ip: req.ip }));
   } catch (e) { next(e); }
 });
 
 applicationsRouter.post('/:id/ai-audit', async (req, res, next) => {
   try {
     if (!['ADMIN', 'AGENT', 'DIRECTION'].includes(req.auth!.role)) {
-      throw new AppError(403, 'L’audit IA des candidatures est réservé aux agents et administrateurs IML.', 'INTERDIT');
+      throw new AppError(403, 'Le contrôle des candidatures est réservé aux agents et administrateurs IML.', 'INTERDIT');
     }
     const id = idParam.parse(req.params.id);
-    const autoApprove = Boolean(req.body?.autoApprove);
     const forceApprove = Boolean(req.body?.forceApprove);
     res.json({
-      audit: await auditApplicationWithAi(id, req.auth!, { autoApprove, forceApprove, ip: req.ip }),
+      audit: await auditApplicationWithAi(id, req.auth!, { forceApprove, ip: req.ip }),
     });
   } catch (e) { next(e); }
 });
@@ -194,9 +189,14 @@ applicationsRouter.patch('/:id', async (req, res, next) => {
     const data = updateApplicationSchema.parse(req.body);
     const application = await updateApplication(idParam.parse(req.params.id), data, req.auth!, req.ip);
     res.json({ application });
-    if (data.applicantData || data.projectData || data.status === 'SOUMISE') {
+    const applicationAnswersChanged = Boolean(
+      data.projectData
+      || (data.applicantData && ('structureType' in data.applicantData || 'companyName' in data.applicantData))
+      || data.status === 'SOUMISE',
+    );
+    if (applicationAnswersChanged) {
       void auditApplicationAutomatically(application.id, req.ip).catch((error) => {
-        logger.error({ err: error, applicationId: application.id }, 'Échec de la réanalyse IA après modification du dossier');
+        logger.error({ err: error, applicationId: application.id }, 'Échec du contrôle de complétude de la candidature');
       });
     }
   } catch (e) { next(e); }
