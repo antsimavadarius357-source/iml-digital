@@ -86,6 +86,7 @@ export default function BeneficiaryDossierModal({
     downloadUrl?: string;
     message?: string;
   } | null>(null);
+  const [previewVersion, setPreviewVersion] = useState(0);
 
   // Cache frontend : évite de re-fetcher un document déjà consulté dans la même session modale
   const previewCacheRef = useRef<Map<string, typeof previewData>>(new Map());
@@ -137,7 +138,7 @@ export default function BeneficiaryDossierModal({
             const missingData = {
               previewType: 'unsupported' as const,
               title: activeDoc.title,
-              message: "Le fichier physique de ce PDF a été déposé avant la synchronisation cloud et a été réinitialisé lors du redémarrage serveur. Utilisez le bouton ci-dessus pour le réimporter.",
+              message: "Ce fichier n'est pas disponible actuellement. Vous pouvez replacer sa copie pour restaurer l'aperçu.",
               downloadUrl: `/api/v1/documents/${docId}/download`
             };
             if (isMounted) {
@@ -254,10 +255,9 @@ export default function BeneficiaryDossierModal({
     return () => {
       isMounted = false;
     };
-  }, [activeDoc]);
+  }, [activeDoc, previewVersion]);
 
-  // État de réimportation/remplacement de fichier
-  const [isReuploading, setIsReuploading] = useState(false);
+  // Sélecteur utilisé uniquement pour restaurer ponctuellement une copie manquante.
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Télécharger le document actif
@@ -290,8 +290,6 @@ export default function BeneficiaryDossierModal({
   const handleReuploadFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    setIsReuploading(true);
-
     try {
       const fd = new FormData();
       fd.append('file', file);
@@ -310,19 +308,12 @@ export default function BeneficiaryDossierModal({
       // Nettoyer le cache d'aperçu pour régénérer la vue
       previewCacheRef.current.delete(activeDoc.id);
       if (onRefreshDocs) onRefreshDocs();
-
-      // Relancer l'affichage
+      setPreviewData(null);
       setIsLoadingPreview(true);
-      const currentId = activeDoc.id;
-      setSelectedDocId('');
-      setTimeout(() => {
-        setSelectedDocId(currentId);
-        setIsLoadingPreview(false);
-      }, 300);
+      setPreviewVersion((version) => version + 1);
     } catch (err: any) {
       alert(err?.message || "Erreur lors du remplacement du document");
     } finally {
-      setIsReuploading(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
     }
   };
@@ -664,27 +655,6 @@ export default function BeneficiaryDossierModal({
                   </div>
                 )}
 
-                {/* Bouton Remplacer / Réimporter (Stockage persistant Supabase) */}
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  disabled={isReuploading}
-                  className="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-bold text-xs flex items-center gap-1.5 transition-colors shadow-2xs cursor-pointer disabled:opacity-50"
-                  title="Téléverser à nouveau le fichier original sur le stockage permanent"
-                >
-                  {isReuploading ? (
-                    <>
-                      <Loader2 className="size-3.5 animate-spin text-indigo-600" />
-                      <span>Importation...</span>
-                    </>
-                  ) : (
-                    <>
-                      <UploadCloud className="size-3.5 text-indigo-600" />
-                      <span>Remplacer / Réimporter</span>
-                    </>
-                  )}
-                </button>
-
                 {/* Télécharger */}
                 <button
                   type="button"
@@ -736,14 +706,6 @@ export default function BeneficiaryDossierModal({
                       <FileText className="size-3.5 text-rose-600" />
                       <span>Visionneuse PDF sécurisée IML</span>
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => fileInputRef.current?.click()}
-                      className="text-indigo-600 hover:text-indigo-800 font-semibold flex items-center gap-1 text-[11px] cursor-pointer"
-                    >
-                      <UploadCloud className="size-3" />
-                      <span>Erreur d'affichage ou fichier absent ? Cliquez ici pour réimporter ce PDF</span>
-                    </button>
                   </div>
                   <iframe
                     src={previewData.url}
@@ -782,7 +744,7 @@ export default function BeneficiaryDossierModal({
                   </div>
 
                   <p className="text-xs text-slate-600 bg-slate-50 p-3 rounded-lg border border-slate-200/80">
-                    Ce fichier est référencé dans le dossier du bénéficiaire. Si le serveur a redémarré avant la sauvegarde cloud, vous pouvez réimporter le fichier d'origine directement en un clic.
+                    Ce fichier n’est pas disponible actuellement. Sélectionnez sa copie originale une fois pour la restaurer durablement.
                   </p>
 
                   <div className="flex items-center justify-center gap-3 pt-2 flex-wrap">
@@ -792,7 +754,7 @@ export default function BeneficiaryDossierModal({
                       className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs flex items-center gap-2 shadow-xs transition-colors cursor-pointer"
                     >
                       <UploadCloud className="size-4" />
-                      <span>Réimporter / Remplacer le fichier</span>
+                      <span>Restaurer la copie du fichier</span>
                     </button>
                     <button
                       type="button"

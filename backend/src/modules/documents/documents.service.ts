@@ -12,7 +12,9 @@ import {
   uploadToCloudStorage,
   ensureLocalFile,
   deleteFromCloudStorage,
+  isCloudStorageEnabled,
 } from '../../services/storage.service';
+import { isProduction } from '../../config/env';
 
 export const UPLOAD_DIR = process.env.UPLOAD_DIR || path.resolve(process.cwd(), 'uploads');
 if (!nodeFs.existsSync(UPLOAD_DIR)) {
@@ -87,6 +89,18 @@ export async function listDocuments(auth: AuthContext, ownerId?: string) {
 
 export async function uploadDocument(data: z.infer<typeof documentUploadSchema>, file: UploadedFile, auth: AuthContext) {
   if (data.ownerType === 'BENEFICIARY') await assertBeneficiaryAccess(data.ownerId, auth);
+  const localFilePath = path.join(UPLOAD_DIR, file.filename);
+  try {
+    const buffer = await fs.readFile(localFilePath);
+    const cloudKey = await uploadToCloudStorage(file.filename, buffer, file.mimetype);
+    if (isProduction && !cloudKey) {
+      throw new AppError(503, 'Le stockage permanent est indisponible. Le document n’a pas été enregistré.', 'STOCKAGE_INDISPONIBLE');
+    }
+  } catch (err) {
+    await fs.unlink(localFilePath).catch(() => undefined);
+    throw err;
+  }
+
   const doc = await prisma.document.create({
     data: {
       ...data,
@@ -99,17 +113,6 @@ export async function uploadDocument(data: z.infer<typeof documentUploadSchema>,
   });
   if (data.ownerType === 'BENEFICIARY') {
     await prisma.beneficiary.update({ where: { id: data.ownerId }, data: { lastActivityAt: new Date() } });
-  }
-
-  // Sauvegarde persistante dans Supabase Storage (arrière-plan sans bloquer l'utilisateur)
-  try {
-    const localFilePath = path.join(UPLOAD_DIR, file.filename);
-    const buffer = await fs.readFile(localFilePath);
-    uploadToCloudStorage(file.filename, buffer, file.mimetype).catch((err) => {
-      console.warn('[STORAGE] Erreur upload cloud background :', err);
-    });
-  } catch (err) {
-    console.warn('[STORAGE] Erreur lecture fichier local pour sync cloud :', err);
   }
 
   return doc;
@@ -126,34 +129,37 @@ export async function reuploadDocumentFile(id: string, file: UploadedFile, auth:
     throw new AppError(403, 'Seul l’administrateur, la direction ou l’auteur peut remplacer ce document', 'INTERDIT');
   }
 
-  // Nettoyage de l'ancien fichier local et distant
-  if (existing.filePath) {
-    await fs.unlink(path.join(UPLOAD_DIR, path.basename(existing.filePath))).catch(() => undefined);
-    await deleteFromCloudStorage(existing.filePath).catch(() => undefined);
+  const localFilePath = path.join(UPLOAD_DIR, file.filename);
+  const buffer = await fs.readFile(localFilePath);
+  const cloudKey = await uploadToCloudStorage(file.filename, buffer, file.mimetype);
+  if ((isProduction || isCloudStorageEnabled()) && !cloudKey) {
+    await fs.unlink(localFilePath).catch(() => undefined);
+    throw new AppError(503, 'La copie permanente du document n’a pas pu être enregistrée. Réessayez plus tard.', 'STOCKAGE_INDISPONIBLE');
   }
 
   // Mise à jour de la fiche du document
-  const updated = await prisma.document.update({
-    where: { id },
-    data: {
-      filePath: file.filename,
-      fileName: file.originalname,
-      mimeType: file.mimetype,
-      sizeBytes: file.size,
-      uploadedById: auth.userId,
-    },
-  });
-
-  // Sauvegarde persistante dans Supabase Storage
   try {
-    const localFilePath = path.join(UPLOAD_DIR, file.filename);
-    const buffer = await fs.readFile(localFilePath);
-    await uploadToCloudStorage(file.filename, buffer, file.mimetype);
-  } catch (err) {
-    console.warn('[STORAGE] Erreur upload cloud lors du remplacement :', err);
-  }
+    const updated = await prisma.document.update({
+      where: { id },
+      data: {
+        filePath: file.filename,
+        fileName: file.originalname,
+        mimeType: file.mimetype,
+        sizeBytes: file.size,
+        uploadedById: auth.userId,
+      },
+    });
 
-  return updated;
+    if (existing.filePath && existing.filePath !== file.filename) {
+      await fs.unlink(path.join(UPLOAD_DIR, path.basename(existing.filePath))).catch(() => undefined);
+      await deleteFromCloudStorage(existing.filePath);
+    }
+    return updated;
+  } catch (err) {
+    await fs.unlink(localFilePath).catch(() => undefined);
+    await deleteFromCloudStorage(file.filename);
+    throw err;
+  }
 }
 
 export async function updateDocumentStatus(id: string, data: z.infer<typeof documentStatusSchema>, auth: AuthContext) {

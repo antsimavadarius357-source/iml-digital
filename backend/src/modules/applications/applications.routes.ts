@@ -4,6 +4,7 @@ import path from 'path';
 import fs from 'fs';
 import { requireAuth, requirePermission } from '../../middleware/auth';
 import { AppError } from '../../middleware/error';
+import { isProduction } from '../../config/env';
 import { createApplicationSchema, idParam, listApplicationsSchema, updateApplicationSchema } from './applications.schemas';
 import { createApplication, getApplication, listApplications, updateApplication, trackApplicationPublic, resendDossierSummaryEmail, addDocumentPublic } from './applications.service';
 import { uploadToCloudStorage, ensureLocalFile } from '../../services/storage.service';
@@ -52,13 +53,30 @@ applicationsRouter.post('/public/attachments', (req, res) => {
       return res.status(400).json({ error: { code: 'FICHIER_MANQUANT', message: 'Aucun fichier reçu.' } });
     }
 
-    // Sauvegarde vers Supabase Storage en tâche de fond
     try {
       const localFilePath = path.join(UPLOAD_DIR, req.file.filename);
       const buffer = await fs.promises.readFile(localFilePath);
-      uploadToCloudStorage(req.file.filename, buffer, req.file.mimetype).catch(() => undefined);
-    } catch {
-      // Ignorer si lecture échoue
+      const cloudKey = await uploadToCloudStorage(req.file.filename, buffer, req.file.mimetype);
+      if (isProduction && !cloudKey) {
+        await fs.promises.unlink(localFilePath).catch(() => undefined);
+        return res.status(503).json({
+          error: {
+            code: 'STOCKAGE_INDISPONIBLE',
+            message: 'Le stockage permanent est indisponible. Le document n’a pas été enregistré. Réessayez plus tard.',
+          },
+        });
+      }
+    } catch (err) {
+      console.warn('[STORAGE] Impossible de synchroniser la pièce de candidature :', err);
+      if (isProduction) {
+        await fs.promises.unlink(path.join(UPLOAD_DIR, req.file.filename)).catch(() => undefined);
+        return res.status(503).json({
+          error: {
+            code: 'STOCKAGE_INDISPONIBLE',
+            message: 'La copie permanente du document n’a pas pu être enregistrée. Réessayez plus tard.',
+          },
+        });
+      }
     }
 
     res.status(201).json({
