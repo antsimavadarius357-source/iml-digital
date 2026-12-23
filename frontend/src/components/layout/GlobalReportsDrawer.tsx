@@ -137,8 +137,8 @@ export default function GlobalReportsDrawer({
                     onClick={() => {
                       if (isUnread) onMarkNoteRead(n.id);
                     }}
-                    className={`rounded-xl border p-3.5 space-y-2.5 bg-white shadow-2xs transition-colors ${
-                      isUnread ? 'border-[#23c3b1] ring-1 ring-[#23c3b1]/20 cursor-pointer' : 'border-slate-200'
+                    className={`rounded-xl border-2 p-3.5 space-y-2.5 bg-white shadow-sm transition-colors ${
+                      isUnread ? 'border-[#23c3b1] ring-2 ring-[#23c3b1]/15 cursor-pointer' : 'border-slate-300'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
@@ -173,12 +173,12 @@ export default function GlobalReportsDrawer({
                       </div>
                     </div>
 
-                    <div className="text-xs text-slate-700 bg-slate-50 border border-slate-200/80 rounded-lg p-2.5 whitespace-pre-line leading-relaxed">
+                    <div className="text-xs text-slate-700 bg-slate-50 border border-slate-300 rounded-lg p-2.5 whitespace-pre-line leading-relaxed">
                       {n.content}
                     </div>
 
                     {n.nextSteps && (
-                      <div className="text-[11px] bg-teal-50/70 border border-teal-100 rounded-lg p-2.5 text-teal-950">
+                      <div className="text-[11px] bg-teal-50 border border-teal-200 rounded-lg p-2.5 text-teal-950">
                         <span className="font-bold block text-teal-900 mb-0.5">Suites &amp; engagements :</span>
                         <span>{n.nextSteps}</span>
                       </div>
@@ -216,8 +216,8 @@ export default function GlobalReportsDrawer({
                   onClick={() => {
                     if (isApptUnread) onMarkAppointmentRead?.(appt.id);
                   }}
-                  className={`rounded-xl border bg-white p-3.5 space-y-2 shadow-2xs transition-colors ${
-                    isApptUnread ? 'border-[#23c3b1]/60 ring-1 ring-[#23c3b1]/15 cursor-pointer' : 'border-slate-200'
+                  className={`rounded-xl border-2 bg-white p-3.5 space-y-2 shadow-sm transition-colors ${
+                    isApptUnread ? 'border-[#23c3b1] ring-2 ring-[#23c3b1]/15 cursor-pointer' : 'border-slate-300'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
@@ -241,7 +241,7 @@ export default function GlobalReportsDrawer({
                     <span>Coach référent : <strong>{coachName}</strong></span>
                   </div>
 
-                  <div className="text-[11px] text-slate-600 flex items-start gap-1.5 bg-slate-50 border border-slate-200/70 rounded-lg p-2">
+                  <div className="text-[11px] text-slate-600 flex items-start gap-1.5 bg-slate-50 border border-slate-300 rounded-lg p-2">
                     {isVideo ? (
                       <Video className="size-3.5 text-indigo-500 shrink-0 mt-0.5" />
                     ) : (
