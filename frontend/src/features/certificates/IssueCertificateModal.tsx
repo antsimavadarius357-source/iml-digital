@@ -533,20 +533,10 @@ export default function IssueCertificateModal({
                ONGLET 2 : APERÇU DU CERTIFICAT EN DIRECT AVEC DÉCOR ROYAL
                =================================================================== */
             <div className="space-y-4">
-              <div className="flex items-center justify-between pb-1 flex-wrap gap-2">
+              <div className="flex items-center pb-1 flex-wrap gap-2">
                 <div className="text-xs text-slate-600 flex items-center gap-1.5">
                   <Sparkles className="size-4 text-amber-500" />
                   <span>Aperçu en temps réel du diplôme haute résolution</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={handlePrint}
-                    className="px-3.5 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 text-xs font-bold flex items-center gap-1.5 transition-all shadow-2xs cursor-pointer"
-                  >
-                    <Printer className="size-3.5 text-slate-500" />
-                    <span>Imprimer / PDF</span>
-                  </button>
                 </div>
               </div>
 
