@@ -681,12 +681,12 @@ export default function BeneficiaryDetailPage() {
           2. CARTE EN-TÊTE DU DOSSIER BÉNÉFICIAIRE (Conforme exactement à la capture)
          ========================================================================= */}
       <div className="bg-white rounded-md border border-slate-200 overflow-hidden shadow-2xs">
-        <div className="flex flex-col lg:flex-row items-stretch">
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.55fr)_minmax(220px,0.9fr)_minmax(260px,1fr)] items-stretch">
           
           {/* Bloc Gauche : Drapeau, 5 boutons corail d'action, Avatar & Nom */}
-          <div className="p-4 sm:p-5 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-slate-200 min-w-[280px]">
+          <div className="p-4 sm:p-5 flex flex-col gap-4 border-b lg:border-b-0 lg:border-r border-slate-200 min-w-0">
             {/* Rangée des boutons d'action (Masqués pour la Direction qui est en lecture seule) */}
-            <div className="flex items-center gap-1.5 mb-4">
+            <div className="flex items-center gap-1.5">
               {!isDirection && (
                 <>
                   {/* 1. Bouton Crayon (Modifier) */}
@@ -805,86 +805,71 @@ export default function BeneficiaryDetailPage() {
             </div>
           </div>
 
-          {/* Bloc Milieu : Grille 2x2 des informations de suivi & statut */}
-          <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 text-xs">
-            
-            {/* Colonne 1 : Coach en haut / Groupe en bas */}
-            <div className="flex flex-col justify-between divide-y divide-slate-200">
-              {/* Case Coach */}
-              <div className="p-4 space-y-1.5 flex-1">
-                <div className="flex items-center justify-between gap-1 flex-wrap">
-                  <span className="text-slate-500 text-xs">Coach référent :</span>
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      disabled={isSendingCoachEmail}
-                      onClick={handleSendEmailToCoach}
-                      className="px-2 py-0.5 rounded bg-teal-50 hover:bg-teal-100 text-[#178578] border border-teal-200 text-[10px] font-medium flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
-                      title="Envoyer le dossier complet de cadrage par e-mail au coach"
-                    >
-                      <Mail className="size-2.5" />
-                      <span>{isSendingCoachEmail ? 'Envoi...' : 'E-mail'}</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleSendWhatsAppToCoach}
-                      className="px-2 py-0.5 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[10px] font-medium flex items-center gap-1 transition-colors cursor-pointer"
-                      title="Partager le résumé de mission par WhatsApp"
-                    >
-                      <span>WhatsApp</span>
-                    </button>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="size-6 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-600 shrink-0">
-                    <Award className="size-3.5 text-slate-700" />
-                  </div>
-                  <span className="font-semibold text-slate-800 text-xs tracking-wide">
-                    {coachName}
-                  </span>
-                </div>
-              </div>
-
-              {/* Case Groupe */}
-              {b.program?.name && (
-                <div className="p-4 flex-1 flex items-center">
-                  <span className="text-slate-600 text-xs">Groupe : {b.program.name}</span>
-                </div>
-              )}
-            </div>
-
-            {/* Colonne 2 : Prise de rendez-vous en haut / Portail en bas */}
-            <div className="flex flex-col justify-between divide-y divide-slate-200">
-              {/* Case Prise de rendez-vous + Bouton Activer */}
-              <div className="p-4 flex items-center justify-between gap-3 flex-1">
-                <div className="flex items-center gap-2.5">
-                  <div className="relative">
-                    <Calendar className="size-4 text-slate-600" />
-                    <span className={`size-2 rounded-full absolute -top-0.5 -right-0.5 ${bookingEnabled ? 'bg-emerald-500' : 'bg-rose-500'}`}></span>
-                  </div>
-                  <span className="text-slate-700 text-xs">
-                    Prise de rendez-vous {bookingEnabled ? 'activée' : 'désactivée'}
-                  </span>
-                </div>
+          {/* Bloc Coach */}
+          <div className="p-4 sm:p-5 flex flex-col justify-center gap-3 border-b lg:border-b-0 lg:border-r border-slate-200 min-w-0">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <span className="text-slate-500 text-xs font-medium">Coach référent</span>
+              <div className="flex items-center gap-1.5">
                 <button
                   type="button"
-                  onClick={handleToggleBooking}
-                  className="px-2.5 py-1 rounded bg-[#f06553] hover:bg-[#e05341] text-white text-[11px] font-medium shadow-2xs transition-colors cursor-pointer shrink-0"
+                  disabled={isSendingCoachEmail}
+                  onClick={handleSendEmailToCoach}
+                  className="px-2 py-1 rounded bg-teal-50 hover:bg-teal-100 text-[#178578] border border-teal-200 text-[10px] font-medium flex items-center gap-1 transition-colors cursor-pointer disabled:opacity-50"
+                  title="Envoyer le dossier complet de cadrage par e-mail au coach"
                 >
-                  {bookingEnabled ? 'Désactiver' : 'Activer'}
+                  <Mail className="size-2.5" />
+                  <span>{isSendingCoachEmail ? 'Envoi...' : 'E-mail'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSendWhatsAppToCoach}
+                  className="px-2 py-1 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[10px] font-medium flex items-center gap-1 transition-colors cursor-pointer"
+                  title="Partager le résumé de mission par WhatsApp"
+                >
+                  <span>WhatsApp</span>
                 </button>
               </div>
-
-              {/* Case Portail bénéficiaire activé */}
-              <div className="p-4 flex items-center gap-2.5 flex-1">
-                <div className="size-6 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-600 shrink-0">
-                  <User className="size-3.5" />
-                </div>
-                <span className="size-2 rounded-full bg-emerald-500 shrink-0"></span>
-                <span className="text-slate-700 text-xs">Portail bénéficiaire activé</span>
-              </div>
             </div>
+            <div className="flex items-center gap-2">
+              <div className="size-8 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-600 shrink-0">
+                <Award className="size-4 text-slate-700" />
+              </div>
+              <span className="font-semibold text-slate-800 text-sm tracking-tight break-words">
+                {coachName}
+              </span>
+            </div>
+            {b.program?.name && (
+              <span className="text-[11px] text-slate-500">Groupe : {b.program.name}</span>
+            )}
+          </div>
 
+          {/* Bloc des accès et de la prise de rendez-vous */}
+          <div className="p-4 sm:p-5 flex flex-col justify-center gap-4 min-w-0">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="relative shrink-0">
+                  <Calendar className="size-4 text-slate-600" />
+                  <span className={`size-2 rounded-full absolute -top-0.5 -right-0.5 ${bookingEnabled ? 'bg-emerald-500' : 'bg-rose-500'}`}></span>
+                </div>
+                <span className="text-slate-700 text-xs">
+                  Prise de rendez-vous {bookingEnabled ? 'activée' : 'désactivée'}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={handleToggleBooking}
+                className="px-2.5 py-1 rounded bg-[#f06553] hover:bg-[#e05341] text-white text-[11px] font-medium shadow-2xs transition-colors cursor-pointer shrink-0"
+              >
+                {bookingEnabled ? 'Désactiver' : 'Activer'}
+              </button>
+            </div>
+            <div className="flex items-center gap-2.5 border-t border-slate-100 pt-4">
+              <div className="size-7 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-600 shrink-0">
+                <User className="size-3.5" />
+              </div>
+              <span className="size-2 rounded-full bg-emerald-500 shrink-0"></span>
+              <span className="text-slate-700 text-xs">Portail bénéficiaire activé</span>
+            </div>
           </div>
 
         </div>
