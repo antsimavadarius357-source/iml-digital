@@ -91,13 +91,13 @@ export async function uploadDocument(data: z.infer<typeof documentUploadSchema>,
   if (data.ownerType === 'BENEFICIARY') await assertBeneficiaryAccess(data.ownerId, auth);
   const localFilePath = path.join(UPLOAD_DIR, file.filename);
   try {
-    const buffer = await fs.readFile(localFilePath);
-    const cloudKey = await uploadToCloudStorage(file.filename, buffer, file.mimetype);
-    if (isCloudStorageEnabled() && !cloudKey) {
+    if (isProduction && !isCloudStorageEnabled()) {
       throw new AppError(503, 'Le stockage permanent est indisponible. Le document n’a pas été enregistré.', 'STOCKAGE_INDISPONIBLE');
     }
-    if (isProduction && !isCloudStorageEnabled()) {
-      console.warn('[STORAGE] Supabase Storage non configuré : le document est enregistré uniquement sur le disque du serveur.');
+    const buffer = await fs.readFile(localFilePath);
+    const cloudKey = await uploadToCloudStorage(file.filename, buffer, file.mimetype);
+    if (!cloudKey && isProduction) {
+      throw new AppError(503, 'Le stockage permanent est indisponible. Le document n’a pas été enregistré.', 'STOCKAGE_INDISPONIBLE');
     }
   } catch (err) {
     await fs.unlink(localFilePath).catch(() => undefined);
@@ -133,14 +133,15 @@ export async function reuploadDocumentFile(id: string, file: UploadedFile, auth:
   }
 
   const localFilePath = path.join(UPLOAD_DIR, file.filename);
-  const buffer = await fs.readFile(localFilePath);
-  const cloudKey = await uploadToCloudStorage(file.filename, buffer, file.mimetype);
-  if (isCloudStorageEnabled() && !cloudKey) {
+  if (isProduction && !isCloudStorageEnabled()) {
     await fs.unlink(localFilePath).catch(() => undefined);
     throw new AppError(503, 'La copie permanente du document n’a pas pu être enregistrée. Réessayez plus tard.', 'STOCKAGE_INDISPONIBLE');
   }
-  if (isProduction && !isCloudStorageEnabled()) {
-    console.warn('[STORAGE] Supabase Storage non configuré : le document remplacé reste uniquement sur le disque du serveur.');
+  const buffer = await fs.readFile(localFilePath);
+  const cloudKey = await uploadToCloudStorage(file.filename, buffer, file.mimetype);
+  if (!cloudKey && isProduction) {
+    await fs.unlink(localFilePath).catch(() => undefined);
+    throw new AppError(503, 'La copie permanente du document n’a pas pu être enregistrée. Réessayez plus tard.', 'STOCKAGE_INDISPONIBLE');
   }
 
   // Mise à jour de la fiche du document

@@ -1527,19 +1527,19 @@ export default function CoachBeneficiaryDossier({
           MODALE : VISIONNEUSE DE DOCUMENT EN LIGNE (Word docx, PDF, Image, etc.)
          ========================================================================= */}
       {previewDoc && typeof document !== 'undefined' && createPortal(
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-4xl overflow-hidden flex flex-col max-h-[90vh] animate-in zoom-in-95 duration-150">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-2 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-150">
+          <div className="bg-white rounded-2xl shadow-2xl border border-slate-300 w-full max-w-4xl overflow-hidden flex flex-col max-h-[calc(100dvh-1rem)] sm:max-h-[90vh] animate-in zoom-in-95 duration-150">
             {/* Header */}
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-slate-50">
-              <div className="flex items-center gap-3">
+            <div className="flex items-center justify-between gap-2 px-4 py-3 sm:px-6 sm:py-4 border-b border-slate-300 bg-slate-100">
+              <div className="flex items-center gap-3 min-w-0 flex-1">
                 <div className="size-9 rounded-xl bg-teal-50 border border-teal-200 text-[#178578] flex items-center justify-center shrink-0">
                   <FileText className="size-5" />
                 </div>
-                <div>
+                <div className="min-w-0 flex-1">
                   <h3 className="text-sm font-bold text-slate-900 truncate max-w-md" title={previewDoc.title}>
                     {previewDoc.title}
                   </h3>
-                  <p className="text-[11px] text-slate-500">
+                  <p className="text-[11px] text-slate-600 truncate">
                     Aperçu en ligne du document officiel de l'incubateur
                   </p>
                 </div>
@@ -1550,14 +1550,14 @@ export default function CoachBeneficiaryDossier({
                   setPreviewDoc(null);
                   setPreviewData(null);
                 }}
-                className="size-8 rounded-lg hover:bg-slate-200 flex items-center justify-center text-slate-500 transition-colors cursor-pointer"
+                className="size-8 rounded-lg hover:bg-slate-200 flex items-center justify-center text-slate-600 transition-colors cursor-pointer shrink-0"
               >
                 <X className="size-4" />
               </button>
             </div>
 
             {/* Corps de l'aperçu */}
-            <div className="p-6 flex-1 overflow-y-auto bg-slate-100/50">
+            <div className="p-3 sm:p-6 flex-1 min-h-0 overflow-y-auto bg-slate-100">
               {isLoadingPreview ? (
                 <div className="py-20 flex flex-col items-center justify-center text-slate-500 gap-3">
                   <Loader2 className="size-8 animate-spin text-[#23c3b1]" />
@@ -1589,7 +1589,7 @@ export default function CoachBeneficiaryDossier({
                   {previewData.content}
                 </pre>
               ) : (
-                <div className="p-12 text-center max-w-md mx-auto space-y-3 bg-white rounded-xl border border-slate-200">
+                <div className="p-6 sm:p-12 text-center max-w-md mx-auto space-y-3 bg-white rounded-xl border border-slate-300 shadow-sm">
                   <FileText className="size-10 text-slate-400 mx-auto" />
                   <h4 className="text-sm font-bold text-slate-800">Format non prévisualisable en ligne</h4>
                   <p className="text-xs text-slate-500">
@@ -1600,15 +1600,15 @@ export default function CoachBeneficiaryDossier({
             </div>
 
             {/* Footer */}
-            <div className="flex items-center justify-between px-6 py-3 border-t border-slate-200 bg-slate-50">
-              <span className="text-[11px] text-slate-500">
+            <div className="flex flex-col gap-3 px-4 py-3 border-t border-slate-300 bg-slate-100 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+              <span className="text-[11px] text-slate-600 text-center sm:text-left">
                 Incubateur Multisectoriel de Libreville — Espace documentaire
               </span>
-              <div className="flex items-center gap-2">
+              <div className="grid grid-cols-1 gap-2 w-full sm:flex sm:w-auto">
                 <a
                   href={previewData?.downloadUrl || `/api/v1/documents/${previewDoc.id}/download`}
                   download
-                  className="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold transition-colors flex items-center gap-1.5 shadow-2xs"
+                  className="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold transition-colors flex items-center justify-center gap-1.5 shadow-2xs whitespace-nowrap"
                 >
                   <Download className="size-3.5" />
                   <span>Télécharger une copie</span>
@@ -1619,7 +1619,7 @@ export default function CoachBeneficiaryDossier({
                     setPreviewDoc(null);
                     setPreviewData(null);
                   }}
-                  className="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold transition-colors cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-slate-300 hover:bg-slate-400 text-slate-800 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap"
                 >
                   Fermer
                 </button>

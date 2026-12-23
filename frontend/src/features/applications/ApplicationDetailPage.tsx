@@ -13,12 +13,8 @@ import {
   MapPin,
   MessageSquare,
   Mail,
-  Paperclip,
   FileText,
-  Download,
   ExternalLink,
-  Upload,
-  Trash2,
   ShieldCheck,
   Bell,
   Plus,
@@ -39,13 +35,6 @@ const STRUCTURE_LABELS: Record<string, { label: string; style: string }> = {
   ORGANISATION: { label: "Organisation / Coopérative", style: "bg-amber-50 text-amber-700 border-amber-200" },
 };
 
-function formatFileSize(bytes?: number): string {
-  if (!bytes || bytes === 0) return '0 Ko';
-  if (bytes < 1024) return `${bytes} o`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} Ko`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} Mo`;
-}
-
 export default function ApplicationDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -60,7 +49,6 @@ export default function ApplicationDetailPage() {
   const [isSubmittingProgram, setIsSubmittingProgram] = useState(false);
   const [programSuccessBanner, setProgramSuccessBanner] = useState<string | null>(null);
   const [copiedEmail, setCopiedEmail] = useState(false);
-  const [isUploadingDoc, setIsUploadingDoc] = useState(false);
   const [isInitialized, setIsInitialized] = useState(false);
 
   const [isAddNoteModalOpen, setIsAddNoteModalOpen] = useState(false);
@@ -222,87 +210,11 @@ export default function ApplicationDetailPage() {
     navigate('/beneficiaires/nouveau', { state: { fromApp: app.seqNumber || app.id, applicant: c, project: p } });
   };
 
-  const appDocsFromPayload: any[] = 
-    (Array.isArray(p.documents) && p.documents) || 
-    (Array.isArray(c.documents) && c.documents) || 
-    (Array.isArray((app as any).documents) && (app as any).documents) || 
-    [];
-
-  const beneficiaryDocs = ((app as any)?.beneficiary?.documents || []).map((bd: any) => ({
-    fileId: bd.filePath,
-    originalName: bd.fileName || bd.title,
-    size: bd.sizeBytes,
-    category: bd.category,
-    status: bd.status,
-    id: bd.id,
-  }));
-
-  const uploadedDocs: any[] = [
-    ...appDocsFromPayload,
-    ...beneficiaryDocs.filter((bd: any) => !appDocsFromPayload.some((d: any) => d.fileId === bd.fileId))
-  ];
-
   const followUpNotes: any[] = (app as any)?.beneficiary?.followUpNotes || [];
   const appointmentsWithSession: any[] = ((app as any)?.beneficiary?.appointments || []).filter(
     (a: any) => a.session || a.status === 'REALISE'
   );
   const allReportsCount = followUpNotes.length + appointmentsWithSession.length;
-
-  const handleDirectFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (!files || files.length === 0) return;
-    setIsUploadingDoc(true);
-    try {
-      const file = files[0];
-      const formData = new FormData();
-      formData.append('file', file);
-      const uploadRes = await fetch('/api/v1/applications/public/attachments', {
-        method: 'POST',
-        headers: { 'X-Requested-With': 'iml-digital' },
-        body: formData,
-      });
-      if (!uploadRes.ok) {
-        const errData = await uploadRes.json().catch(() => null);
-        throw new Error(errData?.error?.message || 'Échec du téléversement');
-      }
-      const data = await uploadRes.json();
-      if (data?.attachment) {
-        const lower = file.name.toLowerCase();
-        let cat = 'AUTRE';
-        if (lower.includes('business') || lower.includes('plan') || lower.includes('bp')) cat = 'BUSINESS_PLAN';
-        else if (lower.includes('pitch') || lower.includes('deck') || lower.includes('presentation')) cat = 'PITCH_DECK';
-        else if (lower.includes('rccm') || lower.includes('statut') || lower.includes('kbis') || lower.includes('nif')) cat = 'JURIDIQUE';
-        else if (lower.includes('cni') || lower.includes('passeport') || lower.includes('identite')) cat = 'IDENTITE';
-        else if (lower.includes('devis') || lower.includes('financier') || lower.includes('bilan')) cat = 'FINANCIER';
-
-        const newDoc = {
-          fileId: data.attachment.fileId,
-          originalName: data.attachment.originalName,
-          size: data.attachment.size,
-          mimeType: data.attachment.mimeType,
-          category: cat,
-        };
-        const currentDocs = Array.isArray(p.documents) ? [...p.documents] : [];
-        currentDocs.push(newDoc);
-        const updatedProjectData = { ...p, documents: currentDocs };
-        await updateMut.mutateAsync({ projectData: updatedProjectData });
-      }
-    } catch (err: any) {
-      alert(err?.message || 'Erreur lors du téléversement du document.');
-    } finally {
-      setIsUploadingDoc(false);
-      e.target.value = '';
-    }
-  };
-
-  const handleDeleteDoc = async (indexToDelete: number) => {
-    if (!confirm('Êtes-vous sûr de vouloir retirer ce document du dossier ?')) return;
-    const currentDocs = Array.isArray(p.documents) ? [...p.documents] : [];
-    const updatedDocs = currentDocs.filter((_, i) => i !== indexToDelete);
-    const updatedProjectData = { ...p, documents: updatedDocs };
-    await updateMut.mutateAsync({ projectData: updatedProjectData });
-  };
-
 
   const handleCopyEmail = (emailText: string) => {
     if (!emailText) return;
@@ -744,15 +656,6 @@ export default function ApplicationDetailPage() {
                   </div>
                 </div>
 
-                {c.photo ? (
-                  <div className="size-11 rounded-full overflow-hidden border-2 border-[#23c3b1] shadow-xs shrink-0">
-                    <img src={c.photo} alt={`${c.firstName} ${c.lastName}`} className="size-full object-cover" />
-                  </div>
-                ) : (
-                  <div className="size-9 rounded-full bg-slate-100 text-slate-700 font-bold text-xs flex items-center justify-center border border-slate-200">
-                    {c.firstName?.[0] || 'C'}{c.lastName?.[0] || 'D'}
-                  </div>
-                )}
               </div>
 
               {/* Grille de données du candidat */}
@@ -1233,127 +1136,6 @@ export default function ApplicationDetailPage() {
                             <span className="whitespace-pre-wrap">{appt.session.nextActions}</span>
                           </div>
                         )}
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-
-            </div>
-          </section>
-
-          {/* =====================================================================
-              TABLEAU / FICHE 3 : Documents & Pièces Jointes Déposés
-             ===================================================================== */}
-          <section className="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
-            <div className="h-1 bg-gradient-to-r from-[#23c3b1] to-emerald-400" />
-            <div className="p-5 sm:p-6 space-y-4">
-              
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
-                <div className="flex items-center gap-2.5">
-                  <div className="size-9 rounded-xl bg-teal-50 border border-teal-200/80 flex items-center justify-center text-[#23c3b1]">
-                    <Paperclip className="size-5" />
-                  </div>
-                  <div>
-                    <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                      <span>Documents & Pièces jointes</span>
-                      {uploadedDocs.length > 0 && (
-                        <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#23c3b1]/15 text-[#178578] border border-[#23c3b1]/30">
-                          {uploadedDocs.length} joint{uploadedDocs.length > 1 ? 's' : ''}
-                        </span>
-                      )}
-                    </h2>
-                    <p className="text-[11px] text-slate-500">
-                      Business Plan, Statuts, RCCM, CNI et pièces justificatives du candidat
-                    </p>
-                  </div>
-                </div>
-
-                {/* Bouton d'ajout direct d'un document au dossier (masqué pour la Direction) */}
-                {user?.role !== 'DIRECTION' && (
-                  <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer transition-colors shadow-2xs self-start sm:self-auto">
-                    <Upload className="size-3.5 text-slate-500" />
-                    <span>{isUploadingDoc ? 'Téléversement...' : 'Ajouter un document'}</span>
-                    <input
-                      type="file"
-                      className="hidden"
-                      disabled={isUploadingDoc}
-                      onChange={handleDirectFileUpload}
-                    />
-                  </label>
-                )}
-              </div>
-
-              {/* Contenu : liste des documents ou état vide explicite */}
-              {uploadedDocs.length === 0 ? (
-                <div className="py-8 px-4 text-center rounded-xl bg-slate-50/70 border border-dashed border-slate-200">
-                  <FileText className="size-9 mx-auto text-slate-300 stroke-[1.25] mb-2" />
-                  <p className="text-xs font-semibold text-slate-700">Aucun document téléversé par le candidat</p>
-                  <p className="text-[11px] text-slate-500 mt-1 max-w-md mx-auto leading-relaxed">
-                    Le candidat n'a pas encore joint de pièce justificative (Business Plan, Statuts/RCCM, CNI). Vous pouvez ajouter un document reçu par email ou lors de l'entretien grâce au bouton ci-dessus.
-                  </p>
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                  {uploadedDocs.map((doc: any, idx: number) => {
-                    const downloadUrl = `/api/v1/applications/attachments/${doc.fileId}?filename=${encodeURIComponent(doc.originalName || 'document')}`;
-                    const previewUrl = `/api/v1/applications/attachments/${doc.fileId}?inline=true&filename=${encodeURIComponent(doc.originalName || 'document')}`;
-                    return (
-                      <div 
-                        key={doc.fileId || idx}
-                        className="p-3.5 rounded-xl bg-slate-50/90 border border-slate-200/90 hover:border-[#23c3b1]/60 transition-all flex flex-col justify-between gap-3 shadow-2xs group"
-                      >
-                        <div className="flex items-start gap-3">
-                          <div className="size-10 rounded-lg bg-white border border-slate-200 flex items-center justify-center shrink-0 shadow-2xs text-[#23c3b1] group-hover:scale-105 transition-transform">
-                            <FileText className="size-5" />
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <div className="text-xs font-bold text-slate-900 truncate" title={doc.originalName}>
-                              {doc.originalName || 'Document sans titre'}
-                            </div>
-                            <div className="flex items-center gap-2 mt-1">
-                              <span className="inline-block text-[10px] font-bold px-2 py-0.5 rounded bg-teal-50 text-teal-800 border border-teal-200/60 uppercase">
-                                {doc.category || 'DOCUMENT'}
-                              </span>
-                              {doc.size && (
-                                <span className="text-[10px] text-slate-400 font-medium">
-                                  {formatFileSize(doc.size)}
-                                </span>
-                              )}
-                            </div>
-                          </div>
-
-                          {!isDirection && (
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteDoc(idx)}
-                              title="Retirer ce document"
-                              className="text-slate-400 hover:text-red-500 p-1 rounded-md transition-colors"
-                            >
-                              <Trash2 className="size-3.5" />
-                            </button>
-                          )}
-                        </div>
-
-                        <div className="flex items-center gap-2 pt-2 border-t border-slate-200/70">
-                          <a
-                            href={previewUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="flex-1 inline-flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-lg bg-white hover:bg-slate-100 text-slate-700 text-[11px] font-bold border border-slate-200 shadow-2xs transition-colors"
-                          >
-                            <ExternalLink className="size-3 text-slate-500" />
-                            <span>Aperçu</span>
-                          </a>
-                          <a
-                            href={downloadUrl}
-                            download={doc.originalName || 'document'}
-                            className="flex-1 inline-flex items-center justify-center gap-1.5 py-1.5 px-2.5 rounded-lg bg-[#23c3b1] hover:bg-[#1db09e] text-white text-[11px] font-bold shadow-2xs transition-colors"
-                          >
-                            <Download className="size-3" />
-                            <span>Télécharger</span>
-                          </a>
-                        </div>
                       </div>
                     );
                   })}

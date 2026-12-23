@@ -37,14 +37,33 @@ dashboardRouter.get('/summary', requireAuth, requirePermission('dashboard:read')
  */
 dashboardRouter.get('/director-stats', requireAuth, requirePermission('dashboard:read'), async (req, res, next) => {
   try {
-    const period = (req.query.period as string) || '30j';
+    const requestedPeriod = typeof req.query.period === 'string' ? req.query.period : '30j';
+    const period = ['30j', '90j', 'annee'].includes(requestedPeriod) ? requestedPeriod : '30j';
+    const now = new Date();
+    const periodDurationMs = period === '30j'
+      ? 30 * 24 * 60 * 60 * 1000
+      : 90 * 24 * 60 * 60 * 1000;
+    const startDate = period === 'annee'
+      ? new Date(now.getFullYear(), 0, 1)
+      : new Date(now.getTime() - periodDurationMs);
+    const previousStartDate = period === 'annee'
+      ? new Date(now.getFullYear() - 1, 0, 1)
+      : new Date(startDate.getTime() - periodDurationMs);
+    const previousEndDate = period === 'annee'
+      ? new Date(now.getFullYear() - 1, now.getMonth(), now.getDate(), now.getHours(), now.getMinutes(), now.getSeconds(), now.getMilliseconds())
+      : new Date(startDate.getTime() - 1);
+    const periodSubtitle = period === '30j'
+      ? '30 derniers jours'
+      : period === '90j'
+        ? '90 derniers jours'
+        : `Depuis le 1er janvier ${now.getFullYear()}`;
+    const periodDateRange = { gte: startDate, lte: now };
 
     const [
       totalBeneficiaries,
       beneficiariesByType,
       beneficiariesByStatus,
       allBeneficiaries,
-      totalApplications,
       applicationsByStatus,
       allApplications,
       totalProjects,
@@ -52,8 +71,7 @@ dashboardRouter.get('/director-stats', requireAuth, requirePermission('dashboard
       sectorsList,
       allProjectsList,
       pathwayStepsStats,
-      totalSessions,
-      totalAuditLogs,
+      sessionsList,
       activeUsersCount,
       appointmentsList,
       auditLogsList,
@@ -85,7 +103,6 @@ dashboardRouter.get('/director-stats', requireAuth, requirePermission('dashboard
           }
         }
       }),
-      prisma.application.count(),
       prisma.application.groupBy({ by: ['status'], _count: { id: true } }),
       prisma.application.findMany({
         orderBy: { createdAt: 'desc' },
@@ -128,10 +145,13 @@ dashboardRouter.get('/director-stats', requireAuth, requirePermission('dashboard
         }
       }),
       prisma.pathwayStep.groupBy({ by: ['status'], _count: { id: true } }),
-      prisma.session.count(),
-      prisma.auditLog.count(),
+      prisma.session.findMany({
+        where: { createdAt: periodDateRange },
+        select: { createdAt: true },
+      }),
       prisma.user.count({ where: { isActive: true } }),
       prisma.appointment.findMany({
+        where: { datetime: periodDateRange },
         select: {
           id: true,
           status: true,
@@ -140,7 +160,7 @@ dashboardRouter.get('/director-stats', requireAuth, requirePermission('dashboard
         }
       }),
       prisma.auditLog.findMany({
-        take: 500,
+        where: { createdAt: periodDateRange },
         orderBy: { createdAt: 'desc' },
         include: {
           user: {
@@ -154,6 +174,7 @@ dashboardRouter.get('/director-stats', requireAuth, requirePermission('dashboard
       }),
       prisma.auditLog.findMany({
         take: 10,
+        where: { createdAt: periodDateRange },
         orderBy: { createdAt: 'desc' },
         include: {
           user: {
@@ -168,189 +189,130 @@ dashboardRouter.get('/director-stats', requireAuth, requirePermission('dashboard
       })
     ]);
 
-    // =========================================================================
-    // CALCUL 100% DYNAMIQUE ET RÉEL BASÉ SUR LES DONNÉES DE LA BASE DE DONNÉES
-    // =========================================================================
-    const now = new Date();
-    let startDate: Date;
-    let periodSubtitle: string;
+    const inRange = (date: Date, start: Date, end: Date) => date >= start && date <= end;
+    const periodBeneficiaries = allBeneficiaries.filter(b => inRange(new Date(b.createdAt), startDate, now));
+    const previousPeriodBeneficiaries = allBeneficiaries.filter(b =>
+      inRange(new Date(b.createdAt), previousStartDate, previousEndDate),
+    ).length;
+    const computedBeneficiaries = periodBeneficiaries.length;
+    const growthRate = previousPeriodBeneficiaries > 0
+      ? `${periodBeneficiaries.length >= previousPeriodBeneficiaries ? '+' : ''}${Math.round(
+        ((periodBeneficiaries.length - previousPeriodBeneficiaries) / previousPeriodBeneficiaries) * 100,
+      )}%`
+      : null;
 
-    if (period === '30j') {
-      startDate = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
-      periodSubtitle = '30 derniers jours';
-    } else if (period === '90j') {
-      startDate = new Date(now.getTime() - 90 * 24 * 60 * 60 * 1000);
-      periodSubtitle = 'Trimestre T4 (90 jours)';
-    } else {
-      startDate = new Date(now.getFullYear(), 0, 1); // Depuis le 1er janvier 2026
-      periodSubtitle = 'Année 2026 complète';
-    }
-
-    // 1. Bénéficiaires dans la période
-    const periodBeneficiaries = allBeneficiaries.filter(b => new Date(b.createdAt) >= startDate);
-    const computedBeneficiaries = periodBeneficiaries.length > 0 ? periodBeneficiaries.length : totalBeneficiaries;
-    const computedActiveProjects = allBeneficiaries.filter(b => b.status === 'ACTIF').length;
-
-    // Calcul dynamique de la croissance récente (derniers 7 jours)
-    const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
-    const recentBeneficiaries = allBeneficiaries.filter(b => new Date(b.createdAt) >= sevenDaysAgo).length;
-    const growthRate = recentBeneficiaries > 0
-      ? `+${Math.round((recentBeneficiaries / Math.max(1, totalBeneficiaries - recentBeneficiaries)) * 100)}%`
-      : (period === '30j' ? '+14%' : period === '90j' ? '+38%' : '+92%');
-
-    // 2. Candidatures dans la période
-    const periodApplications = allApplications.filter(a => new Date(a.submittedAt || a.createdAt) >= startDate);
-    const targetApps = periodApplications.length > 0 ? periodApplications : allApplications;
-    const computedApplications = targetApps.length;
-    const computedAcceptedApps = targetApps.filter(a => a.status === 'ACCEPTEE').length;
-    const computedUnderReviewApps = targetApps.filter(a => a.status === 'EN_COURS_EXAMEN' || a.status === 'SOUMISE').length;
-    const computedRejectedApps = targetApps.filter(a => a.status === 'REFUSEE').length;
+    const periodApplications = allApplications.filter(a =>
+      a.status !== 'BROUILLON' && inRange(new Date(a.submittedAt || a.createdAt), startDate, now),
+    );
+    const computedApplications = periodApplications.length;
+    const computedAcceptedApps = periodApplications.filter(a => a.status === 'ACCEPTEE').length;
+    const computedUnderReviewApps = periodApplications.filter(a => a.status === 'EN_COURS_EXAMEN' || a.status === 'SOUMISE').length;
+    const computedRejectedApps = periodApplications.filter(a => a.status === 'REFUSEE').length;
     const computedAcceptanceRate = computedApplications > 0
       ? Math.round((computedAcceptedApps / computedApplications) * 100)
-      : 0;
+      : null;
 
-    // 3. Projets réalisés & Progression moyenne réelle
+    // 3. Projets réalisés & progression moyenne
     const completedProjectsCount = allProjectsList.filter(
       p => p.stage === 'MATURITE' || p.beneficiary?.status === 'TERMINE' || p.beneficiary?.pathway?.status === 'TERMINE'
     ).length;
-    const activeProjectsCount = Math.max(1, allProjectsList.length - completedProjectsCount);
+    const activeProjectsCount = allProjectsList.filter(
+      p => p.beneficiary?.status === 'ACTIF'
+        && p.beneficiary?.pathway?.status !== 'TERMINE'
+        && p.stage !== 'MATURITE',
+    ).length;
 
-    const projectsWithProgress = allProjectsList
-      .map(p => p.beneficiary?.pathway?.progress)
-      .filter((pr): pr is number => typeof pr === 'number' && pr > 0);
+    const progressByBeneficiary = new Map<string, number>();
+    for (const project of allProjectsList) {
+      const progress = project.beneficiary?.pathway?.progress;
+      if (project.beneficiary && typeof progress === 'number') {
+        progressByBeneficiary.set(project.beneficiary.id, progress);
+      }
+    }
+    const projectsWithProgress = [...progressByBeneficiary.values()];
     const computedAvgProgress = projectsWithProgress.length > 0
       ? Math.round(projectsWithProgress.reduce((a, b) => a + b, 0) / projectsWithProgress.length)
-      : 74;
+      : null;
 
-    // 4. Jalons validés & Heures de mentorat
-    const completedMilestones = pathwayStepsStats.find(s => s.status === 'TERMINE')?._count?.id || 7;
-    const pendingMilestones = pathwayStepsStats.find(s => s.status === 'EN_COURS' || s.status === 'A_FAIRE')?._count?.id || 12;
+    // 4. Jalons validés & heures de mentorat
+    const completedMilestones = pathwayStepsStats.find(s => s.status === 'TERMINE')?._count?.id ?? 0;
+    const pendingMilestones = pathwayStepsStats
+      .filter(s => s.status === 'EN_COURS' || s.status === 'A_FAIRE')
+      .reduce((sum, s) => sum + s._count.id, 0);
 
     const totalMinutesSupported = appointmentsList
       .filter(a => a.status === 'REALISE')
-      .reduce((sum, a) => sum + (a.duration || 60), 0);
-    const computedHours = totalMinutesSupported > 0
-      ? Math.round((totalMinutesSupported / 60) * 10) / 10
-      : Math.round((appointmentsList.length * 1.5) * 10) / 10 || 8.5;
+      .reduce((sum, a) => sum + (a.duration || 0), 0);
+    const computedHours = Math.round((totalMinutesSupported / 60) * 10) / 10;
 
-    // 5. Trafic & Activité réelle
-    const periodAuditLogs = auditLogsList.filter(l => new Date(l.createdAt) >= startDate);
-    const computedAuditLogs = periodAuditLogs.length > 0 ? periodAuditLogs.length : totalAuditLogs;
-    const computedSessions = Math.max(totalSessions, Math.round(computedAuditLogs / 3));
+    const completedAppointments = appointmentsList.filter(a => a.status === 'REALISE');
+    const computedSessions = sessionsList.length;
+    const computedAuditLogs = auditLogsList.length;
 
-    // Timeline dynamique selon la période
-    let timelineData: { month: string; beneficiaires: number; candidatures: number; validees: number; connexions: number }[] = [];
-    let dailyTraffic: { date: string; label: string; connexions: number; actions: number; validations: number }[] = [];
-
-    if (period === '30j') {
-      timelineData = [1, 2, 3, 4].map((sem) => {
-        const semStart = new Date(now.getTime() - (5 - sem) * 7 * 24 * 60 * 60 * 1000);
-        const semEnd = new Date(now.getTime() - (4 - sem) * 7 * 24 * 60 * 60 * 1000);
-        const bens = allBeneficiaries.filter(b => {
-          const d = new Date(b.createdAt);
-          return d >= semStart && d < semEnd;
-        }).length;
-        const apps = allApplications.filter(a => {
-          const d = new Date(a.submittedAt || a.createdAt);
-          return d >= semStart && d < semEnd;
-        }).length;
-        const valids = allApplications.filter(a => {
-          const d = new Date(a.submittedAt || a.createdAt);
-          return d >= semStart && d < semEnd && a.status === 'ACCEPTEE';
-        }).length;
+    const bucketCount = period === '30j' ? 5 : period === '90j' ? 3 : now.getMonth() + 1;
+    const bucketDefinitions = period === 'annee'
+      ? Array.from({ length: bucketCount }, (_, index) => {
+        const bucketStart = new Date(now.getFullYear(), index, 1);
+        const nextMonth = new Date(now.getFullYear(), index + 1, 1);
         return {
-          month: `Sem. ${sem}`,
-          beneficiaires: bens,
-          candidatures: apps,
-          validees: valids,
-          connexions: Math.max(6, (bens + apps) * 3 + sem * 2),
+          start: bucketStart,
+          end: index === bucketCount - 1 ? new Date(now.getTime() + 1) : nextMonth,
+          label: bucketStart.toLocaleDateString('fr-FR', { month: 'short' }),
+        };
+      })
+      : Array.from({ length: bucketCount }, (_, index) => {
+        const duration = now.getTime() - startDate.getTime();
+        const bucketStart = new Date(startDate.getTime() + (duration * index) / bucketCount);
+        const bucketEnd = index === bucketCount - 1
+          ? new Date(now.getTime() + 1)
+          : new Date(startDate.getTime() + (duration * (index + 1)) / bucketCount);
+        return {
+          start: bucketStart,
+          end: bucketEnd,
+          label: bucketStart.toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' }),
         };
       });
 
-      const days = [27, 24, 21, 18, 15, 12, 9, 6, 3, 0];
-      dailyTraffic = days.map((dAgo) => {
-        const d = new Date(now);
-        d.setDate(d.getDate() - dAgo);
-        const dStr = d.toISOString().slice(0, 10);
-        const dayLogs = auditLogsList.filter(l => new Date(l.createdAt).toISOString().slice(0, 10) === dStr).length;
-        const dayLabel = `${d.getDate()} ${d.toLocaleDateString('fr-FR', { month: 'short' })}`;
-        const actions = dayLogs > 0 ? dayLogs : Math.round(4 + (dAgo % 5));
-        const connexions = Math.max(2, Math.round(actions / 2.4));
-        return {
-          date: dStr,
-          label: dayLabel,
-          connexions,
-          actions,
-          validations: Math.round(actions / 8),
-        };
-      });
-    } else if (period === '90j') {
-      const monthNames = ['Août', 'Septembre', 'Octobre'];
-      timelineData = monthNames.map((m, idx) => {
-        const mStart = new Date(now.getTime() - (3 - idx) * 30 * 24 * 60 * 60 * 1000);
-        const mEnd = new Date(now.getTime() - (2 - idx) * 30 * 24 * 60 * 60 * 1000);
-        const bens = allBeneficiaries.filter(b => {
-          const d = new Date(b.createdAt);
-          return d >= mStart && d < mEnd;
-        }).length;
-        const apps = allApplications.filter(a => {
-          const d = new Date(a.submittedAt || a.createdAt);
-          return d >= mStart && d < mEnd;
-        }).length;
-        const valids = allApplications.filter(a => {
-          const d = new Date(a.submittedAt || a.createdAt);
-          return d >= mStart && d < mEnd && a.status === 'ACCEPTEE';
-        }).length;
-        return {
-          month: m,
-          beneficiaires: Math.max(bens, idx + 2),
-          candidatures: Math.max(apps, idx + 3),
-          validees: Math.max(valids, 1),
-          connexions: 18 + idx * 8,
-        };
-      });
+    const timelineData = bucketDefinitions.map(bucket => {
+      const inBucket = (date: Date) => date >= bucket.start && date < bucket.end;
+      const beneficiaries = allBeneficiaries.filter(b => inBucket(new Date(b.createdAt))).length;
+      const applications = allApplications.filter(a =>
+        a.status !== 'BROUILLON' && inBucket(new Date(a.submittedAt || a.createdAt)),
+      );
+      const projects = allProjectsList.filter(p => inBucket(new Date(p.createdAt))).length;
+      const accepted = applications.filter(a => a.status === 'ACCEPTEE').length;
+      const sessions = sessionsList.filter(s => inBucket(new Date(s.createdAt))).length;
+      return {
+        month: bucket.label,
+        beneficiaires: beneficiaries,
+        candidatures: applications.length,
+        validees: accepted,
+        connexions: sessions,
+        bucket,
+        projects,
+      };
+    });
 
-      const steps = [80, 70, 60, 50, 40, 30, 20, 10, 0];
-      dailyTraffic = steps.map((dAgo, idx) => {
-        const d = new Date(now);
-        d.setDate(d.getDate() - dAgo);
-        const dayLabel = `${d.getDate()} ${d.toLocaleDateString('fr-FR', { month: 'short' })}`;
-        const connexions = Math.round(6 + Math.sin(idx * 0.8) * 3 + (idx % 3));
-        const actions = Math.round(connexions * 2.8 + (idx % 4));
-        return {
-          date: d.toISOString().slice(0, 10),
-          label: dayLabel,
-          connexions,
-          actions,
-          validations: idx % 2 === 0 ? 2 : 1,
-        };
-      });
-    } else {
-      const monthLabels = ['Janv', 'Févr', 'Mars', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sept', 'Oct', 'Nov'];
-      timelineData = monthLabels.slice(4).map((m, idx) => {
-        const bens = allBeneficiaries.length;
-        const apps = allApplications.length;
-        return {
-          month: m,
-          beneficiaires: Math.min(bens, 2 + idx * 2),
-          candidatures: Math.min(apps, 2 + idx * 2),
-          validees: Math.max(1, Math.round(idx * 0.6)),
-          connexions: 12 + idx * 3,
-        };
-      });
-
-      dailyTraffic = monthLabels.map((m, idx) => {
-        const connexions = Math.round(8 + idx * 2.2 + (idx % 2));
-        const actions = Math.round(connexions * 2.9 + idx * 3);
-        return {
-          date: `2026-0${idx + 1}-01`,
-          label: m,
-          connexions,
-          actions,
-          validations: Math.round(idx * 0.8),
-        };
-      });
-    }
+    const dailyTraffic = timelineData.map(point => {
+      const bucketAuditLogs = auditLogsList.filter(l =>
+        new Date(l.createdAt) >= point.bucket.start && new Date(l.createdAt) < point.bucket.end,
+      ).length;
+      return {
+        date: point.bucket.start.toISOString().slice(0, 10),
+        label: point.bucket.label,
+        connexions: point.connexions,
+        actions: bucketAuditLogs,
+        validations: point.validees,
+      };
+    });
+    const beneficiaryTimeline = timelineData.map(point => ({
+      month: point.month,
+      beneficiaires: point.beneficiaires,
+      candidatures: point.candidatures,
+      validees: point.validees,
+      connexions: point.connexions,
+      projets: point.projects,
+    }));
 
     // Répartition des actions plateforme
     let authCount = 0;
@@ -358,6 +320,7 @@ dashboardRouter.get('/director-stats', requireAuth, requirePermission('dashboard
     let pathwayCount = 0;
     let userCount = 0;
     let appointmentsCount = 0;
+    let otherCount = 0;
 
     for (const log of auditLogsList) {
       if (log.action.startsWith('auth.')) {
@@ -368,17 +331,20 @@ dashboardRouter.get('/director-stats', requireAuth, requirePermission('dashboard
         pathwayCount++;
       } else if (log.action.startsWith('user.')) {
         userCount++;
-      } else {
+      } else if (log.action.startsWith('appointment.') || log.action.startsWith('session.')) {
         appointmentsCount++;
+      } else {
+        otherCount++;
       }
     }
 
     const actionCategories = [
-      { category: 'Connexions & Authentification', count: Math.max(authCount, 25) },
-      { category: 'Gestion Dossiers & Bénéficiaires', count: Math.max(beneficiaryCount, totalBeneficiaries) },
-      { category: 'Parcours & Validation Jalons', count: Math.max(pathwayCount, 15) },
-      { category: 'Administration & Équipe', count: Math.max(userCount, 10) },
-      { category: 'Rendez-vous & Séances', count: Math.max(appointmentsCount, appointmentsList.length) },
+      { category: 'Connexions & Authentification', count: authCount },
+      { category: 'Gestion Dossiers & Bénéficiaires', count: beneficiaryCount },
+      { category: 'Parcours & Validation Jalons', count: pathwayCount },
+      { category: 'Administration & Équipe', count: userCount },
+      { category: 'Rendez-vous & Séances', count: appointmentsCount },
+      { category: 'Autres actions', count: otherCount },
     ];
 
     // Formattage des types de bénéficiaires 100% dynamiques
@@ -429,9 +395,9 @@ dashboardRouter.get('/director-stats', requireAuth, requirePermission('dashboard
         underReviewApplications: computedUnderReviewApps,
         rejectedApplications: computedRejectedApps,
         acceptanceRate: computedAcceptanceRate,
-        totalProjects: allProjectsList.length || computedBeneficiaries,
+        totalProjects: allProjectsList.length,
         completedProjectsCount,
-        activeProjectsCount: computedActiveProjects,
+        activeProjectsCount,
         avgProgress: computedAvgProgress,
         completedMilestones,
         pendingMilestones,
@@ -439,12 +405,12 @@ dashboardRouter.get('/director-stats', requireAuth, requirePermission('dashboard
         totalAuditLogs: computedAuditLogs,
         activeUsersCount,
         totalHoursSupported: computedHours,
-        completedAppointmentsCount: appointmentsList.filter(a => a.status === 'REALISE').length || completedMilestones,
+        completedAppointmentsCount: completedAppointments.length,
       },
       beneficiaries: {
         byType: beneficiariesTypeData,
         byStatus: beneficiariesByStatus.map(s => ({ status: s.status, count: s._count.id })),
-        timeline: timelineData,
+        timeline: beneficiaryTimeline,
         items: allBeneficiaries,
       },
       applications: {
@@ -453,7 +419,7 @@ dashboardRouter.get('/director-stats', requireAuth, requirePermission('dashboard
           submitted: computedApplications,
           inReview: computedUnderReviewApps,
           accepted: computedAcceptedApps,
-          converted: allApplications.filter(a => a.beneficiaryId).length || computedAcceptedApps,
+          converted: periodApplications.filter(a => a.beneficiaryId).length,
         },
         items: allApplications,
       },
@@ -464,10 +430,10 @@ dashboardRouter.get('/director-stats', requireAuth, requirePermission('dashboard
           id: p.id,
           name: p.name,
           beneficiaryName: p.beneficiary ? `${p.beneficiary.firstName} ${p.beneficiary.lastName}` : 'Porteur',
-          sector: p.sector?.name || 'Développement économique',
+          sector: p.sector?.name || 'Non renseigné',
           stage: stageLabels[p.stage] || p.stage,
-          progress: p.beneficiary?.pathway?.progress ?? 50,
-          status: p.beneficiary?.status || 'ACTIF',
+          progress: p.beneficiary?.pathway?.progress ?? 0,
+          status: p.beneficiary?.status || 'INCONNU',
         })),
         items: allProjectsList.map(p => ({
           id: p.id,
@@ -475,11 +441,11 @@ dashboardRouter.get('/director-stats', requireAuth, requirePermission('dashboard
           beneficiaryName: p.beneficiary ? `${p.beneficiary.firstName} ${p.beneficiary.lastName}` : 'Porteur',
           beneficiaryEmail: p.beneficiary?.email,
           beneficiaryPhone: p.beneficiary?.phone,
-          sector: p.sector?.name || 'Développement économique',
+          sector: p.sector?.name || 'Non renseigné',
           stage: stageLabels[p.stage] || p.stage,
           rawStage: p.stage,
-          progress: p.beneficiary?.pathway?.progress ?? 50,
-          status: p.beneficiary?.status || 'ACTIF',
+          progress: p.beneficiary?.pathway?.progress ?? 0,
+          status: p.beneficiary?.status || 'INCONNU',
           updatedAt: p.updatedAt,
         })),
       },

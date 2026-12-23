@@ -323,10 +323,10 @@ export default function ApplicationsPage() {
       {/* =========================================================================
           3. TABLEAU REDESSINÉ : CANDIDATURES (ADAPTATIF MOBILE & DESKTOP)
          ========================================================================= */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
+      <div className="bg-white rounded-2xl border border-slate-300 shadow-sm overflow-hidden">
         
         {/* Version Mobile : Liste de Cartes Tactiles (Sans scroll horizontal écrasant) */}
-        <div className="md:hidden divide-y divide-slate-100 p-2 sm:p-3">
+        <div className="md:hidden divide-y divide-slate-200 bg-slate-50/70 p-2 sm:p-3">
           {list.isLoading && (
             <div className="p-8 text-center">
               <Loader2 className="size-6 animate-spin text-[#23c3b1] mx-auto mb-2" />
@@ -350,7 +350,7 @@ export default function ApplicationsPage() {
               <div
                 key={app.id}
                 onClick={() => navigate(`/candidatures/${app.id}`)}
-                className="p-3.5 hover:bg-slate-50 rounded-xl space-y-2.5 transition-all cursor-pointer"
+                className="p-3.5 bg-white border border-slate-200 hover:border-slate-300 hover:bg-slate-50 rounded-xl space-y-2.5 transition-all cursor-pointer"
               >
                 <div className="flex items-center justify-between">
                   <span className="font-mono text-[11px] font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded border border-slate-200">
@@ -389,11 +389,11 @@ export default function ApplicationsPage() {
 
         {/* Version Desktop : Tableau classique */}
         <div className="hidden md:block overflow-x-auto">
-          <table className="w-full text-left border-collapse">
+          <table className="w-full min-w-[800px] text-left border-collapse">
             
             {/* En-tête du tableau */}
             <thead>
-              <tr className="border-b border-slate-200/90 text-[11px] font-bold text-slate-500 uppercase tracking-wider bg-slate-50/80">
+              <tr className="border-b-2 border-slate-300 text-[11px] font-bold text-slate-700 uppercase tracking-wider bg-slate-200">
                 <th className="py-2.5 px-3 w-16 text-center">N° Dossier</th>
                 <th className="py-2.5 px-3">Candidat</th>
                 <th className="py-2.5 px-3">Projet & Structure</th>
@@ -404,7 +404,7 @@ export default function ApplicationsPage() {
             </thead>
 
             {/* Corps du tableau */}
-            <tbody className="divide-y divide-slate-100 text-xs">
+            <tbody className="divide-y divide-slate-200 text-xs">
               
               {/* État de chargement */}
               {list.isLoading && (
@@ -461,7 +461,11 @@ export default function ApplicationsPage() {
                   <tr 
                     key={app.id} 
                     onClick={() => navigate(`/candidatures/${app.id}`)}
-                    className={`hover:bg-slate-50/70 transition-colors group cursor-pointer ${isToday ? 'bg-rose-50/20' : ''}`}
+                    className={`transition-colors group cursor-pointer ${
+                      isToday
+                        ? 'bg-rose-50 hover:bg-rose-100'
+                        : 'odd:bg-white even:bg-slate-50 hover:bg-teal-50/60'
+                    }`}
                   >
                     
                     {/* N° Dossier */}

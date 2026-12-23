@@ -46,17 +46,17 @@ const COLORS = ['#23c3b1', '#f06553', '#1a3348', '#f59e0b', '#8b5cf6', '#06b6d4'
 interface DirectorStatsResponse {
   overview: {
     totalBeneficiaries: number;
-    growthRate?: string;
+    growthRate?: string | null;
     periodSubtitle?: string;
     totalApplications: number;
     acceptedApplications: number;
     underReviewApplications: number;
     rejectedApplications: number;
-    acceptanceRate: number;
+    acceptanceRate: number | null;
     totalProjects: number;
     completedProjectsCount: number;
     activeProjectsCount: number;
-    avgProgress: number;
+    avgProgress: number | null;
     completedMilestones: number;
     pendingMilestones: number;
     totalSessions: number;
@@ -68,7 +68,7 @@ interface DirectorStatsResponse {
   beneficiaries: {
     byType: { type: string; label: string; count: number; percentage: number }[];
     byStatus: { status: string; count: number }[];
-    timeline: { month: string; beneficiaires: number; candidatures: number; validees: number; connexions: number }[];
+    timeline: { month: string; beneficiaires: number; candidatures: number; validees: number; connexions: number; projets: number }[];
     items: {
       id: string;
       fileSeq: number;
@@ -153,9 +153,13 @@ interface DirectorStatsResponse {
 export default function DirectorDashboardPage() {
   const { user } = useAuth();
   
-  // 1. Boutons de période : 30 jours, Trimestre, Année 2026
+  // 1. Boutons de période
   const [period, setPeriod] = useState<'30j' | '90j' | 'annee'>('30j');
-  
+  const periodLabel = period === '30j'
+    ? '30 derniers jours'
+    : period === '90j'
+      ? '90 derniers jours'
+      : 'Année en cours';
 
   // 4. Modale / Menu d'exportation
   const [isExportMenuOpen, setIsExportMenuOpen] = useState(false);
@@ -167,11 +171,12 @@ export default function DirectorDashboardPage() {
   };
 
   // Récupération dynamique selon la période
-  const { data, isLoading, refetch, isFetching } = useQuery<DirectorStatsResponse>({
+  const { data, isLoading, refetch, isFetching, isError } = useQuery<DirectorStatsResponse>({
     queryKey: ['director-stats', period],
     queryFn: () => api<DirectorStatsResponse>(`/dashboard/director-stats?period=${period}`),
     refetchInterval: 30_000,
   });
+  const metricValue = (value: number | null | undefined) => isLoading ? '…' : isError ? '—' : value ?? '—';
 
   const overview = data?.overview;
   const beneficiaries = data?.beneficiaries;
@@ -197,12 +202,7 @@ export default function DirectorDashboardPage() {
         format: 'a4',
       });
 
-      const periodLabel =
-        period === '30j'
-          ? '30 derniers jours'
-          : period === '90j'
-          ? 'Trimestre T4 (90 jours)'
-          : 'Année 2026 complète';
+      const reportPeriodLabel = overview?.periodSubtitle ?? periodLabel;
 
       // Bandeau d'en-tête Institutionnel
       doc.setFillColor(16, 31, 46); // #101f2e
@@ -239,7 +239,7 @@ export default function DirectorDashboardPage() {
       doc.setFontSize(7.5);
       doc.text('PÉRIODE ANALYSÉE', 142, 15);
       doc.setFontSize(9);
-      doc.text(periodLabel, 142, 21);
+      doc.text(reportPeriodLabel, 142, 21);
 
       // Section 1 : Synthèse Exécutive des Indicateurs Clés
       doc.setTextColor(30, 41, 59);
@@ -251,17 +251,17 @@ export default function DirectorDashboardPage() {
         {
           label: 'Bénéficiaires intégrés',
           val: `${overview?.totalBeneficiaries ?? 0}`,
-          sub: `Actifs : ${overview?.activeProjectsCount ?? 0} | Évolution : ${overview?.growthRate ?? '+18%'}`,
+          sub: `Projets actifs : ${overview?.activeProjectsCount ?? 0} | Évolution : ${overview?.growthRate ?? 'Non calculable'}`,
         },
         {
           label: 'Candidatures & Sélection',
           val: `${overview?.acceptedApplications ?? 0} / ${overview?.totalApplications ?? 0}`,
-          sub: `Taux admission : ${overview?.acceptanceRate ?? 0}% | En examen : ${overview?.underReviewApplications ?? 0}`,
+          sub: `Taux admission : ${overview?.acceptanceRate ?? '—'}% | En examen : ${overview?.underReviewApplications ?? 0}`,
         },
         {
           label: 'Projets Réalisés & Avancement',
           val: `${overview?.completedProjectsCount ?? 0} finalisés`,
-          sub: `Progression moyenne globale : ${overview?.avgProgress ?? 0}%`,
+          sub: `Progression moyenne globale : ${overview?.avgProgress ?? '—'}%`,
         },
         {
           label: 'Accompagnement Dispensé',
@@ -274,9 +274,9 @@ export default function DirectorDashboardPage() {
           sub: `Sessions utilisateur : ${overview?.totalSessions ?? 0} connexions`,
         },
         {
-          label: 'Cadre Réglementaire',
-          val: 'Conforme',
-          sub: 'Mode Observation & Statistiques certifié',
+          label: 'Rendez-vous réalisés',
+          val: `${overview?.completedAppointmentsCount ?? 0}`,
+          sub: 'Sur la période sélectionnée',
         },
       ];
 
@@ -354,9 +354,9 @@ export default function DirectorDashboardPage() {
       doc.text('POURCENTAGE CONSOLIDÉ', 145, sec3Y + 8.5);
 
       const funnelRows = [
-        { label: 'Dossiers de candidature soumis', count: overview?.totalApplications ?? 0, pct: '100%' },
-        { label: 'Dossiers actuellement en cours d\'examen', count: overview?.underReviewApplications ?? 0, pct: `${Math.round(((overview?.underReviewApplications ?? 0) / (overview?.totalApplications || 1)) * 100)}%` },
-        { label: 'Dossiers approuvés par le comité IML (Admis)', count: overview?.acceptedApplications ?? 0, pct: `${overview?.acceptanceRate ?? 0}%` },
+        { label: 'Dossiers de candidature soumis', count: overview?.totalApplications ?? 0, pct: overview?.totalApplications ? '100%' : '—' },
+        { label: 'Dossiers actuellement en cours d\'examen', count: overview?.underReviewApplications ?? 0, pct: overview?.totalApplications ? `${Math.round(((overview?.underReviewApplications ?? 0) / overview.totalApplications) * 100)}%` : '—' },
+        { label: 'Dossiers approuvés par le comité IML (Admis)', count: overview?.acceptedApplications ?? 0, pct: overview?.acceptanceRate == null ? '—' : `${overview.acceptanceRate}%` },
       ];
 
       let fRowY = sec3Y + 10.5;
@@ -386,7 +386,7 @@ export default function DirectorDashboardPage() {
       doc.setFontSize(7.5);
       doc.setTextColor(100, 116, 139);
       doc.text(
-        `Rapport certifié pour le suivi du comité de pilotage • Période : ${periodLabel}`,
+        `Rapport de suivi du comité de pilotage • Période : ${reportPeriodLabel}`,
         14,
         signY + 11
       );
@@ -394,7 +394,7 @@ export default function DirectorDashboardPage() {
 
       doc.setFont('helvetica', 'bold');
       doc.setTextColor(35, 195, 177);
-      doc.text('CONTRÔLE & TRAÇABILITÉ CONFORME', 132, signY + 11);
+      doc.text('RAPPORT DE SUIVI', 150, signY + 11);
 
       // Enregistrement et téléchargement du PDF
       const filename = `IML_Rapport_Direction_${period}_${new Date().toISOString().slice(0, 10)}.pdf`;
@@ -418,24 +418,24 @@ export default function DirectorDashboardPage() {
       const summaryRows = [
         ['COCKPIT DE DIRECTION GÉNÉRALE - IML DIGIT'],
         ['RAPPORT CONSOLIDÉ DE PILOTAGE STRATÉGIQUE'],
-        ['Période analysée', period === '30j' ? '30 derniers jours' : period === '90j' ? 'Trimestre T4 (90 jours)' : 'Année 2026 complète'],
+        ['Période analysée', overview?.periodSubtitle ?? periodLabel],
         ['Date de génération', new Date().toLocaleDateString('fr-FR')],
         ['Généré par', `${user?.firstName || 'Direction'} ${user?.lastName || 'Générale'} (${user?.role || 'DIRECTION'})`],
         [''],
         ['INDICATEURS CLÉS STRATÉGIQUES', 'VALEUR', 'DÉTAIL COMPLÉMENTAIRE'],
-        ['Bénéficiaires inscrits', overview?.totalBeneficiaries ?? 0, `Actifs : ${overview?.activeProjectsCount ?? 0} | Évolution : ${overview?.growthRate ?? '+18%'}`],
+        ['Bénéficiaires inscrits', overview?.totalBeneficiaries ?? 0, `Projets actifs : ${overview?.activeProjectsCount ?? 0} | Évolution : ${overview?.growthRate ?? 'Non calculable'}`],
         ['Projets en incubation active', overview?.activeProjectsCount ?? 0, 'En cours de parcours'],
         ['Projets réalisés / finalisés', overview?.completedProjectsCount ?? 0, 'Entreprises lancées ou complétées'],
-        ['Taux moyen d\'avancement des parcours', `${overview?.avgProgress ?? 0}%`, 'Progression globale'],
+        ['Taux moyen d\'avancement des parcours', overview?.avgProgress == null ? '—' : `${overview.avgProgress}%`, 'Progression globale'],
         ['Total des candidatures reçues', overview?.totalApplications ?? 0, 'Dossiers soumis'],
-        ['Candidatures validées / acceptées', overview?.acceptedApplications ?? 0, `Taux d'admission : ${overview?.acceptanceRate ?? 0}%`],
+        ['Candidatures validées / acceptées', overview?.acceptedApplications ?? 0, `Taux d'admission : ${overview?.acceptanceRate ?? '—'}%`],
         ['Candidatures en cours d\'examen', overview?.underReviewApplications ?? 0, 'Instruction en comité'],
         ['Candidatures refusées', overview?.rejectedApplications ?? 0, 'Non retenues'],
-        ['Taux d\'admission global', `${overview?.acceptanceRate ?? 0}%`, 'Sélection comité IML'],
+        ['Taux d\'admission global', overview?.acceptanceRate == null ? '—' : `${overview.acceptanceRate}%`, 'Sélection comité IML'],
         ['Heures d\'accompagnement dispensées', `${overview?.totalHoursSupported ?? 0}h`, 'Mentorats, coaching et comités'],
         ['Jalons / étapes validés', overview?.completedMilestones ?? 0, 'Étapes de parcours validées'],
         ['Sessions utilisateurs', overview?.totalSessions ?? 0, 'Connexions actives'],
-        ['Actions tracées au journal d\'audit', overview?.totalAuditLogs ?? 0, 'Traçabilité opérationnelle certifiée'],
+        ['Actions tracées au journal d\'audit', overview?.totalAuditLogs ?? 0, 'Actions enregistrées sur la période'],
       ];
       const wsSummary = XLSX.utils.aoa_to_sheet(summaryRows);
       XLSX.utils.book_append_sheet(wb, wsSummary, 'Synthese_Strategique');
@@ -467,7 +467,7 @@ export default function DirectorDashboardPage() {
           const app = a.applicantData || {};
           const proj = a.projectData || {};
           return [
-            `IML-2026-${String(a.seqNumber).padStart(4, '0')}`,
+            `IML-${new Date(a.createdAt).getFullYear()}-${String(a.seqNumber).padStart(4, '0')}`,
             `${app.firstName || ''} ${app.lastName || ''}`.trim(),
             app.email || '',
             app.phone || '',
@@ -549,7 +549,7 @@ export default function DirectorDashboardPage() {
           const app = a.applicantData || {};
           const proj = a.projectData || {};
           return [
-            `IML-2026-${String(a.seqNumber).padStart(4, '0')}`,
+            `IML-${new Date(a.createdAt).getFullYear()}-${String(a.seqNumber).padStart(4, '0')}`,
             `${app.firstName || ''} ${app.lastName || ''}`.trim(),
             app.email || '',
             app.phone || '',
@@ -619,7 +619,7 @@ export default function DirectorDashboardPage() {
             Tableau de bord Direction
           </h1>
           <p className="text-xs sm:text-sm text-slate-300 print:text-slate-600">
-            <span className="text-[#23c3b1] font-bold">{period === '30j' ? '30 derniers jours' : period === '90j' ? 'Trimestre (90 jours)' : 'Année 2026'}</span>
+            <span className="text-[#23c3b1] font-bold">{overview?.periodSubtitle ?? periodLabel}</span>
             {isFetching && <span className="text-slate-400"> • Actualisation...</span>}
           </p>
         </div>
@@ -645,25 +645,25 @@ export default function DirectorDashboardPage() {
               type="button"
               onClick={() => {
                 setPeriod('90j');
-                showToast('Période : Trimestre sélectionnée');
+                showToast('Période : 90 derniers jours sélectionnée');
               }}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                 period === '90j' ? 'bg-[#23c3b1] text-white shadow-xs' : 'text-slate-300 hover:text-white'
               }`}
             >
-              Trimestre
+              90 jours
             </button>
             <button
               type="button"
               onClick={() => {
                 setPeriod('annee');
-                showToast('Période : Année 2026 sélectionnée');
+                showToast('Période : année en cours sélectionnée');
               }}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                 period === 'annee' ? 'bg-[#23c3b1] text-white shadow-xs' : 'text-slate-300 hover:text-white'
               }`}
             >
-              Année 2026
+              Année en cours
             </button>
           </div>
 
@@ -671,8 +671,8 @@ export default function DirectorDashboardPage() {
           <button
             type="button"
             onClick={async () => {
-              await refetch();
-              showToast('Données et graphiques actualisés');
+              const result = await refetch();
+              showToast(result.isError ? 'Impossible d’actualiser les indicateurs.' : 'Données et graphiques actualisés');
             }}
             disabled={isFetching}
             className="p-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/15 transition-all cursor-pointer disabled:opacity-50"
@@ -686,7 +686,8 @@ export default function DirectorDashboardPage() {
             <button
               type="button"
               onClick={() => setIsExportMenuOpen((prev) => !prev)}
-              className="px-4 py-2.5 rounded-xl bg-[#f06553] hover:bg-[#e05341] text-white text-xs font-bold transition-all shadow-md shadow-[#f06553]/30 flex items-center gap-2 cursor-pointer active:scale-95"
+              disabled={!data || isError}
+              className="px-4 py-2.5 rounded-xl bg-[#f06553] hover:bg-[#e05341] text-white text-xs font-bold transition-all shadow-md shadow-[#f06553]/30 flex items-center gap-2 cursor-pointer active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
               title="Exporter ou imprimer le rapport"
             >
               <Download className="size-4" />
@@ -818,11 +819,19 @@ export default function DirectorDashboardPage() {
         </div>
       </div>
 
+      {isError && (
+        <div role="alert" className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+          <span>Impossible de charger les indicateurs du tableau de bord. Les valeurs ne sont pas disponibles.</span>
+          <button type="button" onClick={() => refetch()} className="shrink-0 rounded-lg bg-rose-100 px-3 py-1.5 font-semibold hover:bg-rose-200">
+            Réessayer
+          </button>
+        </div>
+      )}
 
       {/* =========================================================================
           LES 5 CARTES KPI : CLICABLES POUR BASCULER VERS L'ONGLET DÉTAILLÉ
          ========================================================================= */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5 gap-4">
         
         {/* KPI 1 : Bénéficiaires */}
         <div
@@ -840,17 +849,19 @@ export default function DirectorDashboardPage() {
           </div>
           <div className="mt-3 flex items-baseline gap-2">
             <span className="text-3xl font-black text-slate-900">
-              {isLoading ? '...' : (overview?.totalBeneficiaries ?? 0)}
+              {metricValue(overview?.totalBeneficiaries)}
             </span>
-            <span className="text-xs font-bold text-emerald-600 flex items-center gap-0.5">
-              <ArrowUpRight className="size-3" /> {(overview as any)?.growthRate || (period === '30j' ? '+14%' : period === '90j' ? '+38%' : '+92%')}
+            <span className={`text-xs font-bold flex items-center gap-0.5 ${overview?.growthRate?.startsWith('-') ? 'text-rose-600' : 'text-emerald-600'}`}>
+              {overview?.growthRate
+                ? <><ArrowUpRight className="size-3" /> {overview.growthRate}</>
+                : '—'}
             </span>
           </div>
           <p className="text-[11px] text-slate-500 mt-1">
-            Entrepreneurs intégrés ({period === '30j' ? '30 jours' : period === '90j' ? 'Trimestre' : 'Année 2026'})
+            Entrepreneurs intégrés ({periodLabel})
           </p>
           <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-600 font-medium">
-            <span>Actifs : <strong className="text-slate-900">{overview?.activeProjectsCount ?? 0}</strong></span>
+            <span>Projets actifs : <strong className="text-slate-900">{metricValue(overview?.activeProjectsCount)}</strong></span>
           </div>
         </div>
 
@@ -870,20 +881,20 @@ export default function DirectorDashboardPage() {
           </div>
           <div className="mt-3 flex items-baseline gap-2">
             <span className="text-3xl font-black text-slate-900">
-              {isLoading ? '...' : (overview?.acceptedApplications ?? 0)}
+              {metricValue(overview?.acceptedApplications)}
             </span>
             <span className="text-xs text-slate-500">
-              / {overview?.totalApplications ?? 0}
+              / {metricValue(overview?.totalApplications)}
             </span>
             <span className="text-xs font-bold text-[#f06553] ml-auto">
-              {overview?.acceptanceRate ?? 0}% admis
+              {overview?.acceptanceRate == null ? '—' : `${overview.acceptanceRate}%`} admis
             </span>
           </div>
           <p className="text-[11px] text-slate-500 mt-1">
-            Dossiers approuvés ({period === '30j' ? 'ce mois' : period === '90j' ? 'au trimestre' : 'en 2026'})
+            Dossiers approuvés ({periodLabel})
           </p>
           <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-600 font-medium">
-            <span>En examen : <strong className="text-amber-600">{overview?.underReviewApplications ?? 0}</strong></span>
+            <span>En examen : <strong className="text-amber-600">{metricValue(overview?.underReviewApplications)}</strong></span>
           </div>
         </div>
 
@@ -903,17 +914,17 @@ export default function DirectorDashboardPage() {
           </div>
           <div className="mt-3 flex items-baseline gap-2">
             <span className="text-3xl font-black text-slate-900">
-              {isLoading ? '...' : (overview?.completedProjectsCount ?? 0)}
+              {metricValue(overview?.completedProjectsCount)}
             </span>
             <span className="text-xs font-bold text-emerald-600">
               Finalisés
             </span>
           </div>
           <p className="text-[11px] text-slate-500 mt-1">
-            Entreprises finalisées ({period === '30j' ? 'ce mois' : period === '90j' ? 'au trimestre' : 'en 2026'})
+            Dans le portefeuille actuel
           </p>
           <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-600 font-medium">
-            <span>Moyenne : <strong className="text-[#178578]">{overview?.avgProgress ?? 0}%</strong></span>
+            <span>Progression moyenne : <strong className="text-[#178578]">{metricValue(overview?.avgProgress)}%</strong></span>
           </div>
         </div>
 
@@ -931,18 +942,18 @@ export default function DirectorDashboardPage() {
           </div>
           <div className="mt-3 flex items-baseline gap-2">
             <span className="text-3xl font-black text-slate-900">
-              {isLoading ? '...' : (overview?.totalHoursSupported ?? 0)}h
+              {metricValue(overview?.totalHoursSupported)}h
             </span>
             <span className="text-xs text-slate-500">
               dispensées
             </span>
           </div>
           <p className="text-[11px] text-slate-500 mt-1">
-            Mentorat & coaching ({period === '30j' ? '30 jours' : period === '90j' ? 'Trimestre' : 'Année 2026'})
+            Rendez-vous réalisés ({periodLabel})
           </p>
           <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-600 font-medium">
             <span>Jalons validés :</span>
-            <strong className="text-slate-900">{overview?.completedMilestones ?? 0} étapes</strong>
+            <strong className="text-slate-900">{metricValue(overview?.completedMilestones)} étapes</strong>
           </div>
         </div>
 
@@ -962,17 +973,17 @@ export default function DirectorDashboardPage() {
           </div>
           <div className="mt-3 flex items-baseline gap-2">
             <span className="text-3xl font-black text-slate-900">
-              {isLoading ? '...' : (overview?.totalAuditLogs ?? 0)}
+              {metricValue(overview?.totalAuditLogs)}
             </span>
             <span className="text-xs font-bold text-purple-600">
               Actions
             </span>
           </div>
           <p className="text-[11px] text-slate-500 mt-1">
-            Interactions tracées ({period === '30j' ? '30 jours' : period === '90j' ? 'Trimestre' : 'Année 2026'})
+            Interactions tracées ({periodLabel})
           </p>
           <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-600 font-medium">
-            <span>Sessions : <strong className="text-slate-900">{overview?.totalSessions ?? 0}</strong></span>
+            <span>Sessions : <strong className="text-slate-900">{metricValue(overview?.totalSessions)}</strong></span>
           </div>
         </div>
 
@@ -1000,10 +1011,10 @@ export default function DirectorDashboardPage() {
                   </div>
                   <div>
                     <h3 className="font-bold text-sm sm:text-base text-slate-900">
-                      Trafic & Utilisation Quotidienne de la Plateforme
+                      Trafic & activité sur la période
                     </h3>
                     <p className="text-[11px] text-slate-500">
-                      Volume des connexions et des interactions ({period === '30j' ? '30 jours' : period === '90j' ? 'Trimestre' : 'Année 2026'})
+                      Volume des connexions et des interactions ({overview?.periodSubtitle ?? periodLabel})
                     </p>
                   </div>
                 </div>
@@ -1037,7 +1048,7 @@ export default function DirectorDashboardPage() {
                       itemStyle={{ color: '#fff' }}
                     />
                     <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '10px' }} />
-                    <Area type="monotone" dataKey="connexions" name="Connexions / Visites" stroke="#23c3b1" strokeWidth={2.5} fill="url(#connexionsGrad)" />
+                    <Area type="monotone" dataKey="connexions" name="Sessions enregistrées" stroke="#23c3b1" strokeWidth={2.5} fill="url(#connexionsGrad)" />
                     <Area type="monotone" dataKey="actions" name="Actions plateforme" stroke="#1a3348" strokeWidth={2} fill="url(#actionsGrad)" />
                   </AreaChart>
                 </ResponsiveContainer>
@@ -1053,10 +1064,10 @@ export default function DirectorDashboardPage() {
                   </div>
                   <div>
                     <h3 className="font-bold text-sm sm:text-base text-slate-900">
-                      Flux des Candidatures & Admissions Mensuelles
+                      Candidatures, admissions et projets créés
                     </h3>
                     <p className="text-[11px] text-slate-500">
-                      Comparatif des candidatures reçues et des dossiers validés
+                      Dépôts par période, statut actuel des candidatures et créations de projets
                     </p>
                   </div>
                 </div>
@@ -1083,6 +1094,7 @@ export default function DirectorDashboardPage() {
                     <Bar dataKey="candidatures" name="Candidatures déposées" fill="#1a3348" radius={[4, 4, 0, 0]} />
                     <Bar dataKey="validees" name="Candidatures validées" fill="#23c3b1" radius={[4, 4, 0, 0]} />
                     <Bar dataKey="beneficiaires" name="Bénéficiaires intégrés" fill="#f06553" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="projets" name="Projets créés" fill="#f59e0b" radius={[4, 4, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>

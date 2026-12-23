@@ -291,9 +291,9 @@ export default function DocumentsPage() {
       </div>
 
       {/* 4. LISTE MOBILE + TABLEAU DESKTOP DES DOCUMENTS & LIVRABLES */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
+      <div className="bg-white rounded-xl border border-slate-300 shadow-sm overflow-hidden">
         {/* Version Mobile : Cartes empilées sans débordement horizontal */}
-        <div className="md:hidden divide-y divide-slate-100 text-xs">
+        <div className="md:hidden divide-y divide-slate-200 bg-slate-50/70 text-xs">
           {filteredDocs.length === 0 ? (
             <div className="py-10 px-4 text-center text-slate-400">
               <FileText className="size-8 mx-auto mb-2 text-slate-300 stroke-[1.5]" />
@@ -304,7 +304,7 @@ export default function DocumentsPage() {
             </div>
           ) : (
             filteredDocs.map((doc) => (
-              <div key={doc.id} className="p-3.5 space-y-2.5">
+              <div key={doc.id} className="p-3.5 space-y-2.5 bg-white">
                 <div className="flex items-start justify-between gap-2">
                   <div
                     onClick={() => setPreviewDoc(doc)}
@@ -414,9 +414,9 @@ export default function DocumentsPage() {
 
         {/* Version Desktop : Tableau classique */}
         <div className="hidden md:block overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
+          <table className="w-full min-w-[900px] text-left border-collapse text-xs">
           <thead>
-            <tr className="bg-slate-50/80 border-b border-slate-200 font-semibold text-slate-700">
+            <tr className="bg-slate-200 border-b-2 border-slate-300 font-semibold text-slate-800">
               <th className="py-3 px-4">Titre du document & Format</th>
               <th className="py-3 px-4">Bénéficiaire / Entreprise</th>
               <th className="py-3 px-4">Catégorie</th>
@@ -426,7 +426,7 @@ export default function DocumentsPage() {
             </tr>
           </thead>
 
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-slate-200">
             {filteredDocs.length === 0 ? (
               <tr>
                 <td colSpan={6} className="py-12 text-center text-slate-400">
@@ -438,7 +438,7 @@ export default function DocumentsPage() {
             ) : (
               filteredDocs.map((doc) => {
                 return (
-                  <tr key={doc.id} className="hover:bg-slate-50/70 transition-colors">
+                  <tr key={doc.id} className="odd:bg-white even:bg-slate-50 hover:bg-teal-50/60 transition-colors">
                     
                     {/* Titre & Format */}
                     <td className="py-3 px-4">

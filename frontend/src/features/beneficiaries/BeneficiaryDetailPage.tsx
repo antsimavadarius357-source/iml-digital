@@ -1063,8 +1063,8 @@ export default function BeneficiaryDetailPage() {
                     </div>
 
                     {/* Vue tableau compacte desktop (100% visible sans défilement horizontal) */}
-                    <div className="hidden md:block">
-                      <table className="w-full table-fixed text-xs text-left border-collapse">
+                    <div className="hidden md:block overflow-x-auto">
+                      <table className="w-full min-w-[760px] table-fixed text-xs text-left border-collapse">
                         <thead>
                           <tr className="border-b border-slate-200 bg-slate-50/90 text-slate-700 uppercase text-[10px] font-bold tracking-wider">
                             <th className="py-2.5 px-3 w-[95px]">Date</th>
@@ -1330,7 +1330,8 @@ export default function BeneficiaryDetailPage() {
               </div>
             ) : docsRes?.items && docsRes.items.length > 0 ? (
               <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-2xs">
-                <table className="w-full text-left text-xs">
+                <div className="overflow-x-auto">
+                <table className="w-full min-w-[760px] text-left text-xs">
                   <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold uppercase tracking-wider text-[10px]">
                     <tr>
                       <th className="py-2.5 px-4">Document</th>
@@ -1407,6 +1408,7 @@ export default function BeneficiaryDetailPage() {
                     ))}
                   </tbody>
                 </table>
+                </div>
               </div>
             ) : (
               <div className="p-10 text-center text-slate-400 bg-slate-50/60 rounded-xl border border-dashed border-slate-200">
