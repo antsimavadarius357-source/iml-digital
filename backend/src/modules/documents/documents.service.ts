@@ -93,8 +93,11 @@ export async function uploadDocument(data: z.infer<typeof documentUploadSchema>,
   try {
     const buffer = await fs.readFile(localFilePath);
     const cloudKey = await uploadToCloudStorage(file.filename, buffer, file.mimetype);
-    if (isProduction && !cloudKey) {
+    if (isCloudStorageEnabled() && !cloudKey) {
       throw new AppError(503, 'Le stockage permanent est indisponible. Le document n’a pas été enregistré.', 'STOCKAGE_INDISPONIBLE');
+    }
+    if (isProduction && !isCloudStorageEnabled()) {
+      console.warn('[STORAGE] Supabase Storage non configuré : le document est enregistré uniquement sur le disque du serveur.');
     }
   } catch (err) {
     await fs.unlink(localFilePath).catch(() => undefined);
@@ -132,9 +135,12 @@ export async function reuploadDocumentFile(id: string, file: UploadedFile, auth:
   const localFilePath = path.join(UPLOAD_DIR, file.filename);
   const buffer = await fs.readFile(localFilePath);
   const cloudKey = await uploadToCloudStorage(file.filename, buffer, file.mimetype);
-  if ((isProduction || isCloudStorageEnabled()) && !cloudKey) {
+  if (isCloudStorageEnabled() && !cloudKey) {
     await fs.unlink(localFilePath).catch(() => undefined);
     throw new AppError(503, 'La copie permanente du document n’a pas pu être enregistrée. Réessayez plus tard.', 'STOCKAGE_INDISPONIBLE');
+  }
+  if (isProduction && !isCloudStorageEnabled()) {
+    console.warn('[STORAGE] Supabase Storage non configuré : le document remplacé reste uniquement sur le disque du serveur.');
   }
 
   // Mise à jour de la fiche du document

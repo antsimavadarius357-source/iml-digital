@@ -326,7 +326,8 @@ export default function BeneficiaryDetailPage() {
         body: formData,
       });
       if (!response.ok) {
-        throw new Error('Erreur lors du dépôt du document');
+        const errorBody = await response.json().catch(() => null);
+        throw new Error(errorBody?.error?.message || 'Erreur lors du dépôt du document');
       }
       showToast('✓ Document téléversé avec succès !');
       refetchDocs();
