@@ -75,6 +75,20 @@ body {
     max-width: 100%;
     height: auto;
   }
+
+  main table {
+    background-color: #ffffff;
+    border: 1px solid #d7e0e9;
+    box-shadow: 0 2px 6px rgb(15 23 42 / 0.045);
+  }
+
+  main table thead {
+    background-color: #e8eef5;
+  }
+
+  main table tbody tr:nth-child(even) {
+    background-color: #f8fafc;
+  }
 }
 
 /* Smooth custom scrollbars on modern devices */
