@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, type ComponentType } from 'react';
 import { 
   Search, 
   Download, 
@@ -20,6 +20,7 @@ import {
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../lib/api';
 import ProfileAvatar from '../../components/common/ProfileAvatar';
+import { LogoChambreCommerce, LogoMinisterePME } from '../../components/partners/PartnerLogos';
 
 
 export type ContactCategory = 'Bénéficiaire' | 'Coach' | 'Partenaire' | 'Financeur' | 'Externe';
@@ -31,6 +32,9 @@ export interface ContactItem {
   email: string;
   phone?: string;
   photo?: string | null;
+  logoUrl?: string;
+  logoComponent?: ComponentType<{ className?: string }>;
+  logoBackgroundClass?: string;
   category: ContactCategory;
   roleDescription?: string;
   source: 'database_beneficiary' | 'database_user' | 'partner_preset' | 'custom';
@@ -45,6 +49,7 @@ const PRESET_PARTNER_CONTACTS: ContactItem[] = [
     company: 'Agence Nationale Promotion Investissements',
     email: 'contact@anpi-gabon.ga',
     phone: '+24111763450',
+    logoUrl: 'https://investingabon.ga/assets/images/logo/icon-anpi.png',
     category: 'Partenaire',
     roleDescription: 'Formalisation, agréments d\'investissements & guichet unique',
     source: 'partner_preset',
@@ -56,6 +61,7 @@ const PRESET_PARTNER_CONTACTS: ContactItem[] = [
     company: 'Ministère du Commerce et des PME',
     email: 'pme.contact@gouv.ga',
     phone: '+24111721000',
+    logoComponent: LogoMinisterePME,
     category: 'Partenaire',
     roleDescription: 'Agrément PME & programmes nationaux d\'incubation',
     source: 'partner_preset',
@@ -67,6 +73,7 @@ const PRESET_PARTNER_CONTACTS: ContactItem[] = [
     company: 'Chambre de Commerce, d\'Agriculture et des Mines',
     email: 'contact@ccig-gabon.org',
     phone: '+24111762063',
+    logoComponent: LogoChambreCommerce,
     category: 'Partenaire',
     roleDescription: 'Appui consulaire, réseautage B2B & export',
     source: 'partner_preset',
@@ -89,6 +96,7 @@ const PRESET_PARTNER_CONTACTS: ContactItem[] = [
     company: 'Groupe BGFIBank Gabon',
     email: 'bgfibank.pme@bgfi.com',
     phone: '+24111762323',
+    logoUrl: 'https://groupebgfibank.com/wp-content/uploads/2025/03/logo-folded-BGFIBank.png',
     category: 'Financeur',
     roleDescription: 'Lignes de crédit d\'amorçage, affacturage & comptes pros',
     source: 'partner_preset',
@@ -100,12 +108,71 @@ const PRESET_PARTNER_CONTACTS: ContactItem[] = [
     company: 'Banque Internationale pour le Commerce',
     email: 'contact@bicig-gabon.com',
     phone: '+24111762613',
+    logoUrl: 'https://afgbankgabon.com/wp-content/uploads/2024/10/Logo-AFG-BANK-BLANC-scaled.png',
+    logoBackgroundClass: 'bg-slate-800',
     category: 'Financeur',
     roleDescription: 'Prêts d\'investissement, cautionnement & garanties FGIS',
     source: 'partner_preset',
     createdAt: '2026-02-05T08:00:00.000Z'
   }
 ];
+
+function ContactAvatar({
+  contact,
+  fallbackClassName,
+  logoClassName = 'w-12 h-9',
+}: {
+  contact: ContactItem;
+  fallbackClassName: string;
+  logoClassName?: string;
+}) {
+  const [failedLogoUrl, setFailedLogoUrl] = useState<string | null>(null);
+  const Logo = contact.logoComponent;
+
+  if (contact.photo) {
+    return (
+      <ProfileAvatar
+        src={contact.photo}
+        name={contact.name}
+        initials={contact.name.slice(0, 2).toUpperCase()}
+        className={fallbackClassName}
+      />
+    );
+  }
+
+  if (contact.logoUrl && failedLogoUrl !== contact.logoUrl) {
+    return (
+      <div
+        className={`inline-flex shrink-0 items-center justify-center overflow-hidden rounded-md border border-slate-200 ${
+          contact.logoBackgroundClass || 'bg-white'
+        } ${logoClassName}`}
+      >
+        <img
+          src={contact.logoUrl}
+          alt={`Logo ${contact.company || contact.name}`}
+          className="size-full object-contain p-1"
+          onError={() => setFailedLogoUrl(contact.logoUrl || null)}
+        />
+      </div>
+    );
+  }
+
+  if (Logo) {
+    return (
+      <div className={`inline-flex shrink-0 items-center justify-center overflow-hidden rounded-md border border-slate-200 bg-white ${logoClassName}`}>
+        <Logo className="h-full w-full" />
+      </div>
+    );
+  }
+
+  return (
+    <ProfileAvatar
+      name={contact.name}
+      initials={contact.name.slice(0, 2).toUpperCase()}
+      className={fallbackClassName}
+    />
+  );
+}
 
 export default function ContactsPage() {
   const queryClient = useQueryClient();
@@ -959,16 +1026,14 @@ export default function ContactsPage() {
                     {visibleColumns.name && (
                       <td className="py-2.5 px-3 font-medium text-slate-800 border-r border-slate-100">
                         <div className="flex items-center gap-2.5">
-                          <ProfileAvatar
-                            src={c.photo}
-                            name={c.name}
-                            initials={c.name.slice(0, 2).toUpperCase()}
-                            className={`size-7 text-[11px] font-bold text-white shadow-2xs ${
-                            c.category === 'Coach' ? 'bg-[#101f2e]' :
-                            c.category === 'Bénéficiaire' ? 'bg-[#23c3b1]' :
-                            c.category === 'Partenaire' ? 'bg-purple-600' :
-                            c.category === 'Financeur' ? 'bg-blue-600' : 'bg-slate-600'
-                          }`}
+                          <ContactAvatar
+                            contact={c}
+                            fallbackClassName={`size-7 text-[11px] font-bold text-white shadow-2xs ${
+                              c.category === 'Coach' ? 'bg-[#101f2e]' :
+                              c.category === 'Bénéficiaire' ? 'bg-[#23c3b1]' :
+                              c.category === 'Partenaire' ? 'bg-purple-600' :
+                              c.category === 'Financeur' ? 'bg-blue-600' : 'bg-slate-600'
+                            }`}
                           />
                           <div>
                             <span className="font-semibold text-slate-800 block">{c.name}</span>
@@ -1280,13 +1345,17 @@ export default function ContactsPage() {
               <div>
                 <label className="block text-slate-700 font-medium mb-2">Photo du contact</label>
                 <div className="flex items-center gap-3">
-                  <div className="size-16 rounded-full overflow-hidden bg-slate-100 border border-slate-200 flex items-center justify-center shrink-0">
-                    {editPhotoPreview ? (
+                  {editPhotoPreview ? (
+                    <div className="size-16 rounded-full overflow-hidden bg-slate-100 border border-slate-200 flex items-center justify-center shrink-0">
                       <img src={editPhotoPreview} alt={editName || 'Photo du contact'} className="size-full object-cover" />
-                    ) : (
-                      <ProfileAvatar name={editName || editingContact.name} className="size-16 text-sm font-bold" />
-                    )}
-                  </div>
+                    </div>
+                  ) : (
+                    <ContactAvatar
+                      contact={editingContact}
+                      fallbackClassName="size-16 text-sm font-bold"
+                      logoClassName="size-16"
+                    />
+                  )}
                   <div className="flex flex-wrap items-center gap-2">
                     <label className="px-3 py-1.5 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium cursor-pointer flex items-center gap-1.5">
                       <Camera className="size-3.5" />
