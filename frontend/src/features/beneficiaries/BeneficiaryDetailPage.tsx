@@ -846,11 +846,11 @@ export default function BeneficiaryDetailPage() {
               </div>
 
               {/* Case Groupe */}
-              <div className="p-4 flex-1 flex items-center">
-                <span className="text-slate-600 text-xs">
-                  {b.program?.name ? `Groupe : ${b.program.name}` : "Ce bénéficiaire n'est pas dans un groupe"}
-                </span>
-              </div>
+              {b.program?.name && (
+                <div className="p-4 flex-1 flex items-center">
+                  <span className="text-slate-600 text-xs">Groupe : {b.program.name}</span>
+                </div>
+              )}
             </div>
 
             {/* Colonne 2 : Prise de rendez-vous en haut / Portail en bas */}
