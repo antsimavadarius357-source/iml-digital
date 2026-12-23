@@ -14,7 +14,8 @@ import {
   Trash2,
   X,
   UserCheck,
-  Pencil
+  Pencil,
+  Camera
 } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../lib/api';
@@ -315,6 +316,8 @@ export default function ContactsPage() {
   const [editPhone, setEditPhone] = useState('');
   const [editCategory, setEditCategory] = useState<ContactCategory>('Bénéficiaire');
   const [editRoleDesc, setEditRoleDesc] = useState('');
+  const [editPhotoPreview, setEditPhotoPreview] = useState<string | null>(null);
+  const [editPhotoFile, setEditPhotoFile] = useState<File | null>(null);
 
   // Toast temporaire
   const [toastMsg, setToastMsg] = useState<string | null>(null);
@@ -456,7 +459,33 @@ export default function ContactsPage() {
     setEditPhone(c.phone || '');
     setEditCategory(c.category);
     setEditRoleDesc(c.roleDescription || '');
+    setEditPhotoPreview(c.photo || null);
+    setEditPhotoFile(null);
     setIsEditModalOpen(true);
+  };
+
+  const handleEditPhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      alert('Veuillez choisir une image.');
+      e.target.value = '';
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      alert('La photo ne doit pas dépasser 5 Mo.');
+      e.target.value = '';
+      return;
+    }
+    setEditPhotoFile(file);
+    const reader = new FileReader();
+    reader.onload = () => setEditPhotoPreview(typeof reader.result === 'string' ? reader.result : null);
+    reader.readAsDataURL(file);
+  };
+
+  const handleRemoveEditPhoto = () => {
+    setEditPhotoFile(null);
+    setEditPhotoPreview(null);
   };
 
   // Sauvegarder la modification d'un contact
@@ -477,6 +506,7 @@ export default function ContactsPage() {
       phone: trimmedPhone,
       category: editCategory,
       roleDescription: trimmedRoleDesc,
+      ...(editPhotoPreview !== editingContact.photo ? { photo: editPhotoPreview } : {}),
     };
 
     if (editingContact.source === 'custom') {
@@ -505,6 +535,27 @@ export default function ContactsPage() {
             ...(lastName ? { lastName } : {}),
           }
         });
+
+        if (editPhotoFile) {
+          const photoData = new FormData();
+          photoData.append('file', editPhotoFile);
+          photoData.append('title', `Photo portrait • ${trimmedName}`);
+          photoData.append('category', 'PHOTO_IDENTITE');
+          photoData.append('ownerType', 'BENEFICIARY');
+          photoData.append('ownerId', benId);
+          const photoRes = await fetch('/api/v1/documents', {
+            method: 'POST',
+            credentials: 'include',
+            headers: { 'X-Requested-With': 'iml-digital' },
+            body: photoData,
+          });
+          if (!photoRes.ok) throw new Error("La photo n'a pas pu être enregistrée");
+        }
+        if (editPhotoPreview) {
+          localStorage.setItem(`iml_beneficiary_photo_${benId}`, editPhotoPreview);
+        } else {
+          localStorage.removeItem(`iml_beneficiary_photo_${benId}`);
+        }
 
         // Invalidation globale pour actualiser instantanément l'annuaire, la fiche bénéficiaire et les options
         queryClient.invalidateQueries({ queryKey: ['beneficiaries'] });
@@ -1226,6 +1277,42 @@ export default function ContactsPage() {
 
             {/* Formulaire */}
             <form onSubmit={handleSaveEdit} className="p-5 space-y-3.5 text-xs">
+              <div>
+                <label className="block text-slate-700 font-medium mb-2">Photo du contact</label>
+                <div className="flex items-center gap-3">
+                  <div className="size-16 rounded-full overflow-hidden bg-slate-100 border border-slate-200 flex items-center justify-center shrink-0">
+                    {editPhotoPreview ? (
+                      <img src={editPhotoPreview} alt={editName || 'Photo du contact'} className="size-full object-cover" />
+                    ) : (
+                      <ProfileAvatar name={editName || editingContact.name} className="size-16 text-sm font-bold" />
+                    )}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label className="px-3 py-1.5 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium cursor-pointer flex items-center gap-1.5">
+                      <Camera className="size-3.5" />
+                      <span>Choisir une photo</span>
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        className="hidden"
+                        onChange={handleEditPhotoChange}
+                      />
+                    </label>
+                    {editPhotoPreview && (
+                      <button
+                        type="button"
+                        onClick={handleRemoveEditPhoto}
+                        className="px-3 py-1.5 rounded-md border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-medium flex items-center gap-1.5"
+                      >
+                        <Trash2 className="size-3.5" />
+                        <span>Retirer</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+                <p className="text-[10px] text-slate-400 mt-1.5">Format JPG, PNG ou WebP. Taille maximale : 5 Mo.</p>
+              </div>
+
               <div>
                 <label className="block text-slate-700 font-medium mb-1">Nom complet ou Organisation *</label>
                 <input
