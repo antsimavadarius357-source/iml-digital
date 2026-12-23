@@ -52,7 +52,6 @@ interface CoachItem {
   language: string;
   createdAt: string;
   activeBeneficiariesCount: number;
-  groupsCount: number;
   lastLogin: string;
   isOwner?: boolean;
 }
@@ -109,7 +108,6 @@ export default function CoachesPage() {
             language: 'Français',
             createdAt: u.createdAt ? new Date(u.createdAt).toLocaleDateString('fr-FR') : '—',
             activeBeneficiariesCount: assignedCount,
-            groupsCount: 0,
             lastLogin: u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleDateString('fr-FR') : 'Récemment',
             isOwner: u.email === user?.email
           };
@@ -133,7 +131,6 @@ export default function CoachesPage() {
     phone: true,
     createdAt: true,
     activeBeneficiaries: true,
-    groups: true,
     lastLogin: true,
   });
 
@@ -241,7 +238,6 @@ export default function CoachesPage() {
         language: newLanguage,
         createdAt: formattedDate,
         activeBeneficiariesCount: 0,
-        groupsCount: 0,
         lastLogin: 'Jamais',
         isOwner: false
       };
@@ -482,15 +478,6 @@ export default function CoachesPage() {
               <label className="flex items-center gap-2 px-2 py-1.5 hover:bg-slate-50 rounded cursor-pointer">
                 <input
                   type="checkbox"
-                  checked={visibleColumns.groups}
-                  onChange={(e) => setVisibleColumns(c => ({ ...c, groups: e.target.checked }))}
-                  className="rounded text-[#23c3b1] focus:ring-[#23c3b1]"
-                />
-                <span>Groupes</span>
-              </label>
-              <label className="flex items-center gap-2 px-2 py-1.5 hover:bg-slate-50 rounded cursor-pointer">
-                <input
-                  type="checkbox"
                   checked={visibleColumns.lastLogin}
                   onChange={(e) => setVisibleColumns(c => ({ ...c, lastLogin: e.target.checked }))}
                   className="rounded text-[#23c3b1] focus:ring-[#23c3b1]"
@@ -605,11 +592,6 @@ export default function CoachesPage() {
                   Bénéficiaire actif
                 </th>
               )}
-              {visibleColumns.groups && (
-                <th className="py-2.5 px-3 font-normal text-slate-700 border-r border-slate-200 min-w-[65px]">
-                  Groupes
-                </th>
-              )}
               {visibleColumns.lastLogin && (
                 <th className="py-2.5 px-3 font-normal text-slate-700 border-r border-slate-200 min-w-[105px]">
                   Dernière connexion
@@ -703,12 +685,6 @@ export default function CoachesPage() {
                 {visibleColumns.activeBeneficiaries && (
                   <td className="py-2.5 px-3 text-slate-600 border-r border-slate-100 text-center font-normal">
                     {c.activeBeneficiariesCount}
-                  </td>
-                )}
-
-                {visibleColumns.groups && (
-                  <td className="py-2.5 px-3 text-slate-600 border-r border-slate-100 text-center font-normal">
-                    {c.groupsCount}
                   </td>
                 )}
 
