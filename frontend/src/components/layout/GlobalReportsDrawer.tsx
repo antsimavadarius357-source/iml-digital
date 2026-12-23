@@ -8,6 +8,7 @@ import {
   Clock,
   MapPin,
   MessageSquare,
+  Trash2,
   User,
   Video,
   X,
@@ -21,6 +22,7 @@ interface GlobalReportsDrawerProps {
   readAppointmentIds?: string[];
   onMarkAppointmentRead?: (apptId: string) => void;
   onMarkNoteRead: (noteId: string) => void;
+  onHideNote: (noteId: string) => void;
   onClose: () => void;
 }
 
@@ -32,6 +34,7 @@ export default function GlobalReportsDrawer({
   readAppointmentIds = [],
   onMarkAppointmentRead,
   onMarkNoteRead,
+  onHideNote,
   onClose,
 }: GlobalReportsDrawerProps) {
   const navigate = useNavigate();
@@ -158,6 +161,20 @@ export default function GlobalReportsDrawer({
                             className="text-[#23c3b1] hover:text-[#178578] cursor-pointer"
                           >
                             <CheckCircle2 className="size-3.5" />
+                          </button>
+                        )}
+                        {!isUnread && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onHideNote(n.id);
+                            }}
+                            title="Masquer ce compte-rendu de mon tiroir"
+                            aria-label="Masquer ce compte-rendu de mon tiroir"
+                            className="text-slate-400 hover:text-rose-600 cursor-pointer"
+                          >
+                            <Trash2 className="size-3.5" />
                           </button>
                         )}
                       </div>

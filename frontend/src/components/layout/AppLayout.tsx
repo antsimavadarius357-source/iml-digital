@@ -199,6 +199,40 @@ export default function AppLayout() {
     });
   };
 
+  const hiddenReportsStorageKey = user?.id ? `iml_hidden_report_alerts_${user.id}` : null;
+  const [hiddenReportIds, setHiddenReportIds] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (!hiddenReportsStorageKey) {
+      setHiddenReportIds([]);
+      return;
+    }
+
+    try {
+      const savedIds: unknown = JSON.parse(localStorage.getItem(hiddenReportsStorageKey) || '[]');
+      setHiddenReportIds(Array.isArray(savedIds) ? savedIds.filter((id): id is string => typeof id === 'string') : []);
+    } catch (error) {
+      console.error('Impossible de charger les comptes-rendus masqués.', error);
+      setHiddenReportIds([]);
+    }
+  }, [hiddenReportsStorageKey]);
+
+  const hideReportFromDrawer = (noteId: string) => {
+    if (!hiddenReportsStorageKey) {
+      window.alert('Impossible de masquer ce compte-rendu pour le moment.');
+      return;
+    }
+
+    const nextIds = Array.from(new Set([...hiddenReportIds, noteId]));
+    try {
+      localStorage.setItem(hiddenReportsStorageKey, JSON.stringify(nextIds));
+      setHiddenReportIds(nextIds);
+    } catch (error) {
+      console.error('Impossible de masquer ce compte-rendu.', error);
+      window.alert('Impossible de masquer ce compte-rendu. Réessayez.');
+    }
+  };
+
   const markAlertAsRead = (appId: string) => {
     setReadAlertIds((prev) => {
       if (prev.includes(appId)) return prev;
@@ -1540,12 +1574,13 @@ export default function AppLayout() {
         />
         <GlobalReportsDrawer
           isOpen={effectiveRole === 'AGENT' && activeSideDrawer === 'reports'}
-          notes={(recentNotes || []).filter((n: any) => n.author?.id !== user?.id)}
+          notes={(recentNotes || []).filter((n: any) => n.author?.id !== user?.id && !hiddenReportIds.includes(n.id))}
           unreadNoteIds={unreadNotes.map((n: any) => n.id)}
           appointments={agentApptsData || []}
           readAppointmentIds={readCalendarApptIds}
           onMarkAppointmentRead={markCalendarApptAsRead}
           onMarkNoteRead={markNoteAlertAsRead}
+          onHideNote={hideReportFromDrawer}
           onClose={() => setActiveSideDrawer(null)}
         />
 
