@@ -739,12 +739,12 @@ export default function BeneficiaryDossierModal({
                       {activeDoc.title}
                     </h4>
                     <p className="text-xs text-slate-500 mt-1">
-                      Format {activeDoc.format} • {activeDoc.size} • Fichier archivé au dossier IML
+                      Format {activeDoc.format} • {activeDoc.size} • Document répertorié dans le dossier IML
                     </p>
                   </div>
 
                   <p className="text-xs text-slate-600 bg-slate-50 p-3 rounded-lg border border-slate-200/80">
-                    Ce fichier n’est pas disponible actuellement. Sélectionnez sa copie originale une fois pour la restaurer durablement.
+                    La fiche du document existe, mais sa copie n’est pas disponible dans le stockage. Importez l’original pour le remettre en ligne.
                   </p>
 
                   <div className="flex items-center justify-center gap-3 pt-2 flex-wrap">
@@ -754,7 +754,7 @@ export default function BeneficiaryDossierModal({
                       className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs flex items-center gap-2 shadow-xs transition-colors cursor-pointer"
                     >
                       <UploadCloud className="size-4" />
-                      <span>Restaurer la copie du fichier</span>
+                      <span>Importer l’original</span>
                     </button>
                     <button
                       type="button"

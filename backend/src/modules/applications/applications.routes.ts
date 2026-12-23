@@ -55,6 +55,16 @@ applicationsRouter.post('/public/attachments', (req, res) => {
 
     try {
       const localFilePath = path.join(UPLOAD_DIR, req.file.filename);
+      if (isProduction && !isCloudStorageEnabled()) {
+        await fs.promises.unlink(localFilePath).catch(() => undefined);
+        return res.status(503).json({
+          error: {
+            code: 'STOCKAGE_INDISPONIBLE',
+            message: 'Le stockage permanent est indisponible. Le document n’a pas été enregistré. Réessayez plus tard.',
+          },
+        });
+      }
+
       const buffer = await fs.promises.readFile(localFilePath);
       const cloudKey = await uploadToCloudStorage(req.file.filename, buffer, req.file.mimetype);
       if (isCloudStorageEnabled() && !cloudKey) {
@@ -65,9 +75,6 @@ applicationsRouter.post('/public/attachments', (req, res) => {
             message: 'Le stockage permanent est indisponible. Le document n’a pas été enregistré. Réessayez plus tard.',
           },
         });
-      }
-      if (isProduction && !isCloudStorageEnabled()) {
-        console.warn('[STORAGE] Supabase Storage non configuré : la pièce de candidature reste uniquement sur le disque du serveur.');
       }
     } catch (err) {
       console.warn('[STORAGE] Impossible de synchroniser la pièce de candidature :', err);
