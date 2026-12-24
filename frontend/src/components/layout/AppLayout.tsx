@@ -938,15 +938,15 @@ export default function AppLayout() {
 
               {/* Menu déroulant des alertes */}
               {isNotificationsOpen && (
-                <div className="absolute right-0 top-full mt-2 w-80 sm:w-96 bg-white rounded-xl shadow-2xl border border-slate-200 z-[100] overflow-hidden animate-in fade-in slide-in-from-top-2">
-                  <div className="px-4 py-3 bg-gradient-to-r from-slate-900 to-slate-800 text-white flex items-center justify-between">
-                    <div className="flex items-center gap-2">
+                <div className="fixed right-2 top-[4.5rem] w-[calc(100vw-1rem)] max-w-96 max-h-[calc(100dvh-5rem)] sm:absolute sm:right-0 sm:top-full sm:mt-2 sm:w-96 sm:max-h-none bg-white rounded-xl shadow-2xl border border-slate-200 z-[100] overflow-hidden animate-in fade-in slide-in-from-top-2">
+                  <div className="px-3 sm:px-4 py-2.5 sm:py-3 bg-gradient-to-r from-slate-900 to-slate-800 text-white flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex items-center gap-2 min-w-0">
                       <Bell className="size-4 text-[#f06553]" />
-                      <h3 className="font-semibold text-xs">
+                      <h3 className="font-semibold text-xs leading-snug">
                         {isCoach ? 'Nouveaux bénéficiaires & Séances' : 'Alertes & Nouvelles demandes'}
                       </h3>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center justify-between gap-2 w-full sm:w-auto sm:justify-end">
                       {alertCount > 0 ? (
                         <>
                           <button
@@ -969,7 +969,7 @@ export default function AppLayout() {
                     </div>
                   </div>
 
-                  <div className="max-h-84 overflow-y-auto divide-y divide-slate-100 text-xs">
+                  <div className="max-h-[calc(100dvh-11rem)] sm:max-h-84 overflow-y-auto overflow-x-hidden divide-y divide-slate-100 text-xs">
                     {isCoach ? (
                       /* LISTE POUR LE COACH : Bénéficiaires transmis par l'agent de planification */
                       unreadCoachAppts.length === 0 ? (
@@ -987,11 +987,11 @@ export default function AppLayout() {
                           const isVideo = app.location && (app.location.includes('http') || app.location.toLowerCase().includes('visio'));
 
                           return (
-                            <div key={app.id} className="p-3.5 hover:bg-slate-50 transition-colors space-y-2 group relative">
-                              <div className="flex items-center justify-between">
-                                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-50 text-teal-700 border border-teal-200/80 flex items-center gap-1">
+                            <div key={app.id} className="p-2.5 sm:p-3.5 hover:bg-slate-50 transition-colors space-y-2 group relative">
+                              <div className="flex items-start justify-between gap-2">
+                                <span className="min-w-0 px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-50 text-teal-700 border border-teal-200/80 flex items-center gap-1">
                                   <UserCheck className="size-3 text-[#23c3b1]" />
-                                  <span>Nouveau bénéficiaire affecté</span>
+                                  <span className="leading-tight">Nouveau bénéficiaire affecté</span>
                                 </span>
                                 <div className="flex items-center gap-1.5">
                                   <span className="text-[10px] text-slate-400">
@@ -1012,7 +1012,7 @@ export default function AppLayout() {
                               </div>
 
                               <div>
-                                <div className="font-bold text-slate-900 text-xs sm:text-sm">
+                                <div className="font-bold text-slate-900 text-xs sm:text-sm break-words">
                                   {benName}
                                 </div>
                                 <div className="text-[11px] text-slate-500 flex items-center gap-1 mt-0.5">
@@ -1021,7 +1021,7 @@ export default function AppLayout() {
                                 </div>
                               </div>
 
-                              <div className="p-2 bg-slate-50 rounded-lg border border-slate-200/80 text-[11px] text-slate-700 space-y-1">
+                              <div className="p-2 bg-slate-50 rounded-lg border border-slate-200/80 text-[11px] text-slate-700 space-y-1 break-words">
                                 <div className="flex items-center gap-1.5 font-semibold text-slate-900">
                                   <Calendar className="size-3 text-[#f06553]" />
                                   <span>
@@ -1037,7 +1037,7 @@ export default function AppLayout() {
                                   ) : (
                                     <>
                                       <MapPin className="size-3 text-[#23c3b1]" />
-                                      <span className="truncate">{app.location || 'Siège IML Digit, Libreville'}</span>
+                                      <span className="break-words">{app.location || 'Siège IML Digit, Libreville'}</span>
                                     </>
                                   )}
                                 </div>
@@ -1486,7 +1486,7 @@ export default function AppLayout() {
               <div className="size-7 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-600 shrink-0">
                 <UserIcon className="size-3.5" />
               </div>
-              <span className="text-xs font-semibold text-slate-700 tracking-wide">
+              <span className="hidden sm:inline text-xs font-semibold text-slate-700 tracking-wide">
                 {user ? `${user.firstName} ${user.lastName}`.trim() : 'Agent IML'}
               </span>
               <button 

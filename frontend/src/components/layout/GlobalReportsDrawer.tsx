@@ -12,6 +12,8 @@ import {
   User,
   Video,
   X,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 
 interface GlobalReportsDrawerProps {
@@ -39,6 +41,7 @@ export default function GlobalReportsDrawer({
 }: GlobalReportsDrawerProps) {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState<'reports' | 'appointments'>('reports');
+  const [expandedItems, setExpandedItems] = useState<Record<string, boolean>>({});
 
   if (!isOpen || typeof document === 'undefined') return null;
 
@@ -55,16 +58,16 @@ export default function GlobalReportsDrawer({
       />
 
       {/* Tiroir coulissant de droite vers la gauche */}
-      <aside className="relative w-full max-w-sm bg-white h-screen shadow-2xl z-10 flex flex-col border-l border-slate-200 animate-in slide-in-from-right duration-200">
+      <aside className="relative w-screen max-w-[28rem] min-w-0 overflow-x-hidden bg-white h-[100dvh] shadow-2xl z-10 flex flex-col border-l border-slate-200 animate-in slide-in-from-right duration-200">
         {/* En-tête */}
-        <div className="p-4 bg-gradient-to-r from-[#14233c] to-[#1a3348] text-white flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-2.5">
+        <div className="p-3 sm:p-4 bg-gradient-to-r from-[#14233c] to-[#1a3348] text-white flex items-center justify-between gap-2 shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
             <div className="size-8 rounded-lg bg-[#f06553] text-white flex items-center justify-center shadow-xs">
               <MessageSquare className="size-4.5" />
             </div>
-            <div>
-              <h3 className="font-bold text-sm leading-tight">Comptes-rendus &amp; RDV</h3>
-              <p className="text-[10px] text-slate-300">Messages de rendez-vous &amp; comptes-rendus envoyés</p>
+            <div className="min-w-0">
+              <h3 className="font-bold text-sm leading-tight truncate">Comptes-rendus &amp; RDV</h3>
+              <p className="text-[10px] text-slate-300 leading-tight line-clamp-2">Messages de rendez-vous &amp; comptes-rendus envoyés</p>
             </div>
           </div>
           <button
@@ -113,7 +116,7 @@ export default function GlobalReportsDrawer({
         </div>
 
         {/* Corps défilable */}
-        <div className="flex-1 overflow-y-auto p-3.5 space-y-3 bg-slate-50/40">
+        <div className="flex-1 min-w-0 overflow-y-auto overflow-x-hidden p-2.5 sm:p-3.5 space-y-2.5 sm:space-y-3 bg-slate-50/40">
           {activeTab === 'reports' ? (
             notes.length === 0 ? (
               <div className="py-12 px-4 text-center text-slate-400 space-y-2 border border-dashed border-slate-200 rounded-xl bg-white">
@@ -140,12 +143,12 @@ export default function GlobalReportsDrawer({
                     onClick={() => {
                       if (isUnread) onMarkNoteRead(n.id);
                     }}
-                    className={`rounded-xl border-2 p-3.5 space-y-2.5 bg-white shadow-sm transition-colors ${
+                    className={`min-w-0 rounded-xl border p-2.5 sm:border-2 sm:p-3.5 space-y-2 sm:space-y-2.5 bg-white shadow-sm transition-colors ${
                       isUnread ? 'border-[#23c3b1] ring-2 ring-[#23c3b1]/15 cursor-pointer' : 'border-slate-300'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
-                      <span className="px-2 py-0.5 rounded-md bg-teal-50 text-teal-800 border border-teal-200 text-[10px] font-bold">
+                      <span className="min-w-0 max-w-[65%] truncate px-2 py-0.5 rounded-md bg-teal-50 text-teal-800 border border-teal-200 text-[10px] font-bold">
                         {n.topic || 'Compte-rendu'}
                       </span>
                       <div className="flex items-center gap-1.5 shrink-0">
@@ -181,7 +184,7 @@ export default function GlobalReportsDrawer({
                     </div>
 
                     <div className="space-y-0.5">
-                      <div className="text-xs font-bold text-slate-900">
+                      <div className="text-xs font-bold text-slate-900 break-words">
                         {benName}
                         {compName ? <span className="font-normal text-slate-500"> ({compName})</span> : null}
                       </div>
@@ -190,12 +193,22 @@ export default function GlobalReportsDrawer({
                       </div>
                     </div>
 
-                    <div className="text-xs text-slate-700 bg-slate-50 border border-slate-300 rounded-lg p-2.5 whitespace-pre-line leading-relaxed">
+                    <div className={`text-xs text-slate-700 bg-slate-50 border border-slate-300 rounded-lg p-2 whitespace-pre-line leading-relaxed break-words ${expandedItems[n.id] ? '' : 'line-clamp-4'}`}>
                       {n.content}
                     </div>
+                    {n.content?.length > 180 && (
+                      <button
+                        type="button"
+                        onClick={() => setExpandedItems((prev) => ({ ...prev, [n.id]: !prev[n.id] }))}
+                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-teal-700 hover:text-teal-900 cursor-pointer"
+                      >
+                        {expandedItems[n.id] ? 'Réduire' : 'Lire la suite'}
+                        {expandedItems[n.id] ? <ChevronUp className="size-3" /> : <ChevronDown className="size-3" />}
+                      </button>
+                    )}
 
                     {n.nextSteps && (
-                      <div className="text-[11px] bg-teal-50 border border-teal-200 rounded-lg p-2.5 text-teal-950">
+                      <div className="text-[11px] bg-teal-50 border border-teal-200 rounded-lg p-2 text-teal-950 break-words">
                         <span className="font-bold block text-teal-900 mb-0.5">Suites &amp; engagements :</span>
                         <span>{n.nextSteps}</span>
                       </div>
@@ -233,7 +246,7 @@ export default function GlobalReportsDrawer({
                   onClick={() => {
                     if (isApptUnread) onMarkAppointmentRead?.(appt.id);
                   }}
-                  className={`rounded-xl border-2 bg-white p-3.5 space-y-2 shadow-sm transition-colors ${
+                  className={`min-w-0 rounded-xl border bg-white p-2.5 sm:border-2 sm:p-3.5 space-y-2 shadow-sm transition-colors ${
                     isApptUnread ? 'border-[#23c3b1] ring-2 ring-[#23c3b1]/15 cursor-pointer' : 'border-slate-300'
                   }`}
                 >
@@ -248,7 +261,7 @@ export default function GlobalReportsDrawer({
                     </span>
                   </div>
 
-                  <div className="text-xs font-bold text-slate-900">
+                  <div className="text-xs font-bold text-slate-900 break-words">
                     {benName}
                     {companyName ? <span className="font-normal text-slate-500"> ({companyName})</span> : null}
                   </div>
@@ -264,7 +277,7 @@ export default function GlobalReportsDrawer({
                     ) : (
                       <MapPin className="size-3.5 text-emerald-600 shrink-0 mt-0.5" />
                     )}
-                    <span className="break-all">{appt.location || 'Siège IML Digit - Libreville'}</span>
+                    <span className="break-words">{appt.location || 'Siège IML Digit - Libreville'}</span>
                   </div>
 
                   {appt.session?.notes && (
