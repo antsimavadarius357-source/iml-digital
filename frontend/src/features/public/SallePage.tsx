@@ -317,7 +317,7 @@ export default function SallePage() {
                         setSelectedFormulaId('DEMI_JOURNEE');
                         setStep(2);
                       }}
-                      className="group cursor-pointer space-y-3 rounded-2xl border border-stone-200 p-5 transition-all hover:border-[#FF5B37] hover:bg-orange-50/30 sm:p-6"
+                      className="group cursor-pointer space-y-3 rounded-2xl border border-orange-300 bg-orange-100/70 p-5 transition-all hover:border-[#FF5B37] hover:bg-orange-200/70 sm:p-6"
                     >
                       <div className="flex items-center gap-3">
                         <div className="size-5 rounded-full bg-[#FF5B37] shrink-0 shadow-xs" />
@@ -338,7 +338,7 @@ export default function SallePage() {
                         setSelectedFormulaId('JOURNEE');
                         setStep(2);
                       }}
-                      className="group cursor-pointer space-y-3 rounded-2xl border border-stone-200 p-5 transition-all hover:border-amber-400 hover:bg-amber-50/30 sm:p-6"
+                      className="group cursor-pointer space-y-3 rounded-2xl border border-amber-300 bg-amber-100/70 p-5 transition-all hover:border-amber-500 hover:bg-amber-200/70 sm:p-6"
                     >
                       <div className="flex items-center gap-3">
                         <div className="size-5 rounded-full bg-amber-400 shrink-0 shadow-xs" />
