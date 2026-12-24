@@ -433,7 +433,7 @@ export default function BeneficiaryDossierModal({
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-2">
             {/* Lien direct fiche bénéficiaire */}
             {activeDoc.beneficiaryId && (
               <Link
@@ -444,6 +444,81 @@ export default function BeneficiaryDossierModal({
                 <User className="size-3.5 text-slate-500" />
                 <span>Fiche complète</span>
               </Link>
+            )}
+
+            {activeDoc.status === 'VALIDE' ? (
+              <div className="flex items-center gap-1">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-100 text-emerald-800">
+                  <CheckCircle className="size-3.5 text-emerald-600" />
+                  <span>Validé & Conforme</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => handleSetStatus(activeDoc.id, 'EN_ATTENTE')}
+                  className="px-2 py-1 rounded text-[11px] font-medium text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-colors cursor-pointer"
+                  title="Remettre ce document en attente d'examen"
+                >
+                  (Remettre en attente)
+                </button>
+              </div>
+            ) : activeDoc.status === 'REJETE' ? (
+              <div className="flex items-center gap-1">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-100 text-rose-800">
+                  <XCircle className="size-3.5 text-rose-600" />
+                  <span>Document Rejeté</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => handleSetStatus(activeDoc.id, 'EN_ATTENTE')}
+                  className="px-2 py-1 rounded text-[11px] font-medium text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-colors cursor-pointer"
+                  title="Réexaminer ce document"
+                >
+                  (Réexaminer)
+                </button>
+              </div>
+            ) : (
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => handleSetStatus(activeDoc.id, 'VALIDE')}
+                  className="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xs transition-colors cursor-pointer flex items-center gap-1.5"
+                  title="Valider la conformité de ce document"
+                >
+                  <CheckCircle className="size-3.5" />
+                  <span>Valider ce document</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleSetStatus(activeDoc.id, 'REJETE')}
+                  className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 shadow-2xs transition-colors cursor-pointer flex items-center gap-1"
+                  title="Rejeter ce document pour non-conformité"
+                >
+                  <XCircle className="size-3.5 text-rose-600" />
+                  <span>Rejeter</span>
+                </button>
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={handleDownloadActive}
+              className="px-3 py-1.5 rounded-lg bg-[#23c3b1] hover:bg-[#1db09f] text-white font-bold text-xs flex items-center gap-1.5 transition-colors shadow-2xs cursor-pointer"
+              title="Télécharger une copie du fichier sur votre ordinateur"
+            >
+              <Download className="size-3.5" />
+              <span>Télécharger</span>
+            </button>
+
+            {previewData?.previewType === 'pdf' && (
+              <button
+                type="button"
+                onClick={() => window.open(previewData.url, '_blank', 'noopener,noreferrer')}
+                className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                title="Ouvrir le PDF sur toute la page"
+              >
+                <ExternalLink className="size-3.5" />
+                <span>Ouvrir en grand</span>
+              </button>
             )}
           </div>
         </div>
@@ -588,7 +663,7 @@ export default function BeneficiaryDossierModal({
           <div className={`${mobileShowFiles ? 'hidden' : 'flex'} flex-1 flex-col min-w-0 overflow-hidden bg-slate-100/70`}>
             
             {/* Barre d'outils du document sélectionné */}
-            <div className="py-2.5 px-5 bg-white border-b border-slate-200 flex items-center justify-between flex-wrap gap-2 text-xs">
+            <div className="py-2.5 px-5 bg-white flex items-center justify-between flex-wrap gap-2 text-xs">
               <div className="flex items-center gap-2.5 min-w-0">
                 {getFormatBadge(activeDoc.format)}
                 <div className="min-w-0">
@@ -625,83 +700,6 @@ export default function BeneficiaryDossierModal({
                   accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg"
                   onChange={handleReuploadFile}
                 />
-
-                {/* Statut & Actions de validation explicites */}
-                {activeDoc.status === 'VALIDE' ? (
-                  <div className="flex items-center gap-1">
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 shadow-2xs">
-                      <CheckCircle className="size-3.5 text-emerald-600" />
-                      <span>Validé & Conforme</span>
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => handleSetStatus(activeDoc.id, 'EN_ATTENTE')}
-                      className="px-2 py-1 rounded text-[11px] font-medium text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-colors cursor-pointer"
-                      title="Remettre ce document en attente d'examen"
-                    >
-                      (Remettre en attente)
-                    </button>
-                  </div>
-                ) : activeDoc.status === 'REJETE' ? (
-                  <div className="flex items-center gap-1">
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-100 text-rose-800 border border-rose-300 shadow-2xs">
-                      <XCircle className="size-3.5 text-rose-600" />
-                      <span>Document Rejeté</span>
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => handleSetStatus(activeDoc.id, 'EN_ATTENTE')}
-                      className="px-2 py-1 rounded text-[11px] font-medium text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-colors cursor-pointer"
-                      title="Réexaminer ce document"
-                    >
-                      (Réexaminer)
-                    </button>
-                  </div>
-                ) : (
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => handleSetStatus(activeDoc.id, 'VALIDE')}
-                      className="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xs transition-colors cursor-pointer flex items-center gap-1.5"
-                      title="Valider la conformité de ce document"
-                    >
-                      <CheckCircle className="size-3.5" />
-                      <span>Valider ce document</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleSetStatus(activeDoc.id, 'REJETE')}
-                      className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 shadow-2xs transition-colors cursor-pointer flex items-center gap-1"
-                      title="Rejeter ce document pour non-conformité"
-                    >
-                      <XCircle className="size-3.5 text-rose-600" />
-                      <span>Rejeter</span>
-                    </button>
-                  </div>
-                )}
-
-                {/* Télécharger */}
-                <button
-                  type="button"
-                  onClick={handleDownloadActive}
-                  className="px-3 py-1.5 rounded-lg bg-[#23c3b1] hover:bg-[#1db09f] text-white font-bold text-xs flex items-center gap-1.5 transition-colors shadow-2xs cursor-pointer"
-                  title="Télécharger une copie du fichier sur votre ordinateur"
-                >
-                  <Download className="size-3.5" />
-                  <span>Télécharger</span>
-                </button>
-
-                {previewData?.previewType === 'pdf' && (
-                  <button
-                    type="button"
-                    onClick={() => window.open(previewData.url, '_blank', 'noopener,noreferrer')}
-                    className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
-                    title="Ouvrir le PDF sur toute la page"
-                  >
-                    <ExternalLink className="size-3.5" />
-                    <span className="hidden sm:inline">Ouvrir en grand</span>
-                  </button>
-                )}
 
               </div>
             </div>
@@ -803,26 +801,6 @@ export default function BeneficiaryDossierModal({
                   </div>
                 </div>
               )}
-            </div>
-
-            {/* Pied de page de navigation entre documents */}
-            <div className="py-2.5 px-5 bg-white border-t border-slate-200 flex items-center justify-between text-xs text-slate-500">
-              <div className="flex items-center gap-2">
-                <span className="font-semibold text-slate-700">Dossier :</span>
-                <span>{activeDoc.beneficiaryName}</span>
-                <span>•</span>
-                <span>{folderDocs.indexOf(activeDoc) + 1} sur {folderDocs.length}</span>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="px-4 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs transition-colors cursor-pointer"
-                >
-                  Fermer le dossier
-                </button>
-              </div>
             </div>
 
           </div>
