@@ -15,7 +15,8 @@ import {
   Building2, 
   User,
   UploadCloud,
-  Maximize2
+  Maximize2,
+  ExternalLink
 } from 'lucide-react';
 import { api } from '../../lib/api';
 
@@ -63,6 +64,7 @@ export default function BeneficiaryDossierModal({
 
   // Fichier actuellement sélectionné dans le dossier
   const [selectedDocId, setSelectedDocId] = useState<string>(initialDoc.id);
+  const [mobileShowFiles, setMobileShowFiles] = useState(false);
   const activeDoc = useMemo(() => {
     return folderDocs.find(d => d.id === selectedDocId) || folderDocs[0] || initialDoc;
   }, [folderDocs, selectedDocId, initialDoc]);
@@ -157,7 +159,7 @@ export default function BeneficiaryDossierModal({
           const data = {
             previewType: 'pdf' as const,
             title: activeDoc.title,
-            url: blobUrl,
+            url: `${blobUrl}#page=1&zoom=page-fit`,
             downloadUrl: `/api/v1/documents/${docId}/download`
           };
           previewCacheRef.current.set(docId, data);
@@ -456,7 +458,7 @@ export default function BeneficiaryDossierModal({
           {/* ===================================================================
               VOLET GAUCHE : L'ENSEMBLE DES DOCUMENTS TÉLÉVERSÉS (STYLE DOSSIER PC)
              =================================================================== */}
-          <div className="w-full md:w-[300px] lg:w-[320px] bg-white border-r border-slate-200 flex flex-col shrink-0 overflow-hidden">
+          <div className={`${mobileShowFiles ? 'flex' : 'hidden'} md:flex w-full md:w-[250px] lg:w-[280px] bg-white border-r border-slate-200 flex-col shrink-0 overflow-hidden`}>
             
             {/* En-tête de la liste des fichiers */}
             <div className="p-3 border-b border-slate-200/90 bg-slate-50/70 space-y-2">
@@ -502,7 +504,10 @@ export default function BeneficiaryDossierModal({
                   return (
                     <div
                       key={doc.id || idx}
-                      onClick={() => setSelectedDocId(doc.id)}
+                      onClick={() => {
+                        setSelectedDocId(doc.id);
+                        setMobileShowFiles(false);
+                      }}
                       className={`p-2.5 rounded-xl border transition-all cursor-pointer group flex items-start gap-2.5 ${
                         isSelected 
                           ? 'bg-teal-50/70 border-teal-400 shadow-2xs ring-1 ring-teal-300' 
@@ -582,7 +587,7 @@ export default function BeneficiaryDossierModal({
           {/* ===================================================================
               VOLET DROIT : LECTEUR & VISIONNEUSE RÉELLE DU DOCUMENT ACTIF
              =================================================================== */}
-          <div className="flex-1 flex flex-col min-w-0 overflow-hidden bg-slate-100/70">
+          <div className={`${mobileShowFiles ? 'hidden' : 'flex'} flex-1 flex-col min-w-0 overflow-hidden bg-slate-100/70`}>
             
             {/* Barre d'outils du document sélectionné */}
             <div className="py-2.5 px-5 bg-white border-b border-slate-200 flex items-center justify-between flex-wrap gap-2 text-xs">
@@ -604,6 +609,16 @@ export default function BeneficiaryDossierModal({
 
               {/* Boutons d'action sur le fichier sélectionné */}
               <div className="flex items-center gap-2 flex-wrap">
+                <button
+                  type="button"
+                  onClick={() => setMobileShowFiles(true)}
+                  className="md:hidden px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                  title="Choisir un autre document"
+                >
+                  <Folder className="size-3.5" />
+                  Fichiers
+                </button>
+
                 {/* Input caché pour le remplacement/réimportation de fichier */}
                 <input
                   ref={fileInputRef}
@@ -689,6 +704,18 @@ export default function BeneficiaryDossierModal({
                   </button>
                 )}
 
+                {previewData?.previewType === 'pdf' && (
+                  <button
+                    type="button"
+                    onClick={() => window.open(previewData.url, '_blank', 'noopener,noreferrer')}
+                    className="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                    title="Ouvrir le PDF sur toute la page"
+                  >
+                    <ExternalLink className="size-3.5" />
+                    <span className="hidden sm:inline">Ouvrir en grand</span>
+                  </button>
+                )}
+
                 {/* Imprimer */}
                 <button
                   type="button"
@@ -726,7 +753,7 @@ export default function BeneficiaryDossierModal({
                 <div
                   ref={pdfViewerRef}
                   onDoubleClick={() => openViewerFullscreen(pdfViewerRef.current)}
-                  className="h-full min-h-[500px] w-full max-w-5xl mx-auto flex flex-col bg-slate-200 rounded-xl shadow-md border border-slate-300 overflow-hidden cursor-zoom-in"
+                  className="h-[calc(100dvh-14rem)] min-h-[24rem] md:h-full md:min-h-[500px] w-full max-w-5xl mx-auto flex flex-col bg-slate-200 rounded-xl shadow-md border border-slate-300 overflow-hidden cursor-zoom-in"
                 >
                   <div className="bg-slate-50 border-b border-slate-200 px-4 py-2 flex items-center justify-between text-xs text-slate-600 flex-wrap gap-2">
                     <span className="flex items-center gap-1.5 font-medium text-slate-700">
@@ -736,7 +763,7 @@ export default function BeneficiaryDossierModal({
                   </div>
                   <iframe
                     src={previewData.url}
-                    className="w-full flex-1 min-h-[65vh] border-0 bg-white"
+                    className="w-full flex-1 min-h-0 border-0 bg-white"
                     title={activeDoc.title}
                   />
                 </div>
