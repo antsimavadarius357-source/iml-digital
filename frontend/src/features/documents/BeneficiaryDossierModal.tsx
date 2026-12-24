@@ -14,7 +14,8 @@ import {
   Search, 
   Building2, 
   User,
-  UploadCloud
+  UploadCloud,
+  Maximize2
 } from 'lucide-react';
 import { api } from '../../lib/api';
 
@@ -87,6 +88,8 @@ export default function BeneficiaryDossierModal({
     message?: string;
   } | null>(null);
   const [previewVersion, setPreviewVersion] = useState(0);
+  const pdfViewerRef = useRef<HTMLDivElement>(null);
+  const imageViewerRef = useRef<HTMLDivElement>(null);
 
   // Cache frontend : évite de re-fetcher un document déjà consulté dans la même session modale
   const previewCacheRef = useRef<Map<string, typeof previewData>>(new Map());
@@ -356,13 +359,22 @@ export default function BeneficiaryDossierModal({
     );
   };
 
+  const openViewerFullscreen = (viewer: HTMLDivElement | null) => {
+    if (!viewer) return;
+    if (document.fullscreenElement) {
+      void document.exitFullscreen();
+    } else {
+      void viewer.requestFullscreen();
+    }
+  };
+
   return (
     <div 
       className="fixed inset-0 z-[80] bg-slate-900/75 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 animate-in fade-in duration-200"
       onClick={onClose}
     >
       <div 
-        className="bg-white rounded-2xl shadow-2xl border border-slate-200/90 w-full max-w-6xl overflow-hidden animate-in zoom-in-95 duration-200 text-slate-800 flex flex-col h-[94vh] max-h-[94vh]"
+        className="bg-white rounded-2xl shadow-2xl border border-slate-200/90 w-full max-w-[calc(100vw-2rem)] overflow-hidden animate-in zoom-in-95 duration-200 text-slate-800 flex flex-col h-[92vh] max-h-[92vh]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* =====================================================================
@@ -444,7 +456,7 @@ export default function BeneficiaryDossierModal({
           {/* ===================================================================
               VOLET GAUCHE : L'ENSEMBLE DES DOCUMENTS TÉLÉVERSÉS (STYLE DOSSIER PC)
              =================================================================== */}
-          <div className="w-full md:w-[360px] lg:w-[380px] bg-white border-r border-slate-200 flex flex-col shrink-0 overflow-hidden">
+          <div className="w-full md:w-[300px] lg:w-[320px] bg-white border-r border-slate-200 flex flex-col shrink-0 overflow-hidden">
             
             {/* En-tête de la liste des fichiers */}
             <div className="p-3 border-b border-slate-200/90 bg-slate-50/70 space-y-2">
@@ -666,6 +678,17 @@ export default function BeneficiaryDossierModal({
                   <span>Télécharger</span>
                 </button>
 
+                {(previewData?.previewType === 'pdf' || previewData?.previewType === 'image') && (
+                  <button
+                    type="button"
+                    onClick={() => openViewerFullscreen(previewData.previewType === 'pdf' ? pdfViewerRef.current : imageViewerRef.current)}
+                    className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition-colors shadow-2xs cursor-pointer"
+                    title="Voir le document en pleine page"
+                  >
+                    <Maximize2 className="size-3.5" />
+                  </button>
+                )}
+
                 {/* Imprimer */}
                 <button
                   type="button"
@@ -700,7 +723,11 @@ export default function BeneficiaryDossierModal({
                 </div>
               ) : previewData?.previewType === 'pdf' ? (
                 /* CONTENU RÉEL D'UN FICHIER PDF INTÉGRÉ */
-                <div className="h-full min-h-[500px] flex flex-col bg-white rounded-xl shadow-md border border-slate-200 overflow-hidden">
+                <div
+                  ref={pdfViewerRef}
+                  onDoubleClick={() => openViewerFullscreen(pdfViewerRef.current)}
+                  className="h-full min-h-[500px] w-full max-w-5xl mx-auto flex flex-col bg-slate-200 rounded-xl shadow-md border border-slate-300 overflow-hidden cursor-zoom-in"
+                >
                   <div className="bg-slate-50 border-b border-slate-200 px-4 py-2 flex items-center justify-between text-xs text-slate-600 flex-wrap gap-2">
                     <span className="flex items-center gap-1.5 font-medium text-slate-700">
                       <FileText className="size-3.5 text-rose-600" />
@@ -709,13 +736,17 @@ export default function BeneficiaryDossierModal({
                   </div>
                   <iframe
                     src={previewData.url}
-                    className="w-full flex-1 min-h-[65vh] border-0"
+                    className="w-full flex-1 min-h-[65vh] border-0 bg-white"
                     title={activeDoc.title}
                   />
                 </div>
               ) : previewData?.previewType === 'image' ? (
                 /* AFFICHAGE RÉEL D'UNE IMAGE */
-                <div className="flex items-center justify-center p-4 bg-white rounded-xl shadow-md border border-slate-200 max-w-3xl mx-auto">
+                <div
+                  ref={imageViewerRef}
+                  onDoubleClick={() => openViewerFullscreen(imageViewerRef.current)}
+                  className="flex items-center justify-center p-4 bg-white rounded-xl shadow-md border border-slate-200 max-w-5xl w-full mx-auto cursor-zoom-in"
+                >
                   <img
                     src={previewData.url}
                     alt={activeDoc.title}
