@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 import { 
   X, 
   Download, 
-  Printer, 
   CheckCircle, 
   AlertCircle, 
   XCircle, 
@@ -15,7 +14,6 @@ import {
   Building2, 
   User,
   UploadCloud,
-  Maximize2,
   ExternalLink
 } from 'lucide-react';
 import { api } from '../../lib/api';
@@ -693,17 +691,6 @@ export default function BeneficiaryDossierModal({
                   <span>Télécharger</span>
                 </button>
 
-                {(previewData?.previewType === 'pdf' || previewData?.previewType === 'image') && (
-                  <button
-                    type="button"
-                    onClick={() => openViewerFullscreen(previewData.previewType === 'pdf' ? pdfViewerRef.current : imageViewerRef.current)}
-                    className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition-colors shadow-2xs cursor-pointer"
-                    title="Voir le document en pleine page"
-                  >
-                    <Maximize2 className="size-3.5" />
-                  </button>
-                )}
-
                 {previewData?.previewType === 'pdf' && (
                   <button
                     type="button"
@@ -716,15 +703,6 @@ export default function BeneficiaryDossierModal({
                   </button>
                 )}
 
-                {/* Imprimer */}
-                <button
-                  type="button"
-                  onClick={() => window.print()}
-                  className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition-colors shadow-2xs cursor-pointer"
-                  title="Imprimer ce document"
-                >
-                  <Printer className="size-3.5" />
-                </button>
               </div>
             </div>
 
