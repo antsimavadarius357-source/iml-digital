@@ -325,7 +325,7 @@ export default function CoachBeneficiaryDossier({
   const isActif = b.status === 'ACTIF';
 
   return (
-    <div className="max-w-[1280px] mx-auto pb-12 sm:pb-16 space-y-3.5 sm:space-y-6 font-sans text-slate-800">
+    <div className="max-w-[1280px] mx-auto pb-24 sm:pb-16 space-y-2.5 sm:space-y-6 font-sans text-slate-800">
       
       {/* =========================================================================
           1. EN-TÊTE VALORISANT : DOSSIER DE L'ENTREPRENEUR (VUE COACH / MENTOR)
@@ -338,13 +338,13 @@ export default function CoachBeneficiaryDossier({
             
             {/* Profil dirigeant & Entreprise */}
             <div className="flex items-start gap-3 sm:gap-4 min-w-0">
-              <div className="size-11 sm:size-16 rounded-xl sm:rounded-2xl bg-teal-50 border border-teal-200/80 flex items-center justify-center text-[#178578] font-black text-base sm:text-2xl shrink-0 shadow-2xs">
+              <div className="size-10 sm:size-16 rounded-xl sm:rounded-2xl bg-teal-50 border border-teal-200/80 flex items-center justify-center text-[#178578] font-black text-sm sm:text-2xl shrink-0 shadow-2xs">
                 {b.firstName?.[0]}{b.lastName?.[0]}
               </div>
 
               <div className="space-y-1 min-w-0 flex-1">
                 <div className="flex items-center gap-1.5 sm:gap-2.5 flex-wrap">
-                  <h1 className="text-lg sm:text-3xl font-black text-slate-900 tracking-tight leading-tight">
+                  <h1 className="text-base sm:text-3xl font-black text-slate-900 tracking-tight leading-tight">
                     {b.firstName} {b.lastName}
                   </h1>
                   
@@ -730,7 +730,7 @@ export default function CoachBeneficiaryDossier({
       {/* =========================================================================
           3. NAVIGATION PAR ONGLETS DU DOSSIER (sans coupure sur mobile)
          ========================================================================= */}
-      <div className="grid grid-cols-2 sm:flex sm:items-center gap-1.5 sm:gap-1 bg-slate-100/90 sm:bg-transparent p-1.5 sm:p-0 rounded-xl sm:rounded-none sm:border-b sm:border-slate-200 text-[11px] sm:text-xs font-bold">
+      <div className="grid grid-cols-2 sm:flex sm:items-center gap-1.5 sm:gap-1 bg-slate-100/90 sm:bg-transparent p-1.5 sm:p-0 rounded-xl sm:rounded-none sm:border-b sm:border-slate-200 text-[10px] sm:text-xs font-bold">
         <button
           type="button"
           onClick={() => setActiveTab('projet')}
@@ -767,7 +767,7 @@ export default function CoachBeneficiaryDossier({
           }`}
         >
           <Calendar className="size-3.5 sm:size-4 text-teal-600 shrink-0" />
-          <span className="truncate">Rendez-vous ({appointments.length})</span>
+          <span className="truncate">Rendez-vous</span>
         </button>
 
         <button
@@ -780,7 +780,7 @@ export default function CoachBeneficiaryDossier({
           }`}
         >
           <FileText className="size-3.5 sm:size-4 text-teal-600 shrink-0" />
-          <span className="truncate">Documents ({realDocs.length})</span>
+          <span className="truncate">Documents</span>
         </button>
 
         <button
@@ -793,7 +793,7 @@ export default function CoachBeneficiaryDossier({
           }`}
         >
           <BookOpen className="size-3.5 sm:size-4 text-teal-600 shrink-0" />
-          <span className="truncate">Mentorat &amp; Comptes-rendus ({notes.length})</span>
+          <span className="truncate">Comptes-rendus</span>
         </button>
       </div>
 
@@ -820,7 +820,7 @@ export default function CoachBeneficiaryDossier({
                   </h2>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3.5 text-xs">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3.5 text-xs">
                   <div className="p-2.5 sm:p-3 rounded-xl bg-slate-50 border border-slate-100 min-w-0">
                     <span className="text-slate-400 block font-medium text-[10.5px] sm:text-[11px]">Nom complet</span>
                     <span className="font-bold text-slate-900 mt-0.5 block break-words">{b.firstName} {b.lastName}</span>
@@ -891,7 +891,7 @@ export default function CoachBeneficiaryDossier({
                   </h2>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3.5 text-xs">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:gap-3.5 text-xs">
                   <div className="p-2.5 sm:p-3 rounded-xl bg-slate-50 border border-slate-100 min-w-0">
                     <span className="text-slate-400 block font-medium text-[10.5px] sm:text-[11px]">Secteur d&apos;activité</span>
                     <span className="font-bold text-slate-800 mt-0.5 block break-words">{p?.sector?.name || projData.sector || 'Commerce & Services'}</span>
@@ -1527,8 +1527,8 @@ export default function CoachBeneficiaryDossier({
           MODALE : VISIONNEUSE DE DOCUMENT EN LIGNE (Word docx, PDF, Image, etc.)
          ========================================================================= */}
       {previewDoc && typeof document !== 'undefined' && createPortal(
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-2 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="bg-white rounded-2xl shadow-2xl border border-slate-300 w-full max-w-4xl overflow-hidden flex flex-col max-h-[calc(100dvh-1rem)] sm:max-h-[90vh] animate-in zoom-in-95 duration-150">
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-150">
+          <div className="bg-white rounded-none sm:rounded-2xl shadow-2xl border-0 sm:border border-slate-300 w-full max-w-4xl overflow-hidden flex flex-col h-[100dvh] sm:h-auto sm:max-h-[90vh] animate-in zoom-in-95 duration-150">
             {/* Header */}
             <div className="flex items-center justify-between gap-2 px-4 py-3 sm:px-6 sm:py-4 border-b border-slate-300 bg-slate-100">
               <div className="flex items-center gap-3 min-w-0 flex-1">
@@ -1557,14 +1557,14 @@ export default function CoachBeneficiaryDossier({
             </div>
 
             {/* Corps de l'aperçu */}
-            <div className="p-3 sm:p-6 flex-1 min-h-0 overflow-y-auto bg-slate-100">
+            <div className="p-2 sm:p-6 flex-1 min-h-0 overflow-y-auto bg-slate-100">
               {isLoadingPreview ? (
                 <div className="py-20 flex flex-col items-center justify-center text-slate-500 gap-3">
                   <Loader2 className="size-8 animate-spin text-[#23c3b1]" />
                   <span className="text-xs font-semibold">Génération de l'aperçu du document...</span>
                 </div>
               ) : previewData?.previewType === 'html' ? (
-                <div className="bg-white p-8 rounded-xl shadow-xs border border-slate-200 max-w-3xl mx-auto text-slate-800 text-sm leading-relaxed space-y-4">
+                <div className="bg-white p-4 sm:p-8 rounded-lg sm:rounded-xl shadow-xs border border-slate-200 max-w-3xl mx-auto text-slate-800 text-xs sm:text-sm leading-relaxed space-y-3 sm:space-y-4">
                   <div 
                     className="prose prose-sm max-w-none [&_p]:mb-3 [&_h1]:text-lg [&_h1]:font-bold [&_h2]:text-base [&_h2]:font-bold [&_h3]:font-semibold [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_table]:w-full [&_table]:border-collapse [&_td]:border [&_td]:p-2 [&_th]:border [&_th]:p-2 [&_th]:bg-slate-50"
                     dangerouslySetInnerHTML={{ __html: previewData.html }} 
@@ -1573,7 +1573,7 @@ export default function CoachBeneficiaryDossier({
               ) : previewData?.previewType === 'pdf' ? (
                 <iframe
                   src={previewData.url}
-                  className="w-full h-[65vh] rounded-xl border border-slate-200 bg-white"
+                  className="w-full h-[calc(100dvh-12rem)] sm:h-[65vh] rounded-lg sm:rounded-xl border border-slate-200 bg-white"
                   title={previewData.title}
                 />
               ) : previewData?.previewType === 'image' ? (
