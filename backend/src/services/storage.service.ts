@@ -30,7 +30,7 @@ export function isCloudStorageEnabled(): boolean {
 }
 
 /** Assure que le bucket de stockage existe dans Supabase */
-async function ensureBucket(): Promise<boolean> {
+export async function ensureBucket(): Promise<boolean> {
   if (!supabase) return false;
   if (bucketInitialized) return true;
 
