@@ -1564,9 +1564,9 @@ export default function CoachBeneficiaryDossier({
                   <span className="text-xs font-semibold">Génération de l'aperçu du document...</span>
                 </div>
               ) : previewData?.previewType === 'html' ? (
-                <div className="bg-white p-4 sm:p-8 rounded-lg sm:rounded-xl shadow-xs border border-slate-200 max-w-3xl mx-auto text-slate-800 text-xs sm:text-sm leading-relaxed space-y-3 sm:space-y-4">
+                <div className="w-full max-w-3xl mx-auto min-w-0 overflow-hidden bg-white p-3 sm:p-8 rounded-lg sm:rounded-xl shadow-xs border border-slate-200 text-slate-800 !text-xs sm:!text-sm leading-relaxed space-y-3 sm:space-y-4">
                   <div 
-                    className="prose prose-sm max-w-none [&_p]:mb-3 [&_h1]:text-lg [&_h1]:font-bold [&_h2]:text-base [&_h2]:font-bold [&_h3]:font-semibold [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_table]:w-full [&_table]:border-collapse [&_td]:border [&_td]:p-2 [&_th]:border [&_th]:p-2 [&_th]:bg-slate-50"
+                    className="prose prose-sm max-w-none min-w-0 overflow-hidden !text-xs sm:!text-sm [&_p]:mb-2 sm:[&_p]:mb-3 [&_p]:whitespace-normal [&_p]:break-words [&_h1]:text-base sm:[&_h1]:text-lg [&_h1]:font-bold [&_h2]:text-sm sm:[&_h2]:text-base [&_h2]:font-bold [&_h3]:font-semibold [&_ul]:list-disc [&_ul]:pl-4 sm:[&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-4 sm:[&_ol]:pl-5 [&_table]:!w-full [&_table]:table-fixed [&_table]:border-collapse [&_td]:!w-auto [&_td]:break-words [&_td]:border [&_td]:p-1 sm:[&_td]:p-2 [&_th]:!w-auto [&_th]:break-words [&_th]:border [&_th]:p-1 sm:[&_th]:p-2 [&_th]:bg-slate-50 [&_img]:max-w-full [&_img]:h-auto"
                     dangerouslySetInnerHTML={{ __html: previewData.html }} 
                   />
                 </div>
