@@ -824,14 +824,14 @@ export default function PublicApplicationPage() {
                               className={`p-3 sm:p-4 rounded-2xl text-left border transition-all cursor-pointer flex flex-col justify-between min-h-[110px] sm:h-36 select-none ${
                                 isSelected
                                   ? 'border-[#23c3b1] bg-[#23c3b1]/10 text-slate-900 ring-2 ring-[#23c3b1]/30 shadow-sm'
-                                  : 'border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700'
+                                  : 'border-slate-300 bg-slate-100 hover:bg-slate-200 text-slate-700'
                               }`}
                             >
                               <div className="flex items-center justify-between">
-                                <div className={`size-7 sm:size-9 rounded-xl flex items-center justify-center transition-colors ${isSelected ? 'bg-[#23c3b1] text-white shadow-xs' : 'bg-slate-200 text-slate-600'}`}>
+                                <div className={`size-7 sm:size-9 rounded-xl flex items-center justify-center transition-colors ${isSelected ? 'bg-[#23c3b1] text-white shadow-xs' : 'bg-slate-300 text-slate-700'}`}>
                                   <IconComp className="size-4 sm:size-5" />
                                 </div>
-                                <span className={`text-[9px] sm:text-[10px] font-bold px-1.5 sm:px-2 py-0.5 rounded-full transition-colors ${isSelected ? 'bg-[#23c3b1] text-white shadow-xs' : 'bg-slate-200 text-slate-600'}`}>
+                                <span className={`text-[9px] sm:text-[10px] font-bold px-1.5 sm:px-2 py-0.5 rounded-full transition-colors ${isSelected ? 'bg-[#23c3b1] text-white shadow-xs' : 'bg-slate-300 text-slate-700'}`}>
                                   {type.badge}
                                 </span>
                               </div>
@@ -863,7 +863,7 @@ export default function PublicApplicationPage() {
                                 className={`p-2.5 sm:p-3.5 rounded-xl sm:rounded-2xl text-left border transition-all cursor-pointer select-none flex flex-col justify-between min-h-[64px] sm:min-h-0 ${
                                   isSelected
                                     ? 'border-[#f06553] bg-orange-50/80 text-slate-900 ring-2 ring-[#f06553]/20 shadow-2xs'
-                                    : 'border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700'
+                                    : 'border-slate-300 bg-slate-100 hover:bg-slate-200 text-slate-700'
                                 }`}
                               >
                                 <div className="text-xs font-bold leading-tight text-slate-900">{item.label}</div>
